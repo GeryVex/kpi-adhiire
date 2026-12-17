@@ -126,24 +126,23 @@ function KpiDashboardContent() {
     }, 4000);
   }, []);
 
-  // Load initial auth status
-  useEffect(() => {
-    let active = true;
-    fetchAuthStatus()
+  const loadInitialAuthStatus = useCallback(() => {
+    setBootError(null);
+    return fetchAuthStatus()
       .then((status) => {
-        if (active) setAuthStatus(status);
+        setAuthStatus(status);
       })
       .catch((err) => {
-        if (active) {
-          setBootError(
-            err instanceof Error ? err.message : 'Gagal menghubungi server autentikasi.'
-          );
-        }
+        setBootError(
+          err instanceof Error ? err.message : 'Gagal menghubungi server autentikasi.'
+        );
       });
-    return () => {
-      active = false;
-    };
   }, []);
+
+  // Load initial auth status
+  useEffect(() => {
+    void loadInitialAuthStatus();
+  }, [loadInitialAuthStatus]);
 
   // Load strictly role-scoped workspace data whenever session changes
   useEffect(() => {
@@ -968,9 +967,16 @@ function KpiDashboardContent() {
   if (bootError) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="bg-white border border-rose-200 rounded-xl p-6 max-w-md w-full space-y-2 text-center">
+        <div className="bg-white border border-rose-200 rounded-xl p-6 max-w-md w-full space-y-3 text-center">
           <h1 className="text-base font-bold text-slate-900">Server Tidak Terjangkau</h1>
           <p className="text-xs text-slate-600">{bootError}</p>
+          <button
+            type="button"
+            onClick={() => void loadInitialAuthStatus()}
+            className="inline-flex items-center justify-center px-4 py-2 text-xs font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors"
+          >
+            Coba Hubungkan Ulang
+          </button>
         </div>
       </div>
     );

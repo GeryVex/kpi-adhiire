@@ -13,7 +13,7 @@ Aplikasi berjalan di `http://localhost:3000`.
 
 ## Publish ke GitHub & Deploy ke Vercel
 
-Proyek ini sudah dikonfigurasi untuk berjalan langsung di Vercel (`vercel.json` + Serverless Function `api/[...route].ts` dan `api/index.ts` yang meneruskan seluruh endpoint `/api/*` ke Express).
+Proyek ini sudah dikonfigurasi untuk berjalan langsung di Vercel (`vercel.json` + Serverless Function `api/index.ts` yang meneruskan seluruh endpoint `/api/*` ke Express).
 
 1. **Push ke GitHub** melalui panel GitHub di AI Studio (atau `git push`).
 2. **Import ke Vercel**:

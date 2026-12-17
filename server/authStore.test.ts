@@ -702,4 +702,35 @@ test('Remote KV REST persistence syncs across serverless instances and rejects n
   }
 });
 
+test('Vercel API index handler normalizes rewritten __route and query parameters accurately', async () => {
+  const prevVercel = process.env.VERCEL;
+  process.env.VERCEL = '1';
+  try {
+    const { normalizeVercelApiRequestUrl } = await import('../api/index.ts');
+    assert.equal(
+      normalizeVercelApiRequestUrl('/api/index?__route=auth/status'),
+      '/api/auth/status'
+    );
+    assert.equal(
+      normalizeVercelApiRequestUrl(
+        '/api/index?__route=kpi/placement-deals/export-xlsx&quarter=Q4&employeeId=emp_relic'
+      ),
+      '/api/kpi/placement-deals/export-xlsx?quarter=Q4&employeeId=emp_relic'
+    );
+    assert.equal(
+      normalizeVercelApiRequestUrl('/api/auth/status?__route=auth/status'),
+      '/api/auth/status'
+    );
+    assert.equal(normalizeVercelApiRequestUrl('/api/index'), '/api');
+    assert.equal(normalizeVercelApiRequestUrl('/api/health'), '/api/health');
+  } finally {
+    if (prevVercel !== undefined) {
+      process.env.VERCEL = prevVercel;
+    } else {
+      delete process.env.VERCEL;
+    }
+  }
+});
+
+
 
