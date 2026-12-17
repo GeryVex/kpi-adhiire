@@ -1,0 +1,418 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isWorkspaceOwner(workspaceId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/workspaces/$(workspaceId))
+        && get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerId == request.auth.uid;
+    }
+
+    function isWorkspaceMember(workspaceId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid));
+    }
+
+    function hasWorkspaceAccess(workspaceId) {
+      return isWorkspaceOwner(workspaceId) || isWorkspaceMember(workspaceId);
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isValidStr(data.displayName, 1, 120)
+        && isValidStr(data.email, 3, 160)
+        && data.role in ['manager', 'employee']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspace(data) {
+      return data.keys().hasAll(['name', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'ownerId', 'createdAt', 'updatedAt'])
+        && isValidStr(data.name, 2, 120)
+        && isValidId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMember(data, workspaceId) {
+      return data.keys().hasAll(['uid', 'workspaceId', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'workspaceId', 'role', 'createdAt'])
+        && isValidId(data.uid)
+        && isValidId(data.workspaceId)
+        && data.workspaceId == workspaceId
+        && data.role in ['owner', 'manager', 'employee']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDivision(data, workspaceId) {
+      return data.keys().hasAll(['workspaceId', 'name', 'code', 'description', 'indicatorsCount', 'indicators', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'name', 'code', 'description', 'indicatorsCount', 'indicators', 'updatedAt'])
+        && isValidId(data.workspaceId)
+        && data.workspaceId == workspaceId
+        && isValidStr(data.name, 2, 100)
+        && isValidStr(data.code, 2, 24)
+        && isValidStr(data.description, 0, 400)
+        && data.indicatorsCount is int
+        && data.indicatorsCount >= 1
+        && data.indicatorsCount <= 15
+        && data.indicators is list
+        && data.indicators.size() >= 1
+        && data.indicators.size() <= 15
+        && data.indicators[0] is map
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEmployee(data, workspaceId) {
+      return data.keys().hasAll(['workspaceId', 'name', 'roleTitle', 'divisionId', 'divisionName', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'name', 'roleTitle', 'divisionId', 'divisionName', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.workspaceId)
+        && data.workspaceId == workspaceId
+        && isValidStr(data.name, 2, 120)
+        && isValidStr(data.roleTitle, 2, 120)
+        && isValidId(data.divisionId)
+        && isValidStr(data.divisionName, 2, 100)
+        && data.status in ['active', 'inactive']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAssessment(data, workspaceId) {
+      return data.keys().hasAll([
+          'workspaceId', 'employeeId', 'divisionId', 'quarter', 'year',
+          'indicatorEntries', 'totalScore', 'ratingCategory', 'managerNote',
+          'status', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'workspaceId', 'employeeId', 'divisionId', 'quarter', 'year',
+          'indicatorEntries', 'totalScore', 'ratingCategory', 'managerNote',
+          'status', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.workspaceId)
+        && data.workspaceId == workspaceId
+        && isValidId(data.employeeId)
+        && isValidId(data.divisionId)
+        && data.quarter in ['Q1', 'Q2', 'Q3', 'Q4']
+        && data.year is int
+        && data.year >= 2020
+        && data.year <= 2100
+        && data.indicatorEntries is list
+        && data.indicatorEntries.size() >= 1
+        && data.indicatorEntries.size() <= 15
+        && data.indicatorEntries[0] is map
+        && data.totalScore is number
+        && data.totalScore >= 0
+        && data.totalScore <= 100
+        && data.ratingCategory in [
+          'Baik (Good)',
+          'Cukup (Fair)',
+          'Kurang (Need Improvement)',
+          'Tidak Memuaskan (Poor)'
+        ]
+        && isValidStr(data.managerNote, 0, 800)
+        && data.status in ['draft', 'submitted', 'approved']
+        && isValidId(data.updatedBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkLog(data, workspaceId) {
+      return data.keys().hasAll([
+          'workspaceId', 'assessmentId', 'employeeId', 'divisionId',
+          'indicatorId', 'subIndicatorName', 'quarter', 'year', 'title',
+          'metricActual', 'metricTarget', 'unit', 'evidenceNote',
+          'attachmentName', 'attachmentType', 'attachmentSize',
+          'attachmentUrl', 'verificationStatus', 'loggedBy', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'workspaceId', 'assessmentId', 'employeeId', 'divisionId',
+          'indicatorId', 'subIndicatorName', 'quarter', 'year', 'title',
+          'metricActual', 'metricTarget', 'unit', 'evidenceNote',
+          'attachmentName', 'attachmentType', 'attachmentSize',
+          'attachmentUrl', 'verificationStatus', 'loggedBy', 'createdAt'
+        ])
+        && isValidId(data.workspaceId)
+        && data.workspaceId == workspaceId
+        && isValidId(data.assessmentId)
+        && isValidId(data.employeeId)
+        && isValidId(data.divisionId)
+        && isValidId(data.indicatorId)
+        && isValidStr(data.subIndicatorName, 0, 160)
+        && data.quarter in ['Q1', 'Q2', 'Q3', 'Q4']
+        && data.year is int
+        && data.year >= 2020
+        && data.year <= 2100
+        && isValidStr(data.title, 2, 200)
+        && data.metricActual is number
+        && data.metricActual >= 0
+        && data.metricActual <= 1000000000
+        && data.metricTarget is number
+        && data.metricTarget > 0
+        && data.metricTarget <= 1000000000
+        && isValidStr(data.unit, 0, 40)
+        && isValidStr(data.evidenceNote, 0, 500)
+        && isValidStr(data.attachmentName, 0, 160)
+        && isValidStr(data.attachmentType, 0, 100)
+        && data.attachmentSize is int
+        && data.attachmentSize >= 0
+        && data.attachmentSize <= 25000000
+        && isValidStr(data.attachmentUrl, 0, 500)
+        && (data.attachmentUrl == '' || data.attachmentUrl.matches('^https://.*'))
+        && data.verificationStatus in ['pending', 'verified', 'revision']
+        && isValidId(data.loggedBy)
+        && data.createdAt is timestamp;
+    }
+
+    // Private User Profiles (PII isolated to owner)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUser(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'updatedAt']);
+    }
+
+    // Organization Workspaces
+    match /workspaces/{workspaceId} {
+      allow get: if isSignedIn()
+        && isValidId(workspaceId)
+        && (existing().ownerId == request.auth.uid || isWorkspaceMember(workspaceId));
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(workspaceId)
+        && isValidWorkspace(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(workspaceId)
+        && isValidWorkspace(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']);
+      allow delete: if isSignedIn()
+        && isValidId(workspaceId)
+        && existing().ownerId == request.auth.uid;
+
+      // Workspace Members
+      match /members/{memberId} {
+        allow get: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(memberId)
+          && (request.auth.uid == memberId || isWorkspaceOwner(workspaceId));
+        allow list: if isSignedIn()
+          && existing().workspaceId == workspaceId
+          && isWorkspaceOwner(workspaceId);
+        allow create: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(memberId)
+          && isValidMember(incoming(), workspaceId)
+          && incoming().uid == memberId
+          && incoming().createdAt == request.time
+          && (
+            isWorkspaceOwner(workspaceId)
+            || (
+              memberId == request.auth.uid
+              && incoming().role == 'owner'
+              && getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerId == request.auth.uid
+            )
+          );
+        allow update: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(memberId)
+          && isValidMember(incoming(), workspaceId)
+          && isWorkspaceOwner(workspaceId)
+          && incoming().uid == existing().uid
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['role']);
+        allow delete: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(memberId)
+          && isWorkspaceOwner(workspaceId);
+      }
+
+      // Division KPI Templates
+      match /divisions/{divisionId} {
+        allow get: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(divisionId)
+          && hasWorkspaceAccess(workspaceId);
+        allow list: if isSignedIn()
+          && existing().workspaceId == workspaceId
+          && hasWorkspaceAccess(workspaceId);
+        allow create: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(divisionId)
+          && isValidDivision(incoming(), workspaceId)
+          && hasWorkspaceAccess(workspaceId)
+          && incoming().updatedAt == request.time;
+        allow update: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(divisionId)
+          && isValidDivision(incoming(), workspaceId)
+          && hasWorkspaceAccess(workspaceId)
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'code', 'description', 'indicatorsCount', 'indicators', 'updatedAt']);
+        allow delete: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(divisionId)
+          && isWorkspaceOwner(workspaceId);
+      }
+
+      // Employees
+      match /employees/{employeeId} {
+        allow get: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(employeeId)
+          && hasWorkspaceAccess(workspaceId);
+        allow list: if isSignedIn()
+          && existing().workspaceId == workspaceId
+          && hasWorkspaceAccess(workspaceId);
+        allow create: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(employeeId)
+          && isValidEmployee(incoming(), workspaceId)
+          && hasWorkspaceAccess(workspaceId)
+          && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/divisions/$(incoming().divisionId))
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(employeeId)
+          && isValidEmployee(incoming(), workspaceId)
+          && hasWorkspaceAccess(workspaceId)
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'roleTitle', 'divisionId', 'divisionName', 'status', 'updatedAt']);
+        allow delete: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(employeeId)
+          && isWorkspaceOwner(workspaceId);
+      }
+
+      // Quarterly KPI Assessments
+      match /assessments/{assessmentId} {
+        allow get: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(assessmentId)
+          && hasWorkspaceAccess(workspaceId);
+        allow list: if isSignedIn()
+          && existing().workspaceId == workspaceId
+          && hasWorkspaceAccess(workspaceId);
+        allow create: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(assessmentId)
+          && isValidAssessment(incoming(), workspaceId)
+          && hasWorkspaceAccess(workspaceId)
+          && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/employees/$(incoming().employeeId))
+          && incoming().updatedBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(assessmentId)
+          && isValidAssessment(incoming(), workspaceId)
+          && hasWorkspaceAccess(workspaceId)
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().employeeId == existing().employeeId
+          && incoming().divisionId == existing().divisionId
+          && incoming().quarter == existing().quarter
+          && incoming().year == existing().year
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedBy == request.auth.uid
+          && incoming().updatedAt == request.time
+          && (existing().status != 'approved' || isWorkspaceOwner(workspaceId))
+          && (
+            (incoming().diff(existing()).affectedKeys().hasOnly(['indicatorEntries', 'totalScore', 'ratingCategory', 'status', 'updatedBy', 'updatedAt']))
+            || (incoming().diff(existing()).affectedKeys().hasOnly(['indicatorEntries', 'totalScore', 'ratingCategory', 'managerNote', 'status', 'updatedBy', 'updatedAt']))
+            || (incoming().diff(existing()).affectedKeys().hasOnly(['managerNote', 'status', 'updatedBy', 'updatedAt']))
+          );
+        allow delete: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(assessmentId)
+          && isWorkspaceOwner(workspaceId);
+      }
+
+      // Quarterly Work Logs (Objective Activity Evidence)
+      match /worklogs/{logId} {
+        allow get: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(logId)
+          && hasWorkspaceAccess(workspaceId);
+        allow list: if isSignedIn()
+          && existing().workspaceId == workspaceId
+          && hasWorkspaceAccess(workspaceId);
+        allow create: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(logId)
+          && isValidWorkLog(incoming(), workspaceId)
+          && hasWorkspaceAccess(workspaceId)
+          && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/employees/$(incoming().employeeId))
+          && incoming().loggedBy == request.auth.uid
+          && incoming().createdAt == request.time;
+        allow update: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(logId)
+          && isValidWorkLog(incoming(), workspaceId)
+          && hasWorkspaceAccess(workspaceId)
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().assessmentId == existing().assessmentId
+          && incoming().employeeId == existing().employeeId
+          && incoming().divisionId == existing().divisionId
+          && incoming().indicatorId == existing().indicatorId
+          && incoming().quarter == existing().quarter
+          && incoming().year == existing().year
+          && incoming().loggedBy == existing().loggedBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['verificationStatus']);
+        allow delete: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(logId)
+          && (isWorkspaceOwner(workspaceId) || existing().loggedBy == request.auth.uid);
+      }
+    }
+  }
+}

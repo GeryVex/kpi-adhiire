@@ -1,0 +1,6 @@
+{
+  "name": "KPI Pulse — Sistem Tracking Kinerja Triwulanan",
+  "description": "Dashboard KPI interaktif lintas divisi dengan kalkulasi bobot otomatis, penilaian objektif berbasis bukti aktivitas triwulanan, pemantauan real-time atasan, dan export laporan PDF.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

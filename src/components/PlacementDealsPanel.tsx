@@ -1,0 +1,1854 @@
+import {
+  CheckCircle2,
+  Clock,
+  FileSpreadsheet,
+  History,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+} from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import type {
+  EmployeeRecord,
+  KpiIndicator,
+  PlacementCurrency,
+  PlacementDealItem,
+  PlacementDealStatus,
+  PlacementDealType,
+  PlacementLineOfBusiness,
+  PriorYearRenewalItem,
+  Quarter,
+  QuarterlyAssessment,
+  WorkLogVerificationStatus,
+} from '../types/kpi';
+import {
+  evaluatePlacementDealBreakdown,
+  formatCurrencyAmount,
+  formatRupiah,
+  PLACEMENT_CURRENCIES,
+  PLACEMENT_LINES_OF_BUSINESS,
+} from '../utils/kpiEngine';
+
+export interface PlacementDealFormPayload {
+  accountInsured: string;
+  cedant: string;
+  lineOfBusiness: PlacementLineOfBusiness;
+  placementOwner: string;
+  dealType: PlacementDealType;
+  currency: PlacementCurrency;
+  targetBrokerageIncome: number;
+  actualBrokerageIncome: number;
+  requestedCapacityPct: number;
+  placedCapacityPct: number;
+  reinsurancePanel: string;
+  brokerReinsurance: string;
+  status: PlacementDealStatus;
+  remarks: string;
+  priorYearRefId?: string;
+}
+
+export interface PriorYearRenewalFormPayload {
+  accountInsured: string;
+  cedant: string;
+  lineOfBusiness: PlacementLineOfBusiness;
+  currency: PlacementCurrency;
+  priorYearBrokerageIncome: number;
+  placementOwner?: string;
+  reinsurancePanel?: string;
+  brokerReinsurance?: string;
+  remarks?: string;
+}
+
+interface PlacementDealsPanelProps {
+  indicator: KpiIndicator;
+  employee: EmployeeRecord;
+  assessment: QuarterlyAssessment;
+  deals: PlacementDealItem[];
+  priorYearRenewals?: PriorYearRenewalItem[];
+  priorYearBaselineOverride?: number | null;
+  selectedQuarter: Quarter;
+  canEdit: boolean;
+  canVerify: boolean;
+  canManagePriorYear?: boolean;
+  allowTeamExcelExport?: boolean;
+  onAddDeal: (payload: PlacementDealFormPayload) => Promise<void> | void;
+  onUpdateDeal: (dealId: string, payload: PlacementDealFormPayload) => Promise<void> | void;
+  onDeleteDeal: (dealId: string) => Promise<void> | void;
+  onVerifyDeal?: (dealId: string, status: WorkLogVerificationStatus) => Promise<void> | void;
+  onAddPriorYearRenewal?: (payload: PriorYearRenewalFormPayload) => Promise<void> | void;
+  onDeletePriorYearRenewal?: (itemId: string) => Promise<void> | void;
+  onSetPriorYearBaselineOverride?: (baselineCount: number | null) => Promise<void> | void;
+  onDownloadExcel: (scope: 'employee' | 'team') => Promise<void> | void;
+}
+
+export function PlacementDealsPanel({
+  indicator,
+  employee,
+  assessment,
+  deals,
+  priorYearRenewals = [],
+  priorYearBaselineOverride = null,
+  selectedQuarter,
+  canEdit,
+  canVerify,
+  canManagePriorYear = false,
+  allowTeamExcelExport = false,
+  onAddDeal,
+  onUpdateDeal,
+  onDeleteDeal,
+  onVerifyDeal,
+  onAddPriorYearRenewal,
+  onDeletePriorYearRenewal,
+  onSetPriorYearBaselineOverride,
+  onDownloadExcel,
+}: PlacementDealsPanelProps) {
+  const [activeSubTab, setActiveSubTab] = useState<'pipeline' | 'prior_year'>('pipeline');
+  const [statusFilter, setStatusFilter] = useState<'all' | PlacementDealStatus>('all');
+  const [typeFilter, setTypeFilter] = useState<'all' | PlacementDealType>('all');
+  const [lobFilter, setLobFilter] = useState<'all' | PlacementLineOfBusiness>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isExporting, setIsExporting] = useState<'employee' | 'team' | null>(null);
+  const [panelNotice, setPanelNotice] = useState<string | null>(null);
+
+  // Add / Edit 2026 deal modal state
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingDealId, setEditingDealId] = useState<string | null>(null);
+  const [editingPriorYearRefId, setEditingPriorYearRefId] = useState<string | undefined>(
+    undefined
+  );
+  const [accountInsured, setAccountInsured] = useState('');
+  const [cedant, setCedant] = useState('');
+  const [lineOfBusiness, setLineOfBusiness] = useState<PlacementLineOfBusiness>('PAR');
+  const [placementOwner, setPlacementOwner] = useState(employee.name);
+  const [dealType, setDealType] = useState<PlacementDealType>('Renewal');
+  const [currency, setCurrency] = useState<PlacementCurrency>('IDR');
+  const [targetBrokerage, setTargetBrokerage] = useState('200000000');
+  const [actualBrokerage, setActualBrokerage] = useState('0');
+  const [requestedCap, setRequestedCap] = useState('100');
+  const [placedCap, setPlacedCap] = useState('0');
+  const [reinsurancePanel, setReinsurancePanel] = useState('');
+  const [brokerReinsurance, setBrokerReinsurance] = useState(
+    'PT Adhilintas Reinsurance Brokers'
+  );
+  const [status, setStatus] = useState<PlacementDealStatus>('In Progress');
+  const [remarks, setRemarks] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Prior-year 2025 TBA baseline & account entry state
+  const [tbaTargetInput, setTbaTargetInput] = useState(
+    priorYearBaselineOverride ? String(priorYearBaselineOverride) : ''
+  );
+  const [isSavingBaseline, setIsSavingBaseline] = useState(false);
+  const [showPriorForm, setShowPriorForm] = useState(false);
+  const [pyAccount, setPyAccount] = useState('');
+  const [pyCedant, setPyCedant] = useState('');
+  const [pyLob, setPyLob] = useState<PlacementLineOfBusiness>('PAR');
+  const [pyCurrency, setPyCurrency] = useState<PlacementCurrency>('IDR');
+  const [pyBrokerage, setPyBrokerage] = useState('150000000');
+  const [pyPanel, setPyPanel] = useState('');
+  const [pyBroker, setPyBroker] = useState('PT Adhilintas Reinsurance Brokers');
+  const [pyRemarks, setPyRemarks] = useState('');
+  const [pyError, setPyError] = useState<string | null>(null);
+  const [isSavingPrior, setIsSavingPrior] = useState(false);
+
+  useEffect(() => {
+    setTbaTargetInput(priorYearBaselineOverride ? String(priorYearBaselineOverride) : '');
+  }, [priorYearBaselineOverride, employee.id, selectedQuarter]);
+
+  const breakdown = useMemo(
+    () =>
+      evaluatePlacementDealBreakdown(indicator, deals, {
+        priorYearDeals: priorYearRenewals,
+        priorYearOverrideCount: priorYearBaselineOverride,
+      }),
+    [indicator, deals, priorYearRenewals, priorYearBaselineOverride]
+  );
+
+  const filteredDeals = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return deals.filter((d) => {
+      if (statusFilter !== 'all' && d.status !== statusFilter) return false;
+      if (typeFilter !== 'all' && d.dealType !== typeFilter) return false;
+      if (lobFilter !== 'all' && d.lineOfBusiness !== lobFilter) return false;
+      if (!q) return true;
+      return (
+        d.accountInsured.toLowerCase().includes(q) ||
+        d.cedant.toLowerCase().includes(q) ||
+        (d.lineOfBusiness ?? '').toLowerCase().includes(q) ||
+        d.placementOwner.toLowerCase().includes(q) ||
+        (d.reinsurancePanel ?? '').toLowerCase().includes(q) ||
+        (d.brokerReinsurance ?? '').toLowerCase().includes(q) ||
+        d.remarks.toLowerCase().includes(q)
+      );
+    });
+  }, [deals, statusFilter, typeFilter, lobFilter, searchQuery]);
+
+  const priorYearYear = assessment.year - 1;
+
+  const openAddModal = () => {
+    setEditingDealId(null);
+    setEditingPriorYearRefId(undefined);
+    setAccountInsured('');
+    setCedant('');
+    setLineOfBusiness('PAR');
+    setPlacementOwner(employee.name);
+    setDealType('Renewal');
+    setCurrency('IDR');
+    setTargetBrokerage('200000000');
+    setActualBrokerage('0');
+    setRequestedCap('100');
+    setPlacedCap('0');
+    setReinsurancePanel('');
+    setBrokerReinsurance('PT Adhilintas Reinsurance Brokers');
+    setStatus('In Progress');
+    setRemarks('');
+    setFormError(null);
+    setModalOpen(true);
+  };
+
+  const openRenewalFromPriorYear = (pyItem: PriorYearRenewalItem) => {
+    setEditingDealId(null);
+    setEditingPriorYearRefId(pyItem.id);
+    setAccountInsured(pyItem.accountInsured);
+    setCedant(pyItem.cedant);
+    setLineOfBusiness(pyItem.lineOfBusiness);
+    setPlacementOwner(employee.name);
+    setDealType('Renewal');
+    setCurrency(pyItem.currency);
+    setTargetBrokerage(String(pyItem.priorYearBrokerageIncome));
+    setActualBrokerage('0');
+    setRequestedCap('100');
+    setPlacedCap('0');
+    setReinsurancePanel(pyItem.reinsurancePanel);
+    setBrokerReinsurance(pyItem.brokerReinsurance);
+    setStatus('In Progress');
+    setRemarks(`Renewal dari buku ${priorYearYear} (${pyItem.accountInsured})`);
+    setFormError(null);
+    setModalOpen(true);
+  };
+
+  const openEditModal = (deal: PlacementDealItem) => {
+    setEditingDealId(deal.id);
+    setEditingPriorYearRefId(deal.priorYearRefId);
+    setAccountInsured(deal.accountInsured);
+    setCedant(deal.cedant);
+    setLineOfBusiness(deal.lineOfBusiness ?? 'PAR');
+    setPlacementOwner(deal.placementOwner);
+    setDealType(deal.dealType);
+    setCurrency(deal.currency ?? 'IDR');
+    setTargetBrokerage(String(deal.targetBrokerageIncome));
+    setActualBrokerage(String(deal.actualBrokerageIncome));
+    setRequestedCap(String(deal.requestedCapacityPct));
+    setPlacedCap(String(deal.placedCapacityPct));
+    setReinsurancePanel(deal.reinsurancePanel ?? '');
+    setBrokerReinsurance(deal.brokerReinsurance ?? 'PT Adhilintas Reinsurance Brokers');
+    setStatus(deal.status);
+    setRemarks(deal.remarks);
+    setFormError(null);
+    setModalOpen(true);
+  };
+
+  const handleStatusPresetChange = (nextStatus: PlacementDealStatus) => {
+    setStatus(nextStatus);
+    if (nextStatus === 'Bound') {
+      if (Number(actualBrokerage) === 0 && Number(targetBrokerage) > 0) {
+        setActualBrokerage(targetBrokerage);
+      }
+      if (Number(placedCap) === 0 && Number(requestedCap) > 0) {
+        setPlacedCap(requestedCap);
+      }
+    } else if (nextStatus === 'Lost') {
+      setActualBrokerage('0');
+      setPlacedCap('0');
+    }
+  };
+
+  const handleCurrencyPresetChange = (nextCurrency: PlacementCurrency) => {
+    setCurrency(nextCurrency);
+    if (!editingDealId && !editingPriorYearRefId) {
+      if (nextCurrency === 'IDR' && targetBrokerage === '15000') {
+        setTargetBrokerage('200000000');
+      } else if (nextCurrency !== 'IDR' && targetBrokerage === '200000000') {
+        setTargetBrokerage('15000');
+      }
+    }
+  };
+
+  const handleSubmitForm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanAccount = accountInsured.trim();
+    const cleanCedant = cedant.trim();
+    const cleanOwner = placementOwner.trim() || employee.name;
+    const cleanPanel = reinsurancePanel.trim();
+    const cleanBroker = brokerReinsurance.trim();
+    const targetBrokNum = Number(targetBrokerage);
+    const actualBrokNum = Number(actualBrokerage);
+    const reqCapNum = Number(requestedCap);
+    const placedCapNum = Number(placedCap);
+
+    if (cleanAccount.length < 2) {
+      setFormError('Nama Account / Insured minimal 2 karakter.');
+      return;
+    }
+    if (cleanCedant.length < 2) {
+      setFormError('Nama Cedant minimal 2 karakter.');
+      return;
+    }
+    if (cleanPanel.length < 2) {
+      setFormError('Reinsurance Panel wajib diisi (minimal 2 karakter).');
+      return;
+    }
+    if (cleanBroker.length < 2) {
+      setFormError('Broker Reinsurance wajib diisi (minimal 2 karakter).');
+      return;
+    }
+    if (
+      !Number.isFinite(targetBrokNum) ||
+      targetBrokNum < 0 ||
+      !Number.isFinite(actualBrokNum) ||
+      actualBrokNum < 0
+    ) {
+      setFormError('Target dan Actual Brokerage Income harus berupa angka >= 0.');
+      return;
+    }
+    if (
+      !Number.isFinite(reqCapNum) ||
+      reqCapNum < 0 ||
+      !Number.isFinite(placedCapNum) ||
+      placedCapNum < 0
+    ) {
+      setFormError('Requested Capacity (%) dan Placed Capacity (%) harus berupa angka >= 0.');
+      return;
+    }
+    if (status === 'Lost' && remarks.trim().length < 3) {
+      setFormError('Untuk status Lost, mohon isi alasan pada kolom Reason if Lost / Remarks.');
+      return;
+    }
+
+    const payload: PlacementDealFormPayload = {
+      accountInsured: cleanAccount,
+      cedant: cleanCedant,
+      lineOfBusiness,
+      placementOwner: cleanOwner,
+      dealType,
+      currency,
+      targetBrokerageIncome: Math.round(targetBrokNum),
+      actualBrokerageIncome: Math.round(actualBrokNum),
+      requestedCapacityPct: reqCapNum,
+      placedCapacityPct: placedCapNum,
+      reinsurancePanel: cleanPanel,
+      brokerReinsurance: cleanBroker,
+      status,
+      remarks: remarks.trim(),
+      ...(editingPriorYearRefId ? { priorYearRefId: editingPriorYearRefId } : {}),
+    };
+
+    setIsSaving(true);
+    setFormError(null);
+    try {
+      if (editingDealId) {
+        await onUpdateDeal(editingDealId, payload);
+        setPanelNotice('Baris akun Placement diperbarui dan bobot Indikator #2 dihitung ulang.');
+      } else {
+        await onAddDeal(payload);
+        setPanelNotice('Akun Placement baru ditambahkan dan bobot Indikator #2 diperbarui otomatis.');
+      }
+      setModalOpen(false);
+      setActiveSubTab('pipeline');
+      window.setTimeout(() => setPanelNotice(null), 4000);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Gagal menyimpan data Placement.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleApplyBaselineOverride = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onSetPriorYearBaselineOverride) return;
+    const raw = tbaTargetInput.trim();
+    if (!raw) {
+      setIsSavingBaseline(true);
+      try {
+        await onSetPriorYearBaselineOverride(null);
+        setPanelNotice(
+          `Baseline Renewal ${priorYearYear} dikembalikan mengikuti daftar akun (${priorYearRenewals.length} akun).`
+        );
+        window.setTimeout(() => setPanelNotice(null), 4000);
+      } catch (err) {
+        setPanelNotice(err instanceof Error ? err.message : 'Gagal mengubah baseline.');
+      } finally {
+        setIsSavingBaseline(false);
+      }
+      return;
+    }
+
+    const parsed = Math.round(Number(raw));
+    if (!Number.isFinite(parsed) || parsed < 1 || parsed > 10000) {
+      setPyError('Jumlah baseline TBA harus antara 1 sampai 10.000 akun.');
+      return;
+    }
+    setPyError(null);
+    setIsSavingBaseline(true);
+    try {
+      await onSetPriorYearBaselineOverride(parsed);
+      setPanelNotice(
+        `Baseline TBA Renewal ${priorYearYear} (${selectedQuarter}) diatur ke ${parsed} akun — Renewal Hit Ratio diperbarui otomatis.`
+      );
+      window.setTimeout(() => setPanelNotice(null), 4000);
+    } catch (err) {
+      setPyError(err instanceof Error ? err.message : 'Gagal menyimpan target TBA.');
+    } finally {
+      setIsSavingBaseline(false);
+    }
+  };
+
+  const handleResetBaselineOverride = async () => {
+    if (!onSetPriorYearBaselineOverride) return;
+    setIsSavingBaseline(true);
+    try {
+      await onSetPriorYearBaselineOverride(null);
+      setTbaTargetInput('');
+      setPanelNotice(
+        `Target TBA dihapus; sistem menggunakan daftar akun ${priorYearYear} (${priorYearRenewals.length} akun).`
+      );
+      window.setTimeout(() => setPanelNotice(null), 4000);
+    } finally {
+      setIsSavingBaseline(false);
+    }
+  };
+
+  const handleSubmitPriorYearAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onAddPriorYearRenewal) return;
+    const cleanAcc = pyAccount.trim();
+    const cleanCed = pyCedant.trim();
+    const cleanPanel = pyPanel.trim() || 'Panel Reasuransi TBA';
+    const cleanBroker = pyBroker.trim() || 'PT Adhilintas Reinsurance Brokers';
+    const brokNum = Number(pyBrokerage);
+
+    if (cleanAcc.length < 2 || cleanCed.length < 2) {
+      setPyError('Nama Account dan Cedant tahun lalu minimal 2 karakter.');
+      return;
+    }
+    if (!Number.isFinite(brokNum) || brokNum < 0) {
+      setPyError('Brokerage tahun lalu harus berupa angka >= 0.');
+      return;
+    }
+
+    setIsSavingPrior(true);
+    setPyError(null);
+    try {
+      await onAddPriorYearRenewal({
+        accountInsured: cleanAcc,
+        cedant: cleanCed,
+        lineOfBusiness: pyLob,
+        currency: pyCurrency,
+        priorYearBrokerageIncome: Math.round(brokNum),
+        placementOwner: employee.name,
+        reinsurancePanel: cleanPanel,
+        brokerReinsurance: cleanBroker,
+        remarks: pyRemarks.trim(),
+      });
+      setPyAccount('');
+      setPyCedant('');
+      setPyPanel('');
+      setPyRemarks('');
+      setShowPriorForm(false);
+      setPanelNotice(`Akun referensi Renewal ${priorYearYear} ditambahkan ke sistem.`);
+      window.setTimeout(() => setPanelNotice(null), 4000);
+    } catch (err) {
+      setPyError(
+        err instanceof Error ? err.message : `Gagal menambah akun ${priorYearYear}.`
+      );
+    } finally {
+      setIsSavingPrior(false);
+    }
+  };
+
+  const handleDownload = async (scope: 'employee' | 'team') => {
+    setIsExporting(scope);
+    try {
+      await onDownloadExcel(scope);
+    } finally {
+      setIsExporting(null);
+    }
+  };
+
+  const matchPriorYearStatus = (pyItem: PriorYearRenewalItem) => {
+    const pyName = pyItem.accountInsured.trim().toLowerCase();
+    const matched = deals.find(
+      (d) =>
+        d.dealType === 'Renewal' &&
+        (d.priorYearRefId === pyItem.id ||
+          d.accountInsured.trim().toLowerCase() === pyName)
+    );
+    return matched ?? null;
+  };
+
+  const priorYearDisplayLabel = priorYearBaselineOverride
+    ? `TBA: ${priorYearBaselineOverride} akun`
+    : `${priorYearRenewals.length} akun`;
+
+  return (
+    <section
+      aria-label="Bukti Kerja & Pipeline Placement Indikator #2"
+      className="space-y-5"
+    >
+      {/* 1. Formula & Automated Sub-Weight Breakdown Panel (40% Total) */}
+      <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1">
+            <div className="text-xs font-mono font-semibold text-blue-700">
+              INDIKATOR #2 · BOBOT {indicator.weight}% · PERHITUNGAN OTOMATIS DARI BUKTI PIPELINE
+            </div>
+            <h2 className="text-base font-bold text-slate-900">
+              Acuan Bobot Kuartalan: Brokerage Income, Hit Ratio, &amp; Capacity Fulfillment ({selectedQuarter} {assessment.year})
+            </h2>
+            <p className="text-xs text-slate-600">
+              Renewal Hit Ratio dihitung otomatis dari realisasi Renewal Bound {assessment.year} terhadap baseline akun Renewal tahun lalu ({priorYearYear}).
+            </p>
+          </div>
+
+          <div className="flex items-center gap-5 shrink-0 border-t sm:border-t-0 sm:border-l border-slate-200 pt-3 sm:pt-0 sm:pl-5">
+            <div>
+              <div className="text-[11px] text-slate-500">Skor Objektif #2</div>
+              <div className="text-xl font-bold font-mono tabular-nums text-slate-900">
+                {breakdown.equivalentObjectiveScore.toFixed(1)}
+              </div>
+            </div>
+            <div>
+              <div className="text-[11px] text-slate-500">Nilai Akhir (Bobot 40%)</div>
+              <div className="text-2xl font-bold font-mono tabular-nums text-blue-700">
+                {breakdown.totalWeightedScore.toFixed(2)}
+                <span className="text-xs font-normal text-slate-500">
+                  {' '}
+                  / {(indicator.weight * 0.9).toFixed(2)}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+          {breakdown.items.map((item, idx) => {
+            const metTarget =
+              item.actualValue !== null && item.actualValue >= item.targetValue;
+            return (
+              <div
+                key={item.key}
+                className="bg-slate-50/80 border border-slate-200 rounded-lg p-3.5 flex flex-col justify-between gap-2.5"
+              >
+                <div className="space-y-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-xs font-semibold text-slate-900">
+                      2.{idx + 1} {item.name}
+                    </span>
+                    <span className="font-mono text-xs font-bold text-blue-700 shrink-0">
+                      {item.weight}%
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-500 leading-snug">
+                    {item.formulaSummary}
+                  </div>
+                </div>
+
+                <div className="space-y-1 pt-2 border-t border-slate-200/80">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span
+                      className={`text-lg font-bold font-mono tabular-nums ${
+                        item.actualValue === null
+                          ? 'text-slate-400'
+                          : metTarget
+                            ? 'text-emerald-700'
+                            : 'text-amber-700'
+                      }`}
+                    >
+                      {item.actualValue !== null ? `${item.actualValue.toFixed(1)}%` : '—'}
+                    </span>
+                    <span className="text-[11px] font-mono text-slate-500">
+                      Target ≥ {item.targetValue}%
+                    </span>
+                  </div>
+                  <div
+                    className="text-[11px] font-mono text-slate-600 truncate"
+                    title={item.numeratorLabel}
+                  >
+                    {item.numeratorLabel}
+                  </div>
+                  {item.key === 'renewal_hit' && (
+                    <div className="text-[10px] font-mono text-slate-500">
+                      {breakdown.renewalBaselineSource === 'prior_year_tba_target'
+                        ? `Baseline TBA ${priorYearYear}: ${breakdown.priorYearRenewalBaseline} akun`
+                        : breakdown.renewalBaselineSource === 'prior_year_list'
+                          ? `Data ${priorYearYear}: ${breakdown.priorYearRenewalBaseline} akun`
+                          : 'Mengacu pipeline Renewal'}
+                      {breakdown.priorYearRenewalGap > 0
+                        ? ` · Sisa ${breakdown.priorYearRenewalGap}`
+                        : ''}
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
+                    <span>Skor: {item.objectiveScore.toFixed(1)}</span>
+                    <span className="font-mono font-semibold text-slate-800 tabular-nums">
+                      Bobot: {item.weightedScore.toFixed(2)} / {(item.weight * 0.9).toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium text-slate-800">
+              Ringkasan Pipeline {selectedQuarter}:
+            </span>
+            <span className="font-mono tabular-nums">{breakdown.totalAccounts} akun</span>
+            <span aria-hidden="true">·</span>
+            <span className="font-mono tabular-nums text-emerald-700 font-medium">
+              {breakdown.boundAccounts} Bound
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="font-mono tabular-nums text-amber-700 font-medium">
+              {breakdown.inProgressAccounts} In Progress
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="font-mono tabular-nums text-rose-700 font-medium">
+              {breakdown.lostAccounts} Lost
+            </span>
+          </div>
+          <div className="font-mono tabular-nums text-slate-800 flex flex-wrap items-center gap-2">
+            {breakdown.hasMixedCurrencies ? (
+              <>
+                <span>Brokerage:</span>
+                {breakdown.currencyBreakdown.map((sub, i) => (
+                  <span key={sub.currency}>
+                    {i > 0 && <span className="text-slate-400 mr-2">|</span>}
+                    <strong className="text-slate-900">
+                      {formatCurrencyAmount(sub.actual, sub.currency)}
+                    </strong>{' '}
+                    / {formatCurrencyAmount(sub.target, sub.currency)}
+                  </span>
+                ))}
+              </>
+            ) : (
+              <>
+                Actual Brokerage:{' '}
+                <strong className="text-slate-900">
+                  {formatCurrencyAmount(breakdown.totalActualBrokerage, breakdown.primaryCurrency)}
+                </strong>{' '}
+                / Target{' '}
+                {formatCurrencyAmount(breakdown.totalTargetBrokerage, breakdown.primaryCurrency)}
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {panelNotice && (
+        <div
+          role="status"
+          className="bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-medium px-4 py-2.5 rounded-lg"
+        >
+          {panelNotice}
+        </div>
+      )}
+
+      {/* 2. 14-Column Spreadsheet Table Card + Prior-Year 2025 Reference Sub-Tab */}
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="p-4 sm:p-5 border-b border-slate-200 space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">
+                Tabel Bukti Pengerjaan Placement — Format Rapat Mingguan ({selectedQuarter} {assessment.year})
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Mencakup Land of Business (PAR, CAR, MB, MHL, MOP, CGL, TS, CPM), Currency, Reinsurance Panel, Broker Reinsurance, serta referensi Renewal {priorYearYear}.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={openAddModal}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Tambah Akun Placement</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                disabled={isExporting !== null}
+                onClick={() => handleDownload('employee')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>
+                  {isExporting === 'employee'
+                    ? 'Menyiapkan Excel...'
+                    : 'Download Excel (.xlsx)'}
+                </span>
+              </button>
+
+              {allowTeamExcelExport && (
+                <button
+                  type="button"
+                  disabled={isExporting !== null}
+                  onClick={() => handleDownload('team')}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>
+                    {isExporting === 'team'
+                      ? 'Mengunduh...'
+                      : 'Excel Semua Tim Placement'}
+                  </span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Sub-Tabs: Pipeline 2026 vs Prior-Year 2025 TBA Reference */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+            <div
+              role="tablist"
+              aria-label="Tampilan Data Placement"
+              className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeSubTab === 'pipeline'}
+                onClick={() => setActiveSubTab('pipeline')}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                  activeSubTab === 'pipeline'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Tabel Pipeline {assessment.year} ({deals.length} akun)
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeSubTab === 'prior_year'}
+                onClick={() => setActiveSubTab('prior_year')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                  activeSubTab === 'prior_year'
+                    ? 'bg-white text-blue-800 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <History className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>
+                  Referensi Renewal {priorYearYear} · TBA ({priorYearDisplayLabel})
+                </span>
+              </button>
+            </div>
+
+            {activeSubTab === 'pipeline' && (
+              <div className="text-[11px] font-mono text-slate-500">
+                14 kolom standar rapat mingguan · Scroll horizontal untuk kolom penuh
+              </div>
+            )}
+          </div>
+
+          {/* Search & Segmented Filters for Pipeline 2026 */}
+          {activeSubTab === 'pipeline' && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="relative flex-1 min-w-[200px] max-w-sm">
+                <label htmlFor="placement-deal-search" className="sr-only">
+                  Cari Account, Cedant, Panel, atau Broker
+                </label>
+                <Search
+                  className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  id="placement-deal-search"
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Cari Account / Cedant / Panel / Broker..."
+                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-blue-600"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div>
+                  <label htmlFor="placement-lob-filter" className="sr-only">
+                    Filter Land of Business
+                  </label>
+                  <select
+                    id="placement-lob-filter"
+                    value={lobFilter}
+                    onChange={(e) =>
+                      setLobFilter(e.target.value as 'all' | PlacementLineOfBusiness)
+                    }
+                    className="px-2.5 py-1 text-[11px] font-medium bg-slate-100 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:border-blue-600"
+                  >
+                    <option value="all">Semua LoB</option>
+                    {PLACEMENT_LINES_OF_BUSINESS.map((lob) => (
+                      <option key={lob} value={lob}>
+                        {lob}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div
+                  role="group"
+                  aria-label="Filter Tipe Akun"
+                  className="inline-flex items-center gap-1 p-0.5 bg-slate-100 rounded-lg"
+                >
+                  {(['all', 'New', 'Renewal'] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setTypeFilter(t)}
+                      className={`px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap ${
+                        typeFilter === t
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {t === 'all' ? 'Semua Tipe' : t}
+                    </button>
+                  ))}
+                </div>
+
+                <div
+                  role="group"
+                  aria-label="Filter Status Placement"
+                  className="inline-flex items-center gap-1 p-0.5 bg-slate-100 rounded-lg"
+                >
+                  {(['all', 'Bound', 'In Progress', 'Lost'] as const).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setStatusFilter(st)}
+                      className={`px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap ${
+                        statusFilter === st
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {st === 'all' ? 'Semua Status' : st}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Tab 1: 14-Column Pipeline 2026 Table */}
+        {activeSubTab === 'pipeline' ? (
+          <div className="overflow-x-auto">
+            <table
+              data-testid="placement-deals-table"
+              className="w-full text-left border-collapse text-xs"
+            >
+              <thead>
+                <tr className="bg-[#1B365D] text-white border-b border-[#0F2342] text-[11px] leading-tight">
+                  <th className="py-2.5 px-2.5 font-semibold min-w-[155px]">
+                    Account / Insured
+                  </th>
+                  <th className="py-2.5 px-2.5 font-semibold min-w-[130px]">Cedant</th>
+                  <th className="py-2.5 px-2 font-semibold text-center whitespace-nowrap">
+                    Land of Business
+                  </th>
+                  <th className="py-2.5 px-2.5 font-semibold min-w-[105px]">
+                    Placement Owner
+                  </th>
+                  <th className="py-2.5 px-2 font-semibold text-center w-24">
+                    Type (New/Renewal)
+                  </th>
+                  <th className="py-2.5 px-2 font-semibold text-center whitespace-nowrap">
+                    Currency
+                  </th>
+                  <th className="py-2.5 px-2.5 font-semibold text-right min-w-[120px]">
+                    Target Brokerage Income
+                  </th>
+                  <th className="py-2.5 px-2.5 font-semibold text-right min-w-[120px]">
+                    Actual Brokerage Income
+                  </th>
+                  <th className="py-2.5 px-2 font-semibold text-right w-24">
+                    Requested Capacity (%)
+                  </th>
+                  <th className="py-2.5 px-2 font-semibold text-right w-24">
+                    Placed Capacity (%)
+                  </th>
+                  <th className="py-2.5 px-2.5 font-semibold min-w-[165px]">
+                    Reinsurance Panel
+                  </th>
+                  <th className="py-2.5 px-2.5 font-semibold min-w-[150px]">
+                    Broker Reinsurance
+                  </th>
+                  <th className="py-2.5 px-2 font-semibold text-center w-24">
+                    Status
+                  </th>
+                  <th className="py-2.5 px-2.5 font-semibold min-w-[165px]">
+                    Reason if Lost / Remarks
+                  </th>
+                  <th className="py-2.5 px-2.5 font-semibold text-right whitespace-nowrap">
+                    Verifikasi &amp; Aksi
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200/70">
+                {filteredDeals.length === 0 ? (
+                  <tr>
+                    <td colSpan={15} className="py-10 px-4 text-center text-xs text-slate-500">
+                      {deals.length === 0 ? (
+                        <div className="space-y-2">
+                          <p>
+                            Belum ada akun Placement yang diinput untuk {selectedQuarter} {assessment.year}.
+                          </p>
+                          {canEdit && (
+                            <button
+                              type="button"
+                              onClick={openAddModal}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800"
+                            >
+                              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Input Akun Placement Pertama</span>
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        'Tidak ada baris akun yang cocok dengan filter pencarian saat ini.'
+                      )}
+                    </td>
+                  </tr>
+                ) : (
+                  filteredDeals.map((deal, idx) => {
+                    const rowCurrency = deal.currency ?? 'IDR';
+                    return (
+                      <tr
+                        key={deal.id}
+                        className={`align-top transition-colors hover:bg-blue-50/60 ${
+                          idx % 2 === 1 ? 'bg-[#EBF1F8]/65' : 'bg-white'
+                        }`}
+                      >
+                        <td className="py-2.5 px-2.5 font-medium text-slate-900">
+                          {deal.accountInsured}
+                        </td>
+                        <td className="py-2.5 px-2.5 text-slate-700">{deal.cedant}</td>
+                        <td className="py-2.5 px-2 text-center font-mono font-semibold text-blue-800 whitespace-nowrap">
+                          {deal.lineOfBusiness ?? 'PAR'}
+                        </td>
+                        <td className="py-2.5 px-2.5 text-slate-700">
+                          {deal.placementOwner}
+                        </td>
+                        <td className="py-2.5 px-2 text-center font-medium text-slate-800 whitespace-nowrap">
+                          {deal.dealType}
+                        </td>
+                        <td className="py-2.5 px-2 text-center font-mono font-medium text-slate-700 whitespace-nowrap">
+                          {rowCurrency}
+                        </td>
+                        <td className="py-2.5 px-2.5 text-right font-mono tabular-nums text-slate-800 whitespace-nowrap">
+                          {formatCurrencyAmount(deal.targetBrokerageIncome, rowCurrency)}
+                        </td>
+                        <td className="py-2.5 px-2.5 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
+                          {formatCurrencyAmount(deal.actualBrokerageIncome, rowCurrency)}
+                        </td>
+                        <td className="py-2.5 px-2 text-right font-mono tabular-nums text-slate-800 whitespace-nowrap">
+                          {deal.requestedCapacityPct.toFixed(1)}%
+                        </td>
+                        <td className="py-2.5 px-2 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
+                          {deal.placedCapacityPct.toFixed(1)}%
+                        </td>
+                        <td className="py-2.5 px-2.5 text-slate-700 leading-relaxed">
+                          {deal.reinsurancePanel || '—'}
+                        </td>
+                        <td className="py-2.5 px-2.5 text-slate-700 leading-relaxed">
+                          {deal.brokerReinsurance || '—'}
+                        </td>
+                        <td className="py-2.5 px-2 text-center whitespace-nowrap">
+                          <span
+                            className={`font-semibold ${
+                              deal.status === 'Bound'
+                                ? 'text-emerald-700'
+                                : deal.status === 'Lost'
+                                  ? 'text-rose-700'
+                                  : 'text-amber-700'
+                            }`}
+                          >
+                            {deal.status}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-2.5 text-slate-600 leading-relaxed">
+                          {deal.remarks || '—'}
+                        </td>
+                        <td className="py-2.5 px-2.5 text-right whitespace-nowrap">
+                          <div className="flex flex-col items-end gap-1.5">
+                            <div className="inline-flex items-center gap-1 text-[11px]">
+                              {deal.verificationStatus === 'verified' ? (
+                                <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
+                                  <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                                  <span>Terverifikasi</span>
+                                </span>
+                              ) : deal.verificationStatus === 'revision' ? (
+                                <span className="inline-flex items-center gap-1 text-amber-700 font-medium">
+                                  <Clock className="w-3 h-3" aria-hidden="true" />
+                                  <span>Revisi</span>
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 text-slate-500">
+                                  <Clock className="w-3 h-3" aria-hidden="true" />
+                                  <span>Menunggu</span>
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex flex-col items-end gap-1">
+                              {canVerify && onVerifyDeal && (
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => onVerifyDeal(deal.id, 'verified')}
+                                    aria-label={`Verifikasi akun ${deal.accountInsured}`}
+                                    className={`px-2 py-0.5 text-[11px] font-medium rounded border transition-colors ${
+                                      deal.verificationStatus === 'verified'
+                                        ? 'bg-emerald-700 text-white border-emerald-700'
+                                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                                    }`}
+                                  >
+                                    Verifikasi
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => onVerifyDeal(deal.id, 'revision')}
+                                    aria-label={`Minta revisi akun ${deal.accountInsured}`}
+                                    className={`px-2 py-0.5 text-[11px] font-medium rounded border transition-colors ${
+                                      deal.verificationStatus === 'revision'
+                                        ? 'bg-amber-600 text-white border-amber-600'
+                                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                                    }`}
+                                  >
+                                    Revisi
+                                  </button>
+                                </div>
+                              )}
+
+                              {canEdit && (
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => openEditModal(deal)}
+                                    aria-label={`Ubah akun ${deal.accountInsured}`}
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-blue-700 bg-white border border-slate-200 rounded hover:bg-blue-50"
+                                  >
+                                    <Pencil className="w-3 h-3" aria-hidden="true" />
+                                    <span>Edit</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => onDeleteDeal(deal.id)}
+                                    aria-label={`Hapus akun ${deal.accountInsured}`}
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-slate-500 bg-white border border-slate-200 rounded hover:text-rose-700 hover:border-rose-200"
+                                  >
+                                    <Trash2 className="w-3 h-3" aria-hidden="true" />
+                                    <span>Hapus</span>
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+              {deals.length > 0 && (
+                <tfoot>
+                  <tr className="bg-slate-100 border-t-2 border-[#1B365D] font-bold text-slate-900">
+                    <td className="py-2.5 px-3" colSpan={4}>
+                      TOTAL KUARTAL {selectedQuarter} ({breakdown.totalAccounts} Akun)
+                    </td>
+                    <td className="py-2.5 px-2 text-center font-mono text-[11px] whitespace-nowrap">
+                      {breakdown.newAccounts} New / {breakdown.renewalAccounts} Ren
+                    </td>
+                    <td className="py-2.5 px-2 text-center font-mono text-[11px] whitespace-nowrap">
+                      {breakdown.hasMixedCurrencies ? 'Multi' : breakdown.primaryCurrency}
+                    </td>
+                    <td className="py-2.5 px-2.5 text-right font-mono tabular-nums whitespace-nowrap">
+                      {breakdown.hasMixedCurrencies
+                        ? `${formatRupiah(breakdown.totalTargetBrokerage, true)} (Eqv)`
+                        : formatCurrencyAmount(
+                            breakdown.totalTargetBrokerage,
+                            breakdown.primaryCurrency
+                          )}
+                    </td>
+                    <td className="py-2.5 px-2.5 text-right font-mono tabular-nums text-blue-700 whitespace-nowrap">
+                      {breakdown.hasMixedCurrencies
+                        ? `${formatRupiah(breakdown.totalActualBrokerage, true)} (Eqv)`
+                        : formatCurrencyAmount(
+                            breakdown.totalActualBrokerage,
+                            breakdown.primaryCurrency
+                          )}
+                    </td>
+                    <td className="py-2.5 px-2 text-right font-mono tabular-nums whitespace-nowrap">
+                      {breakdown.totalRequestedCapacity.toFixed(1)}%
+                    </td>
+                    <td className="py-2.5 px-2 text-right font-mono tabular-nums text-blue-700 whitespace-nowrap">
+                      {breakdown.totalPlacedCapacity.toFixed(1)}%
+                    </td>
+                    <td
+                      className="py-2.5 px-2.5 text-[11px] font-mono font-medium text-slate-600"
+                      colSpan={2}
+                    >
+                      Renewal {priorYearYear}: {breakdown.priorYearRenewalBaseline} akun
+                    </td>
+                    <td className="py-2.5 px-2 text-center font-mono text-emerald-700 whitespace-nowrap">
+                      {breakdown.boundAccounts} Bound
+                    </td>
+                    <td className="py-2.5 px-2.5 text-xs font-medium text-slate-600" colSpan={2}>
+                      Brokerage: {breakdown.items[0]?.actualValue ?? 0}% · Placement Hit:{' '}
+                      {breakdown.items[1]?.actualValue ?? 0}% · Renewal Hit:{' '}
+                      {breakdown.items[2]?.actualValue ?? 0}% · Capacity:{' '}
+                      {breakdown.items[3]?.actualValue ?? 0}%
+                    </td>
+                  </tr>
+                </tfoot>
+              )}
+            </table>
+          </div>
+        ) : (
+          /* Tab 2: Prior-Year 2025 Reference & TBA Baseline Control */
+          <div className="p-4 sm:p-5 space-y-4">
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="space-y-1 max-w-2xl">
+                  <div className="text-xs font-mono font-semibold text-blue-700">
+                    BASIS DATA RENEWAL TAHUN LALU ({priorYearYear}) · STATUS TBA &amp; LIVE TRACKING
+                  </div>
+                  <p className="text-xs text-slate-700 leading-relaxed">
+                    Sistem membandingkan jumlah{' '}
+                    <strong>Renewal Bound tahun berjalan ({assessment.year})</strong> terhadap{' '}
+                    <strong>daftar akun Renewal tahun lalu ({priorYearYear})</strong> atau{' '}
+                    <strong>Target Baseline TBA</strong> yang ditetapkan Atasan Placement (contoh: 20 Bound ÷ 100 akun {priorYearYear} = 20.0%).
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs shrink-0">
+                  <div className="bg-white border border-slate-200 rounded-lg px-3 py-2">
+                    <div className="text-[10px] text-slate-500">Bound {assessment.year}</div>
+                    <div className="font-mono font-bold text-sm text-emerald-700 tabular-nums">
+                      {breakdown.renewalBoundAccounts} akun
+                    </div>
+                  </div>
+                  <div className="bg-white border border-slate-200 rounded-lg px-3 py-2">
+                    <div className="text-[10px] text-slate-500">Baseline {priorYearYear}</div>
+                    <div className="font-mono font-bold text-sm text-slate-900 tabular-nums">
+                      {breakdown.priorYearRenewalBaseline} akun
+                    </div>
+                  </div>
+                  <div className="bg-white border border-slate-200 rounded-lg px-3 py-2">
+                    <div className="text-[10px] text-slate-500">Sisa Belum Renewal</div>
+                    <div className="font-mono font-bold text-sm text-amber-700 tabular-nums">
+                      {breakdown.priorYearRenewalGap} akun
+                    </div>
+                  </div>
+                  <div className="bg-white border border-slate-200 rounded-lg px-3 py-2">
+                    <div className="text-[10px] text-slate-500">Renewal Hit Ratio</div>
+                    <div className="font-mono font-bold text-sm text-blue-700 tabular-nums">
+                      {breakdown.items[2]?.actualValue !== null
+                        ? `${breakdown.items[2].actualValue.toFixed(1)}%`
+                        : '—'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {canManagePriorYear && onSetPriorYearBaselineOverride && (
+                <div className="flex flex-wrap items-end justify-between gap-3 pt-3 border-t border-slate-200">
+                  <form
+                    onSubmit={handleApplyBaselineOverride}
+                    className="flex flex-wrap items-end gap-2.5"
+                  >
+                    <div>
+                      <label
+                        htmlFor="tba-baseline-count"
+                        className="block text-[11px] font-medium text-slate-700 mb-1"
+                      >
+                        Target Jumlah Akun Renewal {priorYearYear} (TBA Override — {selectedQuarter})
+                      </label>
+                      <input
+                        id="tba-baseline-count"
+                        type="number"
+                        min="1"
+                        max="10000"
+                        value={tbaTargetInput}
+                        onChange={(e) => setTbaTargetInput(e.target.value)}
+                        placeholder={`Contoh: 100 (daftar: ${priorYearRenewals.length} akun)`}
+                        className="w-64 px-3 py-1.5 text-xs font-mono tabular-nums bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={isSavingBaseline}
+                      className="px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 disabled:opacity-60"
+                    >
+                      {isSavingBaseline ? 'Menyimpan...' : 'Terapkan Baseline TBA'}
+                    </button>
+                    {priorYearBaselineOverride !== null && (
+                      <button
+                        type="button"
+                        disabled={isSavingBaseline}
+                        onClick={handleResetBaselineOverride}
+                        className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100"
+                      >
+                        Gunakan Jumlah Daftar ({priorYearRenewals.length})
+                      </button>
+                    )}
+                  </form>
+
+                  {onAddPriorYearRenewal && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowPriorForm((prev) => !prev);
+                        setPyError(null);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-800 bg-white border border-slate-200 rounded-lg hover:bg-slate-100"
+                    >
+                      <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>
+                        {showPriorForm
+                          ? 'Tutup Form'
+                          : `Tambah Akun Renewal ${priorYearYear}`}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {showPriorForm && canManagePriorYear && onAddPriorYearRenewal && (
+                <form
+                  onSubmit={handleSubmitPriorYearAccount}
+                  className="bg-white border border-slate-200 rounded-lg p-3.5 space-y-3"
+                >
+                  <div className="text-xs font-semibold text-slate-900">
+                    Tambah Referensi Akun Expiring {priorYearYear} ({employee.name} · {selectedQuarter})
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                      <label htmlFor="py-account" className="block text-[11px] text-slate-600 mb-1">
+                        Account / Insured ({priorYearYear})
+                      </label>
+                      <input
+                        id="py-account"
+                        type="text"
+                        value={pyAccount}
+                        onChange={(e) => setPyAccount(e.target.value)}
+                        placeholder="Nama tertanggung"
+                        className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="py-cedant" className="block text-[11px] text-slate-600 mb-1">
+                        Cedant
+                      </label>
+                      <input
+                        id="py-cedant"
+                        type="text"
+                        value={pyCedant}
+                        onChange={(e) => setPyCedant(e.target.value)}
+                        placeholder="Nama perusahaan asuransi"
+                        className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="py-lob" className="block text-[11px] text-slate-600 mb-1">
+                        Land of Business
+                      </label>
+                      <select
+                        id="py-lob"
+                        value={pyLob}
+                        onChange={(e) => setPyLob(e.target.value as PlacementLineOfBusiness)}
+                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                      >
+                        {PLACEMENT_LINES_OF_BUSINESS.map((lob) => (
+                          <option key={lob} value={lob}>
+                            {lob}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label htmlFor="py-cur" className="block text-[11px] text-slate-600 mb-1">
+                          Currency
+                        </label>
+                        <select
+                          id="py-cur"
+                          value={pyCurrency}
+                          onChange={(e) => setPyCurrency(e.target.value as PlacementCurrency)}
+                          className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                        >
+                          {PLACEMENT_CURRENCIES.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label htmlFor="py-brok" className="block text-[11px] text-slate-600 mb-1">
+                          Brokerage {priorYearYear}
+                        </label>
+                        <input
+                          id="py-brok"
+                          type="number"
+                          min="0"
+                          value={pyBrokerage}
+                          onChange={(e) => setPyBrokerage(e.target.value)}
+                          className="w-full px-2 py-1.5 text-xs font-mono border border-slate-200 rounded-lg"
+                          required
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label htmlFor="py-panel" className="block text-[11px] text-slate-600 mb-1">
+                        Reinsurance Panel
+                      </label>
+                      <input
+                        id="py-panel"
+                        type="text"
+                        value={pyPanel}
+                        onChange={(e) => setPyPanel(e.target.value)}
+                        placeholder="Reasuransi Indonesia Utama, Marein..."
+                        className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="py-broker" className="block text-[11px] text-slate-600 mb-1">
+                        Broker Reinsurance
+                      </label>
+                      <input
+                        id="py-broker"
+                        type="text"
+                        value={pyBroker}
+                        onChange={(e) => setPyBroker(e.target.value)}
+                        className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="py-remarks" className="block text-[11px] text-slate-600 mb-1">
+                        Catatan Referensi
+                      </label>
+                      <input
+                        id="py-remarks"
+                        type="text"
+                        value={pyRemarks}
+                        onChange={(e) => setPyRemarks(e.target.value)}
+                        placeholder="TBA / tanggal jatuh tempo polis..."
+                        className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowPriorForm(false)}
+                      className="px-3 py-1.5 text-xs text-slate-600 bg-white border border-slate-200 rounded-lg"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isSavingPrior}
+                      className="px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 disabled:opacity-60"
+                    >
+                      {isSavingPrior ? 'Menyimpan...' : `Simpan Akun ${priorYearYear}`}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {pyError && (
+                <p role="alert" className="text-xs font-medium text-rose-700">
+                  {pyError}
+                </p>
+              )}
+            </div>
+
+            <div className="overflow-x-auto border border-slate-200 rounded-xl">
+              <table
+                data-testid="prior-year-renewals-table"
+                className="w-full text-left border-collapse text-xs"
+              >
+                <thead>
+                  <tr className="bg-[#1B365D] text-white border-b border-[#0F2342] text-[11px]">
+                    <th className="py-2.5 px-3 font-semibold min-w-[165px]">
+                      Account / Insured ({priorYearYear})
+                    </th>
+                    <th className="py-2.5 px-2.5 font-semibold min-w-[140px]">Cedant</th>
+                    <th className="py-2.5 px-2 font-semibold text-center whitespace-nowrap">
+                      Land of Business
+                    </th>
+                    <th className="py-2.5 px-2 font-semibold text-center whitespace-nowrap">
+                      Currency
+                    </th>
+                    <th className="py-2.5 px-2.5 font-semibold text-right whitespace-nowrap">
+                      Brokerage ({priorYearYear})
+                    </th>
+                    <th className="py-2.5 px-2.5 font-semibold min-w-[155px]">
+                      Reinsurance Panel
+                    </th>
+                    <th className="py-2.5 px-2.5 font-semibold min-w-[150px]">
+                      Broker Reinsurance
+                    </th>
+                    <th className="py-2.5 px-2.5 font-semibold text-center whitespace-nowrap">
+                      Status Renewal {assessment.year}
+                    </th>
+                    <th className="py-2.5 px-2.5 font-semibold text-right whitespace-nowrap">
+                      Aksi
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200/70">
+                  {priorYearRenewals.length === 0 ? (
+                    <tr>
+                      <td colSpan={9} className="py-8 px-4 text-center text-xs text-slate-500">
+                        Daftar akun Renewal {priorYearYear} untuk {selectedQuarter} masih TBA / kosong.
+                      </td>
+                    </tr>
+                  ) : (
+                    priorYearRenewals.map((pyItem, idx) => {
+                      const matched = matchPriorYearStatus(pyItem);
+                      const statusText = matched
+                        ? matched.status === 'Bound'
+                          ? `Sudah Bound (${assessment.year})`
+                          : matched.status === 'In Progress'
+                            ? `Dalam Proses (${assessment.year})`
+                            : `Lost (${assessment.year})`
+                        : 'Belum Diproses';
+                      const statusTone = matched
+                        ? matched.status === 'Bound'
+                          ? 'text-emerald-700 font-semibold'
+                          : matched.status === 'In Progress'
+                            ? 'text-amber-700 font-semibold'
+                            : 'text-rose-700 font-semibold'
+                        : 'text-slate-500 font-medium';
+
+                      return (
+                        <tr
+                          key={pyItem.id}
+                          className={`align-top ${
+                            idx % 2 === 1 ? 'bg-[#EBF1F8]/55' : 'bg-white'
+                          }`}
+                        >
+                          <td className="py-2.5 px-3 font-medium text-slate-900">
+                            <div>{pyItem.accountInsured}</div>
+                            {pyItem.remarks && (
+                              <div className="text-[11px] font-normal text-slate-500 mt-0.5">
+                                {pyItem.remarks}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-2.5 px-2.5 text-slate-700">{pyItem.cedant}</td>
+                          <td className="py-2.5 px-2 text-center font-mono font-semibold text-blue-800 whitespace-nowrap">
+                            {pyItem.lineOfBusiness}
+                          </td>
+                          <td className="py-2.5 px-2 text-center font-mono text-slate-700 whitespace-nowrap">
+                            {pyItem.currency}
+                          </td>
+                          <td className="py-2.5 px-2.5 text-right font-mono tabular-nums text-slate-800 whitespace-nowrap">
+                            {formatCurrencyAmount(
+                              pyItem.priorYearBrokerageIncome,
+                              pyItem.currency
+                            )}
+                          </td>
+                          <td className="py-2.5 px-2.5 text-slate-700">
+                            {pyItem.reinsurancePanel}
+                          </td>
+                          <td className="py-2.5 px-2.5 text-slate-700">
+                            {pyItem.brokerReinsurance}
+                          </td>
+                          <td className={`py-2.5 px-2.5 text-center whitespace-nowrap ${statusTone}`}>
+                            {statusText}
+                          </td>
+                          <td className="py-2.5 px-2.5 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5">
+                              {!matched && canEdit && (
+                                <button
+                                  type="button"
+                                  onClick={() => openRenewalFromPriorYear(pyItem)}
+                                  className="px-2.5 py-1 text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded hover:bg-blue-100"
+                                >
+                                  Proses Renewal {assessment.year}
+                                </button>
+                              )}
+                              {canManagePriorYear && onDeletePriorYearRenewal && (
+                                <button
+                                  type="button"
+                                  onClick={() => onDeletePriorYearRenewal(pyItem.id)}
+                                  aria-label={`Hapus referensi ${pyItem.accountInsured}`}
+                                  className="inline-flex items-center gap-1 px-2 py-1 text-[11px] text-slate-500 bg-white border border-slate-200 rounded hover:text-rose-700 hover:border-rose-200"
+                                >
+                                  <Trash2 className="w-3 h-3" aria-hidden="true" />
+                                  <span>Hapus</span>
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Add / Edit Placement Account Modal */}
+      {modalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="placement-deal-modal-title"
+          className="fixed inset-0 z-50 bg-slate-900/45 flex items-center justify-center p-4"
+        >
+          <div className="bg-white border border-slate-200 rounded-xl max-w-2xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div>
+              <h3
+                id="placement-deal-modal-title"
+                className="text-base font-bold text-slate-900"
+              >
+                {editingDealId
+                  ? 'Perbarui Baris Akun Placement'
+                  : `Tambah Akun Placement (${selectedQuarter} ${assessment.year})`}
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Lengkapi 14 kolom pipeline Placement; bobot Indikator #2 (40%) langsung diperbarui otomatis setelah disimpan.
+              </p>
+            </div>
+
+            <form onSubmit={handleSubmitForm} className="space-y-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label
+                    htmlFor="deal-account"
+                    className="block text-xs font-medium text-slate-700 mb-1"
+                  >
+                    Account / Insured
+                  </label>
+                  <input
+                    id="deal-account"
+                    type="text"
+                    value={accountInsured}
+                    onChange={(e) => setAccountInsured(e.target.value)}
+                    placeholder="Contoh: PT Pertamina Hulu Energi - Offshore"
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="deal-cedant"
+                    className="block text-xs font-medium text-slate-700 mb-1"
+                  >
+                    Cedant
+                  </label>
+                  <input
+                    id="deal-cedant"
+                    type="text"
+                    value={cedant}
+                    onChange={(e) => setCedant(e.target.value)}
+                    placeholder="Contoh: PT Asuransi Tugu Pratama"
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3.5">
+                <div>
+                  <label
+                    htmlFor="deal-lob"
+                    className="block text-xs font-medium text-slate-700 mb-1"
+                  >
+                    Land of Business
+                  </label>
+                  <select
+                    id="deal-lob"
+                    value={lineOfBusiness}
+                    onChange={(e) =>
+                      setLineOfBusiness(e.target.value as PlacementLineOfBusiness)
+                    }
+                    className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                  >
+                    {PLACEMENT_LINES_OF_BUSINESS.map((lob) => (
+                      <option key={lob} value={lob}>
+                        {lob}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="deal-type"
+                    className="block text-xs font-medium text-slate-700 mb-1"
+                  >
+                    Type (New / Renewal)
+                  </label>
+                  <select
+                    id="deal-type"
+                    value={dealType}
+                    onChange={(e) => setDealType(e.target.value as PlacementDealType)}
+                    className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                  >
+                    <option value="Renewal">Renewal</option>
+                    <option value="New">New</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="deal-currency"
+                    className="block text-xs font-medium text-slate-700 mb-1"
+                  >
+                    Currency
+                  </label>
+                  <select
+                    id="deal-currency"
+                    value={currency}
+                    onChange={(e) =>
+                      handleCurrencyPresetChange(e.target.value as PlacementCurrency)
+                    }
+                    className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                  >
+                    {PLACEMENT_CURRENCIES.map((cur) => (
+                      <option key={cur} value={cur}>
+                        {cur}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="deal-status"
+                    className="block text-xs font-medium text-slate-700 mb-1"
+                  >
+                    Status
+                  </label>
+                  <select
+                    id="deal-status"
+                    value={status}
+                    onChange={(e) =>
+                      handleStatusPresetChange(e.target.value as PlacementDealStatus)
+                    }
+                    className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                  >
+                    <option value="In Progress">In Progress</option>
+                    <option value="Bound">Bound</option>
+                    <option value="Lost">Lost</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div>
+                  <label
+                    htmlFor="deal-owner"
+                    className="block text-xs font-medium text-slate-700 mb-1"
+                  >
+                    Placement Owner
+                  </label>
+                  <input
+                    id="deal-owner"
+                    type="text"
+                    value={placementOwner}
+                    onChange={(e) => setPlacementOwner(e.target.value)}
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="deal-panel"
+                    className="block text-xs font-medium text-slate-700 mb-1"
+                  >
+                    Reinsurance Panel
+                  </label>
+                  <input
+                    id="deal-panel"
+                    type="text"
+                    value={reinsurancePanel}
+                    onChange={(e) => setReinsurancePanel(e.target.value)}
+                    placeholder="Contoh: Marein (Lead), Tugu Re, Swiss Re"
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="deal-broker-re"
+                    className="block text-xs font-medium text-slate-700 mb-1"
+                  >
+                    Broker Reinsurance
+                  </label>
+                  <input
+                    id="deal-broker-re"
+                    type="text"
+                    value={brokerReinsurance}
+                    onChange={(e) => setBrokerReinsurance(e.target.value)}
+                    placeholder="Contoh: PT Adhilintas Reinsurance Brokers"
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label
+                    htmlFor="deal-target-brok"
+                    className="block text-xs font-medium text-slate-700 mb-1"
+                  >
+                    Target Brokerage Income ({currency})
+                  </label>
+                  <input
+                    id="deal-target-brok"
+                    type="number"
+                    min="0"
+                    step={currency === 'IDR' ? '100000' : '100'}
+                    value={targetBrokerage}
+                    onChange={(e) => setTargetBrokerage(e.target.value)}
+                    className="w-full px-3 py-2 text-xs font-mono tabular-nums border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="deal-actual-brok"
+                    className="block text-xs font-medium text-slate-700 mb-1"
+                  >
+                    Actual Brokerage Income ({currency})
+                  </label>
+                  <input
+                    id="deal-actual-brok"
+                    type="number"
+                    min="0"
+                    step={currency === 'IDR' ? '100000' : '100'}
+                    value={actualBrokerage}
+                    onChange={(e) => setActualBrokerage(e.target.value)}
+                    className="w-full px-3 py-2 text-xs font-mono tabular-nums border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label
+                    htmlFor="deal-req-cap"
+                    className="block text-xs font-medium text-slate-700 mb-1"
+                  >
+                    Requested Capacity (%)
+                  </label>
+                  <input
+                    id="deal-req-cap"
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    value={requestedCap}
+                    onChange={(e) => setRequestedCap(e.target.value)}
+                    className="w-full px-3 py-2 text-xs font-mono tabular-nums border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="deal-placed-cap"
+                    className="block text-xs font-medium text-slate-700 mb-1"
+                  >
+                    Placed Capacity (%)
+                  </label>
+                  <input
+                    id="deal-placed-cap"
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    value={placedCap}
+                    onChange={(e) => setPlacedCap(e.target.value)}
+                    className="w-full px-3 py-2 text-xs font-mono tabular-nums border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="deal-remarks"
+                  className="block text-xs font-medium text-slate-700 mb-1"
+                >
+                  Reason if Lost / Remarks
+                </label>
+                <textarea
+                  id="deal-remarks"
+                  rows={2}
+                  value={remarks}
+                  onChange={(e) => setRemarks(e.target.value)}
+                  placeholder="Contoh: Firm order 100% terisi panel reinsurer; atau tuliskan alasan jika status Lost."
+                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                />
+              </div>
+
+              {formError && (
+                <p role="alert" className="text-xs font-medium text-rose-700">
+                  {formError}
+                </p>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className="px-4 py-2 text-xs font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 disabled:opacity-60"
+                >
+                  {isSaving
+                    ? 'Menyimpan...'
+                    : editingDealId
+                      ? 'Simpan Perubahan'
+                      : 'Simpan & Hitung Bobot'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
