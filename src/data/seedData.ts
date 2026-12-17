@@ -1151,31 +1151,54 @@ export const SEED_PLACEMENT_TEMPLATES: SeedPlacementTemplate[] = [
   },
 ];
 
-const EXTRA_PRIOR_YEAR_Q4_TEMPLATES: Array<{
+export const SHARED_PRIOR_YEAR_RENEWAL_POOL: Array<{
   accountInsured: string;
   cedant: string;
   lineOfBusiness: PlacementLineOfBusiness;
   currency: PlacementCurrency;
   priorYearBrokerageIncome: number;
+  requestedCap: number;
   reinsurancePanel: string;
   brokerReinsurance: string;
 }> = [
+  {
+    accountInsured: 'PT Pertamina Hulu Energi - Offshore Package',
+    cedant: 'PT Asuransi Tugu Pratama Indonesia Tbk',
+    lineOfBusiness: 'PAR',
+    currency: 'IDR',
+    priorYearBrokerageIncome: 280000000,
+    requestedCap: 100,
+    reinsurancePanel: 'Tugu Re (40%), Marein (35%), IndoRe (25%)',
+    brokerReinsurance: 'PT Adhilintas Reinsurance Brokers',
+  },
+  {
+    accountInsured: 'PT PLN Nusantara Power - Property & Turbine',
+    cedant: 'PT Asuransi Jasa Indonesia (Jasindo)',
+    lineOfBusiness: 'CAR',
+    currency: 'IDR',
+    priorYearBrokerageIncome: 240000000,
+    requestedCap: 100,
+    reinsurancePanel: 'IndoRe (45%), NasRe (35%), Reindo (20%)',
+    brokerReinsurance: 'PT Adhilintas Reinsurance Brokers',
+  },
+  {
+    accountInsured: 'PT Pelabuhan Indonesia - Marine Hull Fleet',
+    cedant: 'PT Asuransi Sinar Mas',
+    lineOfBusiness: 'MHL',
+    currency: 'USD',
+    priorYearBrokerageIncome: 15000,
+    requestedCap: 100,
+    reinsurancePanel: 'Swiss Re (50%), Hannover Re (30%), IndoRe (20%)',
+    brokerReinsurance: 'Adhilintas Re / Co-Broker Singapore',
+  },
   {
     accountInsured: 'PT Indocement Tunggal Prakarsa - Plant & Cargo',
     cedant: 'PT Asuransi Central Asia (ACA)',
     lineOfBusiness: 'MOP',
     currency: 'IDR',
     priorYearBrokerageIncome: 195000000,
+    requestedCap: 100,
     reinsurancePanel: 'Marein (45%), IndoRe (35%), NasRe (20%)',
-    brokerReinsurance: 'PT Adhilintas Reinsurance Brokers',
-  },
-  {
-    accountInsured: 'PT Jasa Marga (Persero) - Toll Liability Package',
-    cedant: 'PT Asuransi Kredit Indonesia (Askrindo)',
-    lineOfBusiness: 'CGL',
-    currency: 'IDR',
-    priorYearBrokerageIncome: 175000000,
-    reinsurancePanel: 'Reindo (50%), Tugu Re (50%)',
     brokerReinsurance: 'PT Adhilintas Reinsurance Brokers',
   },
   {
@@ -1184,6 +1207,7 @@ const EXTRA_PRIOR_YEAR_Q4_TEMPLATES: Array<{
     lineOfBusiness: 'TS',
     currency: 'IDR',
     priorYearBrokerageIncome: 215000000,
+    requestedCap: 100,
     reinsurancePanel: 'IndoRe (40%), Reindo (40%), NasRe (20%)',
     brokerReinsurance: 'PT Adhilintas Reinsurance Brokers',
   },
@@ -1193,79 +1217,78 @@ const EXTRA_PRIOR_YEAR_Q4_TEMPLATES: Array<{
     lineOfBusiness: 'PAR',
     currency: 'USD',
     priorYearBrokerageIncome: 14500,
+    requestedCap: 100,
     reinsurancePanel: 'SCOR (45%), Swiss Re (35%), IndoRe (20%)',
     brokerReinsurance: 'Adhilintas Re / Co-Broker',
   },
 ];
 
-export function buildSeedPriorYearRenewals(
-  employees: EmployeeRecord[] = SEED_EMPLOYEES
-): PriorYearRenewalItem[] {
+const SEED_NEW_BUSINESS_TEMPLATES: SeedPlacementTemplate[] = [
+  {
+    accountInsured: 'PT Krakatau Posco - Steel Mill Breakdown',
+    cedant: 'PT Asuransi Astra Buana',
+    lineOfBusiness: 'MB',
+    dealType: 'New',
+    currency: 'IDR',
+    targetBrokerage: 185000000,
+    requestedCap: 85,
+    reinsurancePanel: 'Marein (50%), NasRe (35%)',
+    brokerReinsurance: 'PT Adhilintas Reinsurance Brokers',
+  },
+  {
+    accountInsured: 'PT Adaro Energy Indonesia - Heavy Equipment Fleet',
+    cedant: 'PT BRI Asuransi Indonesia (BRINS)',
+    lineOfBusiness: 'CPM',
+    dealType: 'New',
+    currency: 'IDR',
+    targetBrokerage: 165000000,
+    requestedCap: 75,
+    reinsurancePanel: 'Tugu Re (40%), Reindo (35%)',
+    brokerReinsurance: 'PT Adhilintas Reinsurance Brokers',
+  },
+  {
+    accountInsured: 'PT Jasa Marga (Persero) - Toll Liability Package',
+    cedant: 'PT Asuransi Kredit Indonesia (Askrindo)',
+    lineOfBusiness: 'CGL',
+    dealType: 'New',
+    currency: 'IDR',
+    targetBrokerage: 175000000,
+    requestedCap: 90,
+    reinsurancePanel: 'Reindo (50%), Tugu Re (40%)',
+    brokerReinsurance: 'PT Adhilintas Reinsurance Brokers',
+  },
+];
+
+export function buildSeedPriorYearRenewals(): PriorYearRenewalItem[] {
   const priorYear = DEFAULT_YEAR - 1;
   const items: PriorYearRenewalItem[] = [];
-  const placementEmps = employees.filter((e) => e.divisionId === 'div_placement');
 
-  placementEmps.forEach((emp, empIndex) => {
-    QUARTERS.forEach((quarter, qIdx) => {
-      const monthNum = String(Math.min(12, qIdx * 3 + 2)).padStart(2, '0');
-      const ts = `${priorYear}-${monthNum}-15T09:00:00.000Z`;
+  QUARTERS.forEach((quarter, qIdx) => {
+    const monthNum = String(Math.min(12, qIdx * 3 + 2)).padStart(2, '0');
+    const ts = `${priorYear}-${monthNum}-15T09:00:00.000Z`;
 
-      SEED_PLACEMENT_TEMPLATES.forEach((_, tIdx) => {
-        const templateIdx = (tIdx + empIndex) % SEED_PLACEMENT_TEMPLATES.length;
-        const picked = SEED_PLACEMENT_TEMPLATES[templateIdx];
-        if (picked.dealType !== 'Renewal') return;
-
-        const scaledIncome =
-          picked.currency === 'IDR'
-            ? Math.round((picked.targetBrokerage * (0.9 + empIndex * 0.04)) / 1_000_000) *
-              1_000_000
-            : Math.round((picked.targetBrokerage * (0.9 + empIndex * 0.04)) / 500) * 500;
-
-        items.push({
-          id: `pyren_${emp.id}_${quarter}_${tIdx + 1}`,
-          employeeId: emp.id,
-          divisionId: emp.divisionId,
-          year: priorYear,
-          quarter,
-          accountInsured: picked.accountInsured,
-          cedant: picked.cedant,
-          lineOfBusiness: picked.lineOfBusiness,
-          currency: picked.currency,
-          priorYearBrokerageIncome: scaledIncome,
-          placementOwner: emp.name,
-          reinsurancePanel: picked.reinsurancePanel,
-          brokerReinsurance: picked.brokerReinsurance,
-          isTbaPlaceholder: true,
-          remarks: `Data historis ${priorYear} (TBA — menunggu konfirmasi daftar final renewal).`,
-          createdAtIso: ts,
-          updatedAtIso: ts,
-        });
+    SHARED_PRIOR_YEAR_RENEWAL_POOL.forEach((poolItem, idx) => {
+      items.push({
+        id: `pyren_pool_${quarter}_${idx + 1}`,
+        divisionId: 'div_placement',
+        year: priorYear,
+        quarter,
+        accountInsured: poolItem.accountInsured,
+        cedant: poolItem.cedant,
+        lineOfBusiness: poolItem.lineOfBusiness,
+        currency: poolItem.currency,
+        priorYearBrokerageIncome: poolItem.priorYearBrokerageIncome,
+        placementOwner: 'Pool Tim Placement',
+        reinsurancePanel: poolItem.reinsurancePanel,
+        brokerReinsurance: poolItem.brokerReinsurance,
+        isTbaPlaceholder: true,
+        remarks:
+          idx >= 4
+            ? `Belum diambil tim pada ${DEFAULT_YEAR} (Tersedia untuk direbut · TBA).`
+            : `Buku Renewal ${priorYear} keseluruhan tim (TBA).`,
+        createdAtIso: ts,
+        updatedAtIso: ts,
       });
-
-      // Add 1 extra pending 2025 expiring account in Q4 so the backlog gap vs prior year is clearly visible
-      if (quarter === 'Q4') {
-        const extra =
-          EXTRA_PRIOR_YEAR_Q4_TEMPLATES[empIndex % EXTRA_PRIOR_YEAR_Q4_TEMPLATES.length];
-        items.push({
-          id: `pyren_${emp.id}_Q4_extra`,
-          employeeId: emp.id,
-          divisionId: emp.divisionId,
-          year: priorYear,
-          quarter: 'Q4',
-          accountInsured: extra.accountInsured,
-          cedant: extra.cedant,
-          lineOfBusiness: extra.lineOfBusiness,
-          currency: extra.currency,
-          priorYearBrokerageIncome: extra.priorYearBrokerageIncome,
-          placementOwner: emp.name,
-          reinsurancePanel: extra.reinsurancePanel,
-          brokerReinsurance: extra.brokerReinsurance,
-          isTbaPlaceholder: true,
-          remarks: `Belum diproses renewal pada ${DEFAULT_YEAR} (TBA — prioritas follow-up).`,
-          createdAtIso: `${priorYear}-11-20T09:00:00.000Z`,
-          updatedAtIso: `${priorYear}-11-20T09:00:00.000Z`,
-        });
-      }
     });
   });
 
@@ -1281,67 +1304,103 @@ function buildPlacementDealsForEmployee(
 ): PlacementDealItem[] {
   const deals: PlacementDealItem[] = [];
   const monthNum = String(Math.min(12, qIdx * 3 + 2)).padStart(2, '0');
+  const isQ4 = quarter === 'Q4';
 
-  SEED_PLACEMENT_TEMPLATES.forEach((_, tIdx) => {
-    const templateIdx = (tIdx + empIndex) % SEED_PLACEMENT_TEMPLATES.length;
-    const picked = SEED_PLACEMENT_TEMPLATES[templateIdx];
-    const isQ4 = quarter === 'Q4';
+  // 1) Each Placement employee claims ONE distinct prior-year shared pool renewal account (first-come-first-served, zero overlap).
+  const claimedPool = SHARED_PRIOR_YEAR_RENEWAL_POOL[empIndex % SHARED_PRIOR_YEAR_RENEWAL_POOL.length];
+  const claimedPoolId = `pyren_pool_${quarter}_${(empIndex % SHARED_PRIOR_YEAR_RENEWAL_POOL.length) + 1}`;
+  const renStatus: PlacementDealItem['status'] =
+    isQ4 && empIndex === 3 ? 'In Progress' : 'Bound';
+  const renActual =
+    renStatus === 'Bound'
+      ? claimedPool.currency === 'IDR'
+        ? Math.round((claimedPool.priorYearBrokerageIncome * 1.03) / 1_000_000) * 1_000_000
+        : Math.round((claimedPool.priorYearBrokerageIncome * 1.03) / 100) * 100
+      : 0;
+  const renPlacedCap =
+    renStatus === 'Bound'
+      ? claimedPool.requestedCap
+      : Math.round(claimedPool.requestedCap * 0.65);
 
-    // Keep realistic mix: 4 Bound + 1 In Progress (Q4) or 1 Lost on secondary New account
+  deals.push({
+    id: `pdeal_${emp.id}_${quarter}_ren_1`,
+    assessmentId,
+    employeeId: emp.id,
+    divisionId: emp.divisionId,
+    indicatorId: 'plc_2',
+    quarter,
+    year: DEFAULT_YEAR,
+    accountInsured: claimedPool.accountInsured,
+    cedant: claimedPool.cedant,
+    lineOfBusiness: claimedPool.lineOfBusiness,
+    placementOwner: emp.name,
+    dealType: 'Renewal',
+    currency: claimedPool.currency,
+    targetBrokerageIncome: claimedPool.priorYearBrokerageIncome,
+    actualBrokerageIncome: renActual,
+    requestedCapacityPct: claimedPool.requestedCap,
+    placedCapacityPct: renPlacedCap,
+    reinsurancePanel: claimedPool.reinsurancePanel,
+    brokerReinsurance: claimedPool.brokerReinsurance,
+    status: renStatus,
+    remarks:
+      renStatus === 'Bound'
+        ? `Renewal diambil & closing dikonfirmasi oleh ${emp.name} (${quarter} ${DEFAULT_YEAR}).`
+        : `Sedang diproses ${emp.name}; menunggu konfirmasi kapasitas panel.`,
+    priorYearRefId: claimedPoolId,
+    verificationStatus: qIdx < 3 ? 'verified' : renStatus === 'Bound' ? 'verified' : 'pending',
+    createdAtIso: `2026-${monthNum}-10T09:00:00.000Z`,
+    updatedAtIso: `2026-${monthNum}-10T09:00:00.000Z`,
+  });
+
+  // 2) Add New Business accounts for each Placement employee
+  SEED_NEW_BUSINESS_TEMPLATES.forEach((tpl, nIdx) => {
     let status: PlacementDealItem['status'] = 'Bound';
-    if (tIdx === 4) {
+    if (nIdx === 2) {
       status = isQ4 ? 'In Progress' : empIndex % 2 === 1 ? 'Lost' : 'Bound';
     }
 
     const scaleTarget =
-      picked.currency === 'IDR'
-        ? Math.round((picked.targetBrokerage * (0.9 + empIndex * 0.05)) / 1_000_000) * 1_000_000
-        : Math.round((picked.targetBrokerage * (0.9 + empIndex * 0.05)) / 500) * 500;
+      Math.round((tpl.targetBrokerage * (0.92 + empIndex * 0.04)) / 1_000_000) * 1_000_000;
     const actualBrokerage =
       status === 'Bound'
-        ? picked.currency === 'IDR'
-          ? Math.round((scaleTarget * (tIdx === 0 ? 1.03 : 0.98)) / 1_000_000) * 1_000_000
-          : Math.round((scaleTarget * (tIdx === 0 ? 1.03 : 0.98)) / 100) * 100
+        ? Math.round((scaleTarget * (nIdx === 0 ? 1.02 : 0.98)) / 1_000_000) * 1_000_000
         : 0;
     const placedCapacity =
       status === 'Bound'
-        ? picked.requestedCap
+        ? tpl.requestedCap
         : status === 'In Progress'
-          ? Math.round(picked.requestedCap * 0.65)
+          ? Math.round(tpl.requestedCap * 0.65)
           : 0;
 
-    const remarks =
-      status === 'Bound'
-        ? `Closing slip dikonfirmasi reinsurer panel (${quarter} ${DEFAULT_YEAR}).`
-        : status === 'In Progress'
-          ? 'Follow-up firm order & kapasitas panel luar negeri.'
-          : 'Rate pasar kompetitor lebih rendah; evaluasi struktur ulang.';
-
-    const ts = `2026-${monthNum}-${String(10 + tIdx * 3).padStart(2, '0')}T09:00:00.000Z`;
+    const ts = `2026-${monthNum}-${String(14 + nIdx * 3).padStart(2, '0')}T09:00:00.000Z`;
     deals.push({
-      id: `pdeal_${emp.id}_${quarter}_${tIdx + 1}`,
+      id: `pdeal_${emp.id}_${quarter}_new_${nIdx + 1}`,
       assessmentId,
       employeeId: emp.id,
       divisionId: emp.divisionId,
       indicatorId: 'plc_2',
       quarter,
       year: DEFAULT_YEAR,
-      accountInsured: picked.accountInsured,
-      cedant: picked.cedant,
-      lineOfBusiness: picked.lineOfBusiness,
+      accountInsured: tpl.accountInsured,
+      cedant: tpl.cedant,
+      lineOfBusiness: tpl.lineOfBusiness,
       placementOwner: emp.name,
-      dealType: picked.dealType,
-      currency: picked.currency,
+      dealType: 'New',
+      currency: tpl.currency,
       targetBrokerageIncome: scaleTarget,
       actualBrokerageIncome: actualBrokerage,
-      requestedCapacityPct: picked.requestedCap,
+      requestedCapacityPct: tpl.requestedCap,
       placedCapacityPct: placedCapacity,
-      reinsurancePanel: picked.reinsurancePanel,
-      brokerReinsurance: picked.brokerReinsurance,
+      reinsurancePanel: tpl.reinsurancePanel,
+      brokerReinsurance: tpl.brokerReinsurance,
       status,
-      remarks,
-      priorYearRefId:
-        picked.dealType === 'Renewal' ? `pyren_${emp.id}_${quarter}_${tIdx + 1}` : undefined,
+      remarks:
+        status === 'Bound'
+          ? `Closing slip dikonfirmasi reinsurer panel (${quarter} ${DEFAULT_YEAR}).`
+          : status === 'In Progress'
+            ? 'Follow-up firm order & kapasitas panel luar negeri.'
+            : 'Rate pasar kompetitor lebih rendah; evaluasi struktur ulang.',
       verificationStatus: qIdx < 3 ? 'verified' : status === 'Bound' ? 'verified' : 'pending',
       createdAtIso: ts,
       updatedAtIso: ts,
@@ -1526,20 +1585,58 @@ export function buildSeedAssessmentsAndLogs(): {
 
       const assessmentLogs = workLogs.filter((l) => l.assessmentId === assessmentId);
       const assessmentDeals = placementDeals.filter((d) => d.assessmentId === assessmentId);
-      const assessmentPriorRenewals = priorYearRenewals.filter(
-        (r) => r.employeeId === emp.id && r.quarter === quarter
-      );
       assessments.push(
         recalculateAssessment(
           division,
           baseAssessment,
           assessmentLogs,
           assessmentDeals,
-          assessmentPriorRenewals
+          priorYearRenewals
         )
       );
     });
   }
 
-  return { assessments, workLogs, placementDeals, priorYearRenewals };
+  // Second pass: recalculate Placement assessments with complete division-wide deals so teamRenewalBoundCount is exact across all 4 staff
+  const plcDivision = divisionMap.get('div_placement');
+  const finalAssessments = plcDivision
+    ? assessments.map((asmt) =>
+        asmt.divisionId === 'div_placement'
+          ? recalculateAssessment(
+              plcDivision,
+              asmt,
+              workLogs,
+              placementDeals,
+              priorYearRenewals
+            )
+          : asmt
+      )
+    : assessments;
+
+  // Populate initial claim metadata on shared prior-year pool items
+  const claimByPoolId = new Map<string, PlacementDealItem>();
+  for (const d of placementDeals) {
+    if (d.priorYearRefId && !claimByPoolId.has(d.priorYearRefId)) {
+      claimByPoolId.set(d.priorYearRefId, d);
+    }
+  }
+  const enrichedPriorRenewals: PriorYearRenewalItem[] = priorYearRenewals.map((item) => {
+    const claim = claimByPoolId.get(item.id);
+    if (!claim) return item;
+    return {
+      ...item,
+      claimedByEmployeeId: claim.employeeId,
+      claimedByName: claim.placementOwner,
+      claimedDealId: claim.id,
+      claimedDealStatus: claim.status,
+      claimedAtIso: claim.createdAtIso,
+    };
+  });
+
+  return {
+    assessments: finalAssessments,
+    workLogs,
+    placementDeals,
+    priorYearRenewals: enrichedPriorRenewals,
+  };
 }

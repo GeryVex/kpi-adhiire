@@ -10,6 +10,7 @@ import type {
   PlacementDealStatus,
   PlacementDealType,
   PlacementLineOfBusiness,
+  PlacementRenewalPoolQuarterStats,
   PortalRole,
   PriorYearRenewalItem,
   Quarter,
@@ -36,6 +37,9 @@ export interface BootstrapPayload {
   placementDeals: PlacementDealItem[];
   priorYearRenewals: PriorYearRenewalItem[];
   priorYearRenewalOverrides: Record<string, number>;
+  placementRenewalPoolStatsByQuarter?: Partial<
+    Record<Quarter, PlacementRenewalPoolQuarterStats>
+  >;
   users: UserAccountPublic[];
   directorSummary: DirectorSummaryPayload | null;
 }
@@ -200,8 +204,24 @@ export function addPlacementDealApi(
     remarks: string;
     priorYearRefId?: string;
   }
-): Promise<{ placementDeal: PlacementDealItem; assessment: QuarterlyAssessment }> {
-  return apiFetch<{ placementDeal: PlacementDealItem; assessment: QuarterlyAssessment }>(
+): Promise<{
+  placementDeal: PlacementDealItem;
+  assessment: QuarterlyAssessment;
+  priorYearRenewals?: PriorYearRenewalItem[];
+  placementRenewalPoolStatsByQuarter?: Partial<
+    Record<Quarter, PlacementRenewalPoolQuarterStats>
+  >;
+  updatedDivisionAssessments?: QuarterlyAssessment[];
+}> {
+  return apiFetch<{
+    placementDeal: PlacementDealItem;
+    assessment: QuarterlyAssessment;
+    priorYearRenewals?: PriorYearRenewalItem[];
+    placementRenewalPoolStatsByQuarter?: Partial<
+      Record<Quarter, PlacementRenewalPoolQuarterStats>
+    >;
+    updatedDivisionAssessments?: QuarterlyAssessment[];
+  }>(
     '/api/kpi/placement-deals',
     token,
     {
@@ -231,8 +251,24 @@ export function updatePlacementDealApi(
     remarks: string;
     priorYearRefId: string;
   }>
-): Promise<{ placementDeal: PlacementDealItem; assessment: QuarterlyAssessment | null }> {
-  return apiFetch<{ placementDeal: PlacementDealItem; assessment: QuarterlyAssessment | null }>(
+): Promise<{
+  placementDeal: PlacementDealItem;
+  assessment: QuarterlyAssessment | null;
+  priorYearRenewals?: PriorYearRenewalItem[];
+  placementRenewalPoolStatsByQuarter?: Partial<
+    Record<Quarter, PlacementRenewalPoolQuarterStats>
+  >;
+  updatedDivisionAssessments?: QuarterlyAssessment[];
+}> {
+  return apiFetch<{
+    placementDeal: PlacementDealItem;
+    assessment: QuarterlyAssessment | null;
+    priorYearRenewals?: PriorYearRenewalItem[];
+    placementRenewalPoolStatsByQuarter?: Partial<
+      Record<Quarter, PlacementRenewalPoolQuarterStats>
+    >;
+    updatedDivisionAssessments?: QuarterlyAssessment[];
+  }>(
     `/api/kpi/placement-deals/${encodeURIComponent(dealId)}`,
     token,
     {
@@ -260,8 +296,24 @@ export function verifyPlacementDealApi(
 export function deletePlacementDealApi(
   token: string,
   dealId: string
-): Promise<{ deletedId: string; assessment: QuarterlyAssessment | null }> {
-  return apiFetch<{ deletedId: string; assessment: QuarterlyAssessment | null }>(
+): Promise<{
+  deletedId: string;
+  assessment: QuarterlyAssessment | null;
+  priorYearRenewals?: PriorYearRenewalItem[];
+  placementRenewalPoolStatsByQuarter?: Partial<
+    Record<Quarter, PlacementRenewalPoolQuarterStats>
+  >;
+  updatedDivisionAssessments?: QuarterlyAssessment[];
+}> {
+  return apiFetch<{
+    deletedId: string;
+    assessment: QuarterlyAssessment | null;
+    priorYearRenewals?: PriorYearRenewalItem[];
+    placementRenewalPoolStatsByQuarter?: Partial<
+      Record<Quarter, PlacementRenewalPoolQuarterStats>
+    >;
+    updatedDivisionAssessments?: QuarterlyAssessment[];
+  }>(
     `/api/kpi/placement-deals/${encodeURIComponent(dealId)}`,
     token,
     {
@@ -273,7 +325,7 @@ export function deletePlacementDealApi(
 export function addPriorYearRenewalApi(
   token: string,
   payload: {
-    employeeId: string;
+    employeeId?: string;
     quarter: Quarter;
     accountInsured: string;
     cedant: string;
@@ -286,10 +338,21 @@ export function addPriorYearRenewalApi(
     isTbaPlaceholder?: boolean;
     remarks?: string;
   }
-): Promise<{ priorYearRenewal: PriorYearRenewalItem; assessment: QuarterlyAssessment | null }> {
+): Promise<{
+  priorYearRenewal: PriorYearRenewalItem;
+  assessment: QuarterlyAssessment | null;
+  placementRenewalPoolStatsByQuarter?: Partial<
+    Record<Quarter, PlacementRenewalPoolQuarterStats>
+  >;
+  updatedDivisionAssessments?: QuarterlyAssessment[];
+}> {
   return apiFetch<{
     priorYearRenewal: PriorYearRenewalItem;
     assessment: QuarterlyAssessment | null;
+    placementRenewalPoolStatsByQuarter?: Partial<
+      Record<Quarter, PlacementRenewalPoolQuarterStats>
+    >;
+    updatedDivisionAssessments?: QuarterlyAssessment[];
   }>('/api/kpi/placement-prior-renewals', token, {
     method: 'POST',
     body: JSON.stringify(payload),
@@ -299,8 +362,22 @@ export function addPriorYearRenewalApi(
 export function deletePriorYearRenewalApi(
   token: string,
   itemId: string
-): Promise<{ deletedId: string; assessment: QuarterlyAssessment | null }> {
-  return apiFetch<{ deletedId: string; assessment: QuarterlyAssessment | null }>(
+): Promise<{
+  deletedId: string;
+  assessment: QuarterlyAssessment | null;
+  placementRenewalPoolStatsByQuarter?: Partial<
+    Record<Quarter, PlacementRenewalPoolQuarterStats>
+  >;
+  updatedDivisionAssessments?: QuarterlyAssessment[];
+}> {
+  return apiFetch<{
+    deletedId: string;
+    assessment: QuarterlyAssessment | null;
+    placementRenewalPoolStatsByQuarter?: Partial<
+      Record<Quarter, PlacementRenewalPoolQuarterStats>
+    >;
+    updatedDivisionAssessments?: QuarterlyAssessment[];
+  }>(
     `/api/kpi/placement-prior-renewals/${encodeURIComponent(itemId)}`,
     token,
     {
@@ -312,17 +389,19 @@ export function deletePriorYearRenewalApi(
 export function setPriorYearBaselineOverrideApi(
   token: string,
   payload: {
-    employeeId: string;
+    employeeId?: string;
     quarter: Quarter;
     baselineCount: number | null;
   }
 ): Promise<{
   priorYearRenewalOverrides: Record<string, number>;
   assessment: QuarterlyAssessment | null;
+  updatedDivisionAssessments?: QuarterlyAssessment[];
 }> {
   return apiFetch<{
     priorYearRenewalOverrides: Record<string, number>;
     assessment: QuarterlyAssessment | null;
+    updatedDivisionAssessments?: QuarterlyAssessment[];
   }>('/api/kpi/placement-prior-renewals/baseline', token, {
     method: 'PUT',
     body: JSON.stringify(payload),

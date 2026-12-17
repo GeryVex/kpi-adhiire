@@ -26,6 +26,7 @@ export function exportEmployeeKpiPdf(params: {
   placementDeals?: PlacementDealItem[];
   priorYearRenewals?: PriorYearRenewalItem[];
   priorYearRenewalOverrides?: Record<string, number>;
+  teamRenewalBoundCount?: number;
 }): string {
   const {
     employee,
@@ -35,6 +36,7 @@ export function exportEmployeeKpiPdf(params: {
     placementDeals = [],
     priorYearRenewals = [],
     priorYearRenewalOverrides = {},
+    teamRenewalBoundCount,
   } = params;
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
 
@@ -170,18 +172,18 @@ export function exportEmployeeKpiPdf(params: {
   // Placement 14-column pipeline deals if present
   const empDeals = placementDeals.filter((d) => d.assessmentId === assessment.id);
   if (empDeals.length > 0) {
-    const empPriorRenewals = priorYearRenewals.filter(
-      (r) => r.employeeId === employee.id && r.quarter === assessment.quarter
+    const quarterPriorRenewals = priorYearRenewals.filter(
+      (r) => r.quarter === assessment.quarter
     );
     const baselineOverride =
       priorYearRenewalOverrides[
-        getPriorYearBaselineKey(employee.id, assessment.quarter)
+        getPriorYearBaselineKey(assessment.quarter, division.id)
       ];
     const baselineResolved = resolvePriorYearRenewalCount(
-      employee.id,
       assessment.quarter,
-      empPriorRenewals,
-      priorYearRenewalOverrides
+      quarterPriorRenewals,
+      priorYearRenewalOverrides,
+      division.id
     );
     const priorYearCount = baselineResolved.baselineCount;
 
@@ -196,12 +198,16 @@ export function exportEmployeeKpiPdf(params: {
     if (priorYearCount > 0) {
       doc.setFontSize(8.5);
       doc.setFont('helvetica', 'normal');
-      const boundRenewals = empDeals.filter(
+      const personalBoundRenewals = empDeals.filter(
         (d) => d.dealType === 'Renewal' && d.status === 'Bound'
       ).length;
+      const effectiveTeamBound =
+        typeof teamRenewalBoundCount === 'number'
+          ? Math.max(personalBoundRenewals, teamRenewalBoundCount)
+          : personalBoundRenewals;
       doc.text(
-        `Acuan Renewal ${assessment.year - 1}: ${boundRenewals} Renewal Bound / ${priorYearCount} akun (${
-          baselineOverride ? 'Target TBA' : 'Data tahun lalu'
+        `Acuan Pool Renewal ${assessment.year - 1}: Tim ${effectiveTeamBound} Bound / ${priorYearCount} akun (Kontribusi ${employee.name}: ${personalBoundRenewals} Bound · ${
+          baselineOverride ? 'Target TBA' : 'Pool Tahun Lalu'
         })`,
         14,
         20

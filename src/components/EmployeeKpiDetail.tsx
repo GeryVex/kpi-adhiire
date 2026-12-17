@@ -54,6 +54,7 @@ interface EmployeeKpiDetailProps {
   placementDeals?: PlacementDealItem[];
   priorYearRenewals?: PriorYearRenewalItem[];
   priorYearRenewalOverrides?: Record<string, number>;
+  teamRenewalBoundCount?: number;
   selectedQuarter: Quarter;
   onSelectEmployee: (employeeId: string) => void;
   onBackToOverview: () => void;
@@ -76,17 +77,16 @@ interface EmployeeKpiDetailProps {
     status: WorkLogVerificationStatus
   ) => Promise<void> | void;
   onAddPriorYearRenewal?: (
-    employeeId: string,
     quarter: Quarter,
     payload: PriorYearRenewalFormPayload
   ) => Promise<void> | void;
   onDeletePriorYearRenewal?: (itemId: string) => Promise<void> | void;
   onSetPriorYearBaselineOverride?: (
-    employeeId: string,
     quarter: Quarter,
     baselineCount: number | null
   ) => Promise<void> | void;
   onDownloadPlacementExcel?: (scope: 'employee' | 'team') => Promise<void> | void;
+  onRefreshPool?: () => Promise<void> | void;
   onExportPdf: () => void;
   allowOpenHrPanel?: boolean;
   allowTeamPlacementExcel?: boolean;
@@ -102,6 +102,7 @@ export function EmployeeKpiDetail({
   placementDeals = [],
   priorYearRenewals = [],
   priorYearRenewalOverrides = {},
+  teamRenewalBoundCount,
   selectedQuarter,
   onSelectEmployee,
   onBackToOverview,
@@ -118,6 +119,7 @@ export function EmployeeKpiDetail({
   onDeletePriorYearRenewal,
   onSetPriorYearBaselineOverride,
   onDownloadPlacementExcel,
+  onRefreshPool,
   onExportPdf,
   allowOpenHrPanel = false,
   allowTeamPlacementExcel = false,
@@ -141,15 +143,25 @@ export function EmployeeKpiDetail({
 
   const indicatorLogs = workLogs.filter((l) => l.assessmentId === assessment.id);
   const assessmentDeals = placementDeals.filter((d) => d.assessmentId === assessment.id);
-  const employeePriorRenewals = priorYearRenewals.filter(
-    (r) =>
-      r.employeeId === selectedEmployee.id &&
-      r.quarter === selectedQuarter
+  const quarterPriorRenewals = priorYearRenewals.filter(
+    (r) => r.quarter === selectedQuarter
   );
-  const employeePriorBaselineOverride =
+  const divisionPriorBaselineOverride =
     priorYearRenewalOverrides[
-      getPriorYearBaselineKey(selectedEmployee.id, selectedQuarter)
+      getPriorYearBaselineKey(selectedQuarter, division.id)
     ] ?? null;
+  const computedTeamRenewalBoundCount =
+    typeof teamRenewalBoundCount === 'number'
+      ? teamRenewalBoundCount
+      : placementDeals.filter(
+          (d) =>
+            d.divisionId === 'div_placement' &&
+            d.quarter === selectedQuarter &&
+            d.year === assessment.year &&
+            d.indicatorId === 'plc_2' &&
+            d.dealType === 'Renewal' &&
+            d.status === 'Bound'
+        ).length;
   const plc2Indicator =
     division.id === 'div_placement'
       ? division.indicators.find((i) => i.id === 'plc_2')
@@ -172,7 +184,8 @@ export function EmployeeKpiDetail({
       indicatorLogs,
       assessmentDeals,
       priorYearRenewals,
-      priorYearRenewalOverrides
+      priorYearRenewalOverrides,
+      computedTeamRenewalBoundCount
     );
     setDraft(next);
     onSaveAssessment(next);
@@ -218,7 +231,8 @@ export function EmployeeKpiDetail({
       indicatorLogs,
       assessmentDeals,
       priorYearRenewals,
-      priorYearRenewalOverrides
+      priorYearRenewalOverrides,
+      computedTeamRenewalBoundCount
     );
     setDraft(next);
     onSaveAssessment(next);
@@ -608,8 +622,9 @@ export function EmployeeKpiDetail({
                                 ind,
                                 plc2Deals,
                                 {
-                                  priorYearDeals: employeePriorRenewals,
-                                  priorYearOverrideCount: employeePriorBaselineOverride,
+                                  priorYearDeals: quarterPriorRenewals,
+                                  priorYearOverrideCount: divisionPriorBaselineOverride,
+                                  teamRenewalBoundCount: computedTeamRenewalBoundCount,
                                 }
                               );
                               return (
@@ -800,8 +815,9 @@ export function EmployeeKpiDetail({
             employee={selectedEmployee}
             assessment={draft}
             deals={plc2Deals}
-            priorYearRenewals={employeePriorRenewals}
-            priorYearBaselineOverride={employeePriorBaselineOverride}
+            priorYearRenewals={quarterPriorRenewals}
+            priorYearBaselineOverride={divisionPriorBaselineOverride}
+            teamRenewalBoundCount={computedTeamRenewalBoundCount}
             selectedQuarter={selectedQuarter}
             canEdit={!isViewingSelfAsManager && Boolean(onAddPlacementDeal)}
             canVerify={!isViewingSelfAsManager && Boolean(onVerifyPlacementDeal)}
@@ -815,17 +831,14 @@ export function EmployeeKpiDetail({
             onDeleteDeal={(dealId) => onDeletePlacementDeal?.(dealId)}
             onVerifyDeal={(dealId, status) => onVerifyPlacementDeal?.(dealId, status)}
             onAddPriorYearRenewal={(payload) =>
-              onAddPriorYearRenewal?.(selectedEmployee.id, selectedQuarter, payload)
+              onAddPriorYearRenewal?.(selectedQuarter, payload)
             }
             onDeletePriorYearRenewal={(itemId) => onDeletePriorYearRenewal?.(itemId)}
             onSetPriorYearBaselineOverride={(baselineCount) =>
-              onSetPriorYearBaselineOverride?.(
-                selectedEmployee.id,
-                selectedQuarter,
-                baselineCount
-              )
+              onSetPriorYearBaselineOverride?.(selectedQuarter, baselineCount)
             }
             onDownloadExcel={(scope) => onDownloadPlacementExcel?.(scope)}
+            onRefreshPool={onRefreshPool}
           />
         </div>
       )}

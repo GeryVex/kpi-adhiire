@@ -45,15 +45,18 @@ export const CURRENCY_IDR_REFERENCE_RATES: Record<PlacementCurrency, number> = {
   EUR: 17500,
 };
 
-export function getPriorYearBaselineKey(employeeId: string, quarter: Quarter): string {
-  return `${employeeId}_${quarter}`;
+export function getPriorYearBaselineKey(
+  quarter: Quarter,
+  divisionId = 'div_placement'
+): string {
+  return `${divisionId}_${quarter}`;
 }
 
 export function resolvePriorYearRenewalCount(
-  employeeId: string,
   quarter: Quarter,
   priorYearRenewals: PriorYearRenewalItem[] = [],
-  priorYearOverrides: Record<string, number> = {}
+  priorYearOverrides: Record<string, number> = {},
+  divisionId = 'div_placement'
 ): {
   baselineCount: number;
   listCount: number;
@@ -61,9 +64,9 @@ export function resolvePriorYearRenewalCount(
   source: 'prior_year_tba_target' | 'prior_year_list' | 'none';
 } {
   const listCount = priorYearRenewals.filter(
-    (item) => item.employeeId === employeeId && item.quarter === quarter
+    (item) => item.divisionId === divisionId && item.quarter === quarter
   ).length;
-  const key = getPriorYearBaselineKey(employeeId, quarter);
+  const key = getPriorYearBaselineKey(quarter, divisionId);
   const rawOverride = priorYearOverrides[key];
   if (typeof rawOverride === 'number' && Number.isFinite(rawOverride) && rawOverride > 0) {
     return {
@@ -359,6 +362,7 @@ export interface PlacementDealBreakdownResult {
   newAccounts: number;
   renewalAccounts: number;
   renewalBoundAccounts: number;
+  teamRenewalBoundAccounts: number;
   priorYearRenewalBaseline: number;
   priorYearRenewalListCount: number;
   priorYearRenewalGap: number;
@@ -425,6 +429,7 @@ export function evaluatePlacementDealBreakdown(
     priorYearRenewalCount?: number;
     priorYearDeals?: PriorYearRenewalItem[];
     priorYearOverrideCount?: number | null;
+    teamRenewalBoundCount?: number;
   } = {}
 ): PlacementDealBreakdownResult {
   const specs = indicator.subIndicatorSpecs ?? [];
@@ -502,7 +507,7 @@ export function evaluatePlacementDealBreakdown(
     0
   );
 
-  // Prior-year renewal baseline resolution
+  // Prior-year shared renewal pool baseline resolution
   const priorYearListCount = options.priorYearDeals?.length ?? 0;
   let priorYearRenewalBaseline = 0;
   let renewalBaselineSource: PlacementDealBreakdownResult['renewalBaselineSource'] = 'none';
@@ -528,9 +533,15 @@ export function evaluatePlacementDealBreakdown(
     renewalBaselineSource = 'current_pipeline_fallback';
   }
 
+  const teamRenewalBoundAccounts =
+    typeof options.teamRenewalBoundCount === 'number' &&
+    Number.isFinite(options.teamRenewalBoundCount)
+      ? Math.max(renewalBoundAccounts, Math.round(options.teamRenewalBoundCount))
+      : renewalBoundAccounts;
+
   const priorYearRenewalGap =
     priorYearRenewalBaseline > 0
-      ? Math.max(0, priorYearRenewalBaseline - renewalBoundAccounts)
+      ? Math.max(0, priorYearRenewalBaseline - teamRenewalBoundAccounts)
       : Math.max(0, renewalAccounts - renewalBoundAccounts);
 
   const brokerageActual =
@@ -541,7 +552,7 @@ export function evaluatePlacementDealBreakdown(
     totalAccounts > 0 ? roundTo((boundAccounts / totalAccounts) * 100, 1) : null;
   const renewalHitActual =
     priorYearRenewalBaseline > 0
-      ? roundTo((renewalBoundAccounts / priorYearRenewalBaseline) * 100, 1)
+      ? roundTo((teamRenewalBoundAccounts / priorYearRenewalBaseline) * 100, 1)
       : renewalAccounts > 0
         ? roundTo((renewalBoundAccounts / renewalAccounts) * 100, 1)
         : null;
@@ -559,12 +570,12 @@ export function evaluatePlacementDealBreakdown(
 
   const renewalFormulaSummary =
     priorYearRenewalBaseline > 0
-      ? 'Akun Renewal Bound Tahun Berjalan ÷ Baseline Renewal Tahun Lalu (2025)'
+      ? 'Renewal Bound Tim Placement ÷ Keseluruhan Akun Renewal Tahun Lalu (2025)'
       : 'Jumlah Akun Renewal Bound ÷ Total Akun Renewal';
 
   const renewalNumeratorLabel =
     priorYearRenewalBaseline > 0
-      ? `${renewalBoundAccounts} / ${priorYearRenewalBaseline} akun 2025 (${priorYearRenewalGap > 0 ? `sisa ${priorYearRenewalGap}` : 'terpenuhi'})`
+      ? `${teamRenewalBoundAccounts} / ${priorYearRenewalBaseline} akun 2025 (${priorYearRenewalGap > 0 ? `sisa ${priorYearRenewalGap}` : 'terpenuhi'})`
       : renewalAccounts > 0
         ? `${renewalBoundAccounts} / ${renewalAccounts} Renewal Bound`
         : 'Belum ada akun Renewal';
@@ -678,6 +689,7 @@ export function evaluatePlacementDealBreakdown(
     newAccounts,
     renewalAccounts,
     renewalBoundAccounts,
+    teamRenewalBoundAccounts,
     priorYearRenewalBaseline,
     priorYearRenewalListCount: priorYearListCount,
     priorYearRenewalGap,
@@ -706,7 +718,8 @@ export function evaluateIndicatorEntry(
   entry: IndicatorEntry,
   indicatorLogs: WorkLogItem[] = [],
   indicatorPlacementDeals: PlacementDealItem[] = [],
-  priorYearRenewalCount?: number
+  priorYearRenewalCount?: number,
+  teamRenewalBoundCount?: number
 ): IndicatorEntry {
   let actual = entry.actualValue;
   let target = entry.targetValue > 0 ? entry.targetValue : indicator.defaultTargetValue;
@@ -731,7 +744,7 @@ export function evaluateIndicatorEntry(
     };
   }
 
-  // Placement Indicator #2 derives weighted realization directly from Placement deals & prior-year renewal baseline
+  // Placement Indicator #2 derives weighted realization directly from Placement deals & shared prior-year renewal baseline
   if (
     indicator.id === 'plc_2' &&
     (indicatorPlacementDeals.length > 0 || (priorYearRenewalCount ?? 0) > 0)
@@ -739,7 +752,10 @@ export function evaluateIndicatorEntry(
     const placementBreakdown = evaluatePlacementDealBreakdown(
       indicator,
       indicatorPlacementDeals,
-      { priorYearRenewalCount }
+      {
+        priorYearRenewalCount,
+        teamRenewalBoundCount,
+      }
     );
     return {
       ...entry,
@@ -805,15 +821,32 @@ export function recalculateAssessment(
   workLogs: WorkLogItem[] = [],
   placementDeals: PlacementDealItem[] = [],
   priorYearRenewals: PriorYearRenewalItem[] = [],
-  priorYearOverrides: Record<string, number> = {}
+  priorYearOverrides: Record<string, number> = {},
+  teamRenewalBoundCountOverride?: number
 ): QuarterlyAssessment {
   const entryMap = new Map(assessment.indicatorEntries.map((e) => [e.indicatorId, e]));
   const priorYearBaseline = resolvePriorYearRenewalCount(
-    assessment.employeeId,
     assessment.quarter,
     priorYearRenewals,
-    priorYearOverrides
+    priorYearOverrides,
+    assessment.divisionId
   ).baselineCount;
+
+  const teamRenewalBoundCount =
+    typeof teamRenewalBoundCountOverride === 'number' &&
+    Number.isFinite(teamRenewalBoundCountOverride)
+      ? Math.max(0, Math.round(teamRenewalBoundCountOverride))
+      : division.id === 'div_placement'
+        ? placementDeals.filter(
+            (deal) =>
+              deal.divisionId === assessment.divisionId &&
+              deal.quarter === assessment.quarter &&
+              deal.year === assessment.year &&
+              deal.indicatorId === 'plc_2' &&
+              deal.dealType === 'Renewal' &&
+              deal.status === 'Bound'
+          ).length
+        : undefined;
 
   const nextEntries: IndicatorEntry[] = division.indicators.map((ind) => {
     const existing = entryMap.get(ind.id) ?? {
@@ -853,7 +886,8 @@ export function recalculateAssessment(
       existing,
       logsForIndicator,
       dealsForIndicator,
-      ind.id === 'plc_2' && priorYearBaseline > 0 ? priorYearBaseline : undefined
+      ind.id === 'plc_2' && priorYearBaseline > 0 ? priorYearBaseline : undefined,
+      ind.id === 'plc_2' ? teamRenewalBoundCount : undefined
     );
   });
 

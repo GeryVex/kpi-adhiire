@@ -3,6 +3,7 @@ import {
   Clock,
   FileSpreadsheet,
   History,
+  Lock,
   Pencil,
   Plus,
   Search,
@@ -67,6 +68,7 @@ interface PlacementDealsPanelProps {
   deals: PlacementDealItem[];
   priorYearRenewals?: PriorYearRenewalItem[];
   priorYearBaselineOverride?: number | null;
+  teamRenewalBoundCount?: number;
   selectedQuarter: Quarter;
   canEdit: boolean;
   canVerify: boolean;
@@ -80,6 +82,7 @@ interface PlacementDealsPanelProps {
   onDeletePriorYearRenewal?: (itemId: string) => Promise<void> | void;
   onSetPriorYearBaselineOverride?: (baselineCount: number | null) => Promise<void> | void;
   onDownloadExcel: (scope: 'employee' | 'team') => Promise<void> | void;
+  onRefreshPool?: () => Promise<void> | void;
 }
 
 export function PlacementDealsPanel({
@@ -89,6 +92,7 @@ export function PlacementDealsPanel({
   deals,
   priorYearRenewals = [],
   priorYearBaselineOverride = null,
+  teamRenewalBoundCount,
   selectedQuarter,
   canEdit,
   canVerify,
@@ -102,6 +106,7 @@ export function PlacementDealsPanel({
   onDeletePriorYearRenewal,
   onSetPriorYearBaselineOverride,
   onDownloadExcel,
+  onRefreshPool,
 }: PlacementDealsPanelProps) {
   const [activeSubTab, setActiveSubTab] = useState<'pipeline' | 'prior_year'>('pipeline');
   const [statusFilter, setStatusFilter] = useState<'all' | PlacementDealStatus>('all');
@@ -155,15 +160,16 @@ export function PlacementDealsPanel({
 
   useEffect(() => {
     setTbaTargetInput(priorYearBaselineOverride ? String(priorYearBaselineOverride) : '');
-  }, [priorYearBaselineOverride, employee.id, selectedQuarter]);
+  }, [priorYearBaselineOverride, selectedQuarter]);
 
   const breakdown = useMemo(
     () =>
       evaluatePlacementDealBreakdown(indicator, deals, {
         priorYearDeals: priorYearRenewals,
         priorYearOverrideCount: priorYearBaselineOverride,
+        teamRenewalBoundCount,
       }),
-    [indicator, deals, priorYearRenewals, priorYearBaselineOverride]
+    [indicator, deals, priorYearRenewals, priorYearBaselineOverride, teamRenewalBoundCount]
   );
 
   const filteredDeals = useMemo(() => {
@@ -209,6 +215,9 @@ export function PlacementDealsPanel({
   };
 
   const openRenewalFromPriorYear = (pyItem: PriorYearRenewalItem) => {
+    if (pyItem.claimedByEmployeeId) {
+      return;
+    }
     setEditingDealId(null);
     setEditingPriorYearRefId(pyItem.id);
     setAccountInsured(pyItem.accountInsured);
@@ -224,7 +233,7 @@ export function PlacementDealsPanel({
     setReinsurancePanel(pyItem.reinsurancePanel);
     setBrokerReinsurance(pyItem.brokerReinsurance);
     setStatus('In Progress');
-    setRemarks(`Renewal dari buku ${priorYearYear} (${pyItem.accountInsured})`);
+    setRemarks(`Renewal dari pool ${priorYearYear} (${pyItem.accountInsured})`);
     setFormError(null);
     setModalOpen(true);
   };
@@ -360,6 +369,7 @@ export function PlacementDealsPanel({
       window.setTimeout(() => setPanelNotice(null), 4000);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Gagal menyimpan data Placement.');
+      void onRefreshPool?.();
     } finally {
       setIsSaving(false);
     }
@@ -488,9 +498,16 @@ export function PlacementDealsPanel({
     return matched ?? null;
   };
 
+  const availablePoolCount = priorYearRenewals.filter((pyItem) => {
+    const matched = matchPriorYearStatus(pyItem);
+    return !pyItem.claimedByEmployeeId && !matched;
+  }).length;
+
+  const claimedPoolCount = Math.max(0, priorYearRenewals.length - availablePoolCount);
+
   const priorYearDisplayLabel = priorYearBaselineOverride
     ? `TBA: ${priorYearBaselineOverride} akun`
-    : `${priorYearRenewals.length} akun`;
+    : `${priorYearRenewals.length} akun · ${availablePoolCount} tersedia`;
 
   return (
     <section
@@ -580,14 +597,13 @@ export function PlacementDealsPanel({
                   </div>
                   {item.key === 'renewal_hit' && (
                     <div className="text-[10px] font-mono text-slate-500">
+                      Tim {breakdown.teamRenewalBoundAccounts} Bound ({employee.name}:{' '}
+                      {breakdown.renewalBoundAccounts}) ·{' '}
                       {breakdown.renewalBaselineSource === 'prior_year_tba_target'
-                        ? `Baseline TBA ${priorYearYear}: ${breakdown.priorYearRenewalBaseline} akun`
+                        ? `TBA ${priorYearYear}: ${breakdown.priorYearRenewalBaseline}`
                         : breakdown.renewalBaselineSource === 'prior_year_list'
-                          ? `Data ${priorYearYear}: ${breakdown.priorYearRenewalBaseline} akun`
-                          : 'Mengacu pipeline Renewal'}
-                      {breakdown.priorYearRenewalGap > 0
-                        ? ` · Sisa ${breakdown.priorYearRenewalGap}`
-                        : ''}
+                          ? `Pool ${priorYearYear}: ${breakdown.priorYearRenewalBaseline}`
+                          : 'Pipeline Renewal'}
                     </div>
                   )}
                   <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
@@ -748,7 +764,7 @@ export function PlacementDealsPanel({
               >
                 <History className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>
-                  Referensi Renewal {priorYearYear} · TBA ({priorYearDisplayLabel})
+                  Referensi Renewal {priorYearYear} · Pool Tim ({priorYearDisplayLabel})
                 </span>
               </button>
             </div>
@@ -1124,43 +1140,54 @@ export function PlacementDealsPanel({
             </table>
           </div>
         ) : (
-          /* Tab 2: Prior-Year 2025 Reference & TBA Baseline Control */
+          /* Tab 2: Shared Division Prior-Year 2025 Pool & TBA Baseline Control */
           <div className="p-4 sm:p-5 space-y-4">
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="space-y-1 max-w-2xl">
                   <div className="text-xs font-mono font-semibold text-blue-700">
-                    BASIS DATA RENEWAL TAHUN LALU ({priorYearYear}) · STATUS TBA &amp; LIVE TRACKING
+                    POOL RENEWAL TIM PLACEMENT ({priorYearYear}) · REBUTAN SIAPA CEPAT DIA DAPAT
                   </div>
                   <p className="text-xs text-slate-700 leading-relaxed">
-                    Sistem membandingkan jumlah{' '}
-                    <strong>Renewal Bound tahun berjalan ({assessment.year})</strong> terhadap{' '}
-                    <strong>daftar akun Renewal tahun lalu ({priorYearYear})</strong> atau{' '}
-                    <strong>Target Baseline TBA</strong> yang ditetapkan Atasan Placement (contoh: 20 Bound ÷ 100 akun {priorYearYear} = 20.0%).
+                    Daftar akun Renewal {priorYearYear} merupakan{' '}
+                    <strong>pool bersama seluruh tim Placement</strong> (bukan per individu).
+                    Staf Placement berebut memproses akun yang masih tersedia — akun yang sudah
+                    diambil staf lain otomatis terkunci. Nilai{' '}
+                    <strong>2.3 Renewal Hit Ratio</strong> dihitung dari total Renewal Bound Tim{' '}
+                    {assessment.year} dibagi baseline keseluruhan {priorYearYear}.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs shrink-0">
                   <div className="bg-white border border-slate-200 rounded-lg px-3 py-2">
-                    <div className="text-[10px] text-slate-500">Bound {assessment.year}</div>
-                    <div className="font-mono font-bold text-sm text-emerald-700 tabular-nums">
-                      {breakdown.renewalBoundAccounts} akun
+                    <div className="text-[10px] text-slate-500">Tersedia Direbut</div>
+                    <div className="font-mono font-bold text-sm text-blue-700 tabular-nums">
+                      {availablePoolCount} akun
+                    </div>
+                    <div className="text-[10px] text-slate-500">
+                      {claimedPoolCount} sudah diambil
                     </div>
                   </div>
                   <div className="bg-white border border-slate-200 rounded-lg px-3 py-2">
-                    <div className="text-[10px] text-slate-500">Baseline {priorYearYear}</div>
+                    <div className="text-[10px] text-slate-500">Bound Tim {assessment.year}</div>
+                    <div className="font-mono font-bold text-sm text-emerald-700 tabular-nums">
+                      {breakdown.teamRenewalBoundAccounts} akun
+                    </div>
+                    <div className="text-[10px] text-slate-500">
+                      {employee.name}: {breakdown.renewalBoundAccounts} Bound
+                    </div>
+                  </div>
+                  <div className="bg-white border border-slate-200 rounded-lg px-3 py-2">
+                    <div className="text-[10px] text-slate-500">Baseline Pool {priorYearYear}</div>
                     <div className="font-mono font-bold text-sm text-slate-900 tabular-nums">
                       {breakdown.priorYearRenewalBaseline} akun
                     </div>
-                  </div>
-                  <div className="bg-white border border-slate-200 rounded-lg px-3 py-2">
-                    <div className="text-[10px] text-slate-500">Sisa Belum Renewal</div>
-                    <div className="font-mono font-bold text-sm text-amber-700 tabular-nums">
-                      {breakdown.priorYearRenewalGap} akun
+                    <div className="text-[10px] text-slate-500">
+                      Sisa belum Bound: {breakdown.priorYearRenewalGap}
                     </div>
                   </div>
                   <div className="bg-white border border-slate-200 rounded-lg px-3 py-2">
-                    <div className="text-[10px] text-slate-500">Renewal Hit Ratio</div>
+                    <div className="text-[10px] text-slate-500">Renewal Hit Ratio (Tim)</div>
                     <div className="font-mono font-bold text-sm text-blue-700 tabular-nums">
                       {breakdown.items[2]?.actualValue !== null
                         ? `${breakdown.items[2].actualValue.toFixed(1)}%`
@@ -1181,7 +1208,7 @@ export function PlacementDealsPanel({
                         htmlFor="tba-baseline-count"
                         className="block text-[11px] font-medium text-slate-700 mb-1"
                       >
-                        Target Jumlah Akun Renewal {priorYearYear} (TBA Override — {selectedQuarter})
+                        Target Keseluruhan Renewal {priorYearYear} Tim Placement (TBA Override — {selectedQuarter})
                       </label>
                       <input
                         id="tba-baseline-count"
@@ -1190,7 +1217,7 @@ export function PlacementDealsPanel({
                         max="10000"
                         value={tbaTargetInput}
                         onChange={(e) => setTbaTargetInput(e.target.value)}
-                        placeholder={`Contoh: 100 (daftar: ${priorYearRenewals.length} akun)`}
+                        placeholder={`Contoh: 100 (pool: ${priorYearRenewals.length} akun)`}
                         className="w-64 px-3 py-1.5 text-xs font-mono tabular-nums bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                       />
                     </div>
@@ -1208,7 +1235,7 @@ export function PlacementDealsPanel({
                         onClick={handleResetBaselineOverride}
                         className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100"
                       >
-                        Gunakan Jumlah Daftar ({priorYearRenewals.length})
+                        Gunakan Jumlah Pool ({priorYearRenewals.length})
                       </button>
                     )}
                   </form>
@@ -1226,7 +1253,7 @@ export function PlacementDealsPanel({
                       <span>
                         {showPriorForm
                           ? 'Tutup Form'
-                          : `Tambah Akun Renewal ${priorYearYear}`}
+                          : `Tambah Akun ke Pool ${priorYearYear}`}
                       </span>
                     </button>
                   )}
@@ -1239,7 +1266,7 @@ export function PlacementDealsPanel({
                   className="bg-white border border-slate-200 rounded-lg p-3.5 space-y-3"
                 >
                   <div className="text-xs font-semibold text-slate-900">
-                    Tambah Referensi Akun Expiring {priorYearYear} ({employee.name} · {selectedQuarter})
+                    Tambah Referensi Akun Expiring {priorYearYear} ke Pool Tim Placement ({selectedQuarter})
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <div>
@@ -1413,35 +1440,47 @@ export function PlacementDealsPanel({
                     <th className="py-2.5 px-2.5 font-semibold min-w-[150px]">
                       Broker Reinsurance
                     </th>
+                    <th className="py-2.5 px-2.5 font-semibold min-w-[160px] whitespace-nowrap">
+                      Diambil / Diproses Oleh
+                    </th>
                     <th className="py-2.5 px-2.5 font-semibold text-center whitespace-nowrap">
                       Status Renewal {assessment.year}
                     </th>
                     <th className="py-2.5 px-2.5 font-semibold text-right whitespace-nowrap">
-                      Aksi
+                      Aksi (Siapa Cepat Dia Dapat)
                     </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200/70">
                   {priorYearRenewals.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="py-8 px-4 text-center text-xs text-slate-500">
-                        Daftar akun Renewal {priorYearYear} untuk {selectedQuarter} masih TBA / kosong.
+                      <td colSpan={10} className="py-8 px-4 text-center text-xs text-slate-500">
+                        Daftar pool Renewal {priorYearYear} untuk {selectedQuarter} masih TBA / kosong.
                       </td>
                     </tr>
                   ) : (
                     priorYearRenewals.map((pyItem, idx) => {
-                      const matched = matchPriorYearStatus(pyItem);
-                      const statusText = matched
-                        ? matched.status === 'Bound'
+                      const localMatch = matchPriorYearStatus(pyItem);
+                      const claimedByEmpId =
+                        pyItem.claimedByEmployeeId ?? localMatch?.employeeId ?? null;
+                      const claimedByName =
+                        pyItem.claimedByName ?? localMatch?.placementOwner ?? null;
+                      const claimedStatus =
+                        pyItem.claimedDealStatus ?? localMatch?.status ?? null;
+                      const isClaimed = Boolean(claimedByEmpId);
+                      const isClaimedByCurrent = claimedByEmpId === employee.id;
+
+                      const statusText = isClaimed
+                        ? claimedStatus === 'Bound'
                           ? `Sudah Bound (${assessment.year})`
-                          : matched.status === 'In Progress'
+                          : claimedStatus === 'In Progress'
                             ? `Dalam Proses (${assessment.year})`
                             : `Lost (${assessment.year})`
                         : 'Belum Diproses';
-                      const statusTone = matched
-                        ? matched.status === 'Bound'
+                      const statusTone = isClaimed
+                        ? claimedStatus === 'Bound'
                           ? 'text-emerald-700 font-semibold'
-                          : matched.status === 'In Progress'
+                          : claimedStatus === 'In Progress'
                             ? 'text-amber-700 font-semibold'
                             : 'text-rose-700 font-semibold'
                         : 'text-slate-500 font-medium';
@@ -1450,7 +1489,11 @@ export function PlacementDealsPanel({
                         <tr
                           key={pyItem.id}
                           className={`align-top ${
-                            idx % 2 === 1 ? 'bg-[#EBF1F8]/55' : 'bg-white'
+                            isClaimed && !isClaimedByCurrent
+                              ? 'bg-slate-50/90 opacity-85'
+                              : idx % 2 === 1
+                                ? 'bg-[#EBF1F8]/55'
+                                : 'bg-white'
                           }`}
                         >
                           <td className="py-2.5 px-3 font-medium text-slate-900">
@@ -1480,21 +1523,52 @@ export function PlacementDealsPanel({
                           <td className="py-2.5 px-2.5 text-slate-700">
                             {pyItem.brokerReinsurance}
                           </td>
+                          <td className="py-2.5 px-2.5 whitespace-nowrap">
+                            {isClaimed ? (
+                              <span
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-semibold ${
+                                  isClaimedByCurrent
+                                    ? 'bg-blue-50 border-blue-200 text-blue-800'
+                                    : 'bg-slate-100 border-slate-200 text-slate-700'
+                                }`}
+                              >
+                                <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                <span>
+                                  {isClaimedByCurrent
+                                    ? `Anda (${claimedByName})`
+                                    : `Diambil: ${claimedByName}`}
+                                </span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded border bg-emerald-50 border-emerald-200 text-emerald-800 text-[11px] font-semibold">
+                                Tersedia (Belum Diambil)
+                              </span>
+                            )}
+                          </td>
                           <td className={`py-2.5 px-2.5 text-center whitespace-nowrap ${statusTone}`}>
                             {statusText}
                           </td>
                           <td className="py-2.5 px-2.5 text-right whitespace-nowrap">
                             <div className="inline-flex items-center gap-1.5">
-                              {!matched && canEdit && (
+                              {!isClaimed && canEdit ? (
                                 <button
                                   type="button"
                                   onClick={() => openRenewalFromPriorYear(pyItem)}
-                                  className="px-2.5 py-1 text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded hover:bg-blue-100"
+                                  className="px-2.5 py-1 text-[11px] font-semibold text-white bg-blue-700 rounded hover:bg-blue-800 transition-colors"
                                 >
-                                  Proses Renewal {assessment.year}
+                                  Ambil &amp; Proses Renewal {assessment.year}
                                 </button>
-                              )}
-                              {canManagePriorYear && onDeletePriorYearRenewal && (
+                              ) : isClaimed ? (
+                                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                                  <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                  <span>
+                                    {isClaimedByCurrent
+                                      ? 'Sudah di Pipeline Anda'
+                                      : `Terkunci (${claimedByName})`}
+                                  </span>
+                                </span>
+                              ) : null}
+                              {canManagePriorYear && onDeletePriorYearRenewal && !isClaimed && (
                                 <button
                                   type="button"
                                   onClick={() => onDeletePriorYearRenewal(pyItem.id)}

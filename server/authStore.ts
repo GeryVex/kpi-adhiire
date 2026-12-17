@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   buildSeedAssessmentsAndLogs,
+  buildSeedPriorYearRenewals,
   DEFAULT_YEAR,
   SEED_DIVISIONS,
   SEED_EMPLOYEES,
@@ -18,6 +19,7 @@ import type {
   PlacementDealStatus,
   PlacementDealType,
   PlacementLineOfBusiness,
+  PlacementRenewalPoolQuarterStats,
   PortalRole,
   PriorYearRenewalItem,
   Quarter,
@@ -78,8 +80,54 @@ export interface TokenPayload {
   exp: number;
 }
 
-const DATA_DIR = path.resolve(process.cwd(), '.data');
-const STATE_FILE = path.join(DATA_DIR, 'kpi-server-state.json');
+const IS_SERVERLESS_RUNTIME = Boolean(
+  process.env.VERCEL ||
+    process.env.VERCEL_ENV ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME
+);
+const LOCAL_DATA_DIR = path.resolve(process.cwd(), '.data');
+const TMP_DATA_DIR = path.join('/tmp', 'kpi-pulse-data');
+const PRIMARY_DATA_DIR = IS_SERVERLESS_RUNTIME ? TMP_DATA_DIR : LOCAL_DATA_DIR;
+const REDIS_STATE_KEY = 'kpi-pulse:state:v1';
+
+interface RemoteKvConfig {
+  url: string;
+  token: string;
+}
+
+function getRemoteKvConfig(): RemoteKvConfig | null {
+  const rawUrl = (
+    process.env.KV_REST_API_URL ||
+    process.env.UPSTASH_REDIS_REST_URL ||
+    ''
+  )
+    .trim()
+    .replace(/\/+$/, '');
+  const token = (
+    process.env.KV_REST_API_TOKEN ||
+    process.env.UPSTASH_REDIS_REST_TOKEN ||
+    ''
+  ).trim();
+  if (!rawUrl || !token) return null;
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:') return null;
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '::1' ||
+      host.startsWith('10.') ||
+      host.startsWith('192.168.') ||
+      host.startsWith('169.254.')
+    ) {
+      return null;
+    }
+    return { url: rawUrl, token };
+  } catch {
+    return null;
+  }
+}
 
 const EPHEMERAL_SESSION_SECRET = crypto.randomBytes(32);
 
@@ -318,9 +366,20 @@ function buildInitialDirectoryUsers(): StoredUserRecord[] {
 export class KpiServerStore {
   private state: ServerStateSnapshot;
   private persistToDisk: boolean;
+  private customDataDir: string | null;
+  private remoteWriteQueue: Promise<void> = Promise.resolve();
+  private activeRemoteSync: Promise<void> | null = null;
+  private lastRemoteSyncMs = 0;
 
-  constructor(options: { persistToDisk?: boolean; initialState?: ServerStateSnapshot } = {}) {
+  constructor(
+    options: {
+      persistToDisk?: boolean;
+      initialState?: ServerStateSnapshot;
+      dataDir?: string;
+    } = {}
+  ) {
     this.persistToDisk = options.persistToDisk ?? true;
+    this.customDataDir = options.dataDir ?? null;
     if (options.initialState) {
       this.state = options.initialState;
     } else {
@@ -328,17 +387,38 @@ export class KpiServerStore {
     }
   }
 
-  private loadOrSeedState(): ServerStateSnapshot {
-    if (this.persistToDisk && fs.existsSync(STATE_FILE)) {
+  private resolveReadableStateFile(): string | null {
+    const candidates = this.customDataDir
+      ? [path.join(this.customDataDir, 'kpi-server-state.json')]
+      : IS_SERVERLESS_RUNTIME
+        ? [path.join(TMP_DATA_DIR, 'kpi-server-state.json')]
+        : [
+            path.join(LOCAL_DATA_DIR, 'kpi-server-state.json'),
+            path.join(TMP_DATA_DIR, 'kpi-server-state.json'),
+          ];
+    for (const file of candidates) {
       try {
-        const raw = fs.readFileSync(STATE_FILE, 'utf8');
-        const parsed = JSON.parse(raw) as ServerStateSnapshot;
-        if (
-          Array.isArray(parsed.divisions) &&
-          Array.isArray(parsed.employees) &&
-          Array.isArray(parsed.assessments) &&
-          Array.isArray(parsed.users)
-        ) {
+        if (fs.existsSync(file)) return file;
+      } catch {
+        // Ignore inaccessible paths
+      }
+    }
+    return null;
+  }
+
+  private migrateParsedSnapshot(
+    parsed: ServerStateSnapshot
+  ): { snapshot: ServerStateSnapshot; mutated: boolean } | null {
+    if (
+      !parsed ||
+      !Array.isArray(parsed.divisions) ||
+      !Array.isArray(parsed.employees) ||
+      !Array.isArray(parsed.assessments) ||
+      !Array.isArray(parsed.users)
+    ) {
+      return null;
+    }
+    {
           const hasLegacyDivisions = parsed.divisions.some(
             (d) =>
               d.id === 'div_broking_placement' ||
@@ -404,7 +484,10 @@ export class KpiServerStore {
                   (d) => !HEAD_AND_SUPERVISOR_IDS.has(d.employeeId)
                 ),
                 priorYearRenewals: (nextSnapshot.priorYearRenewals ?? []).filter(
-                  (r) => !HEAD_AND_SUPERVISOR_IDS.has(r.employeeId)
+                  (r) =>
+                    !HEAD_AND_SUPERVISOR_IDS.has(
+                      (r as { employeeId?: string }).employeeId ?? ''
+                    )
                 ),
                 users: nextSnapshot.users.map((u) =>
                   u.assignedEmployeeId && HEAD_AND_SUPERVISOR_IDS.has(u.assignedEmployeeId)
@@ -422,9 +505,19 @@ export class KpiServerStore {
                 d.reinsurancePanel === undefined ||
                 d.brokerReinsurance === undefined
             );
+            const hasLegacyPerEmployeePriorPool =
+              nextSnapshot.priorYearRenewals.some(
+                (r) =>
+                  Boolean((r as { employeeId?: string }).employeeId) ||
+                  r.id.startsWith('pyren_emp_')
+              ) ||
+              Object.keys(nextSnapshot.priorYearRenewalOverrides ?? {}).some((k) =>
+                k.startsWith('emp_')
+              );
             const needsPriorYearSeed =
               !Array.isArray(parsed.priorYearRenewals) ||
-              nextSnapshot.priorYearRenewals.length === 0;
+              nextSnapshot.priorYearRenewals.length === 0 ||
+              hasLegacyPerEmployeePriorPool;
 
             if (
               !hasPlacementSubSpecs ||
@@ -463,8 +556,72 @@ export class KpiServerStore {
                   ? nextSnapshot.placementDeals
                   : filteredSeedDeals;
 
+              // Build shared pool: use clean shared seed + any non-legacy custom entries deduplicated by quarter+account
+              let nextPriorRenewals: PriorYearRenewalItem[];
+              if (needsPriorYearSeed) {
+                const sharedPool = buildSeedPriorYearRenewals();
+                const seenPoolKeys = new Set(
+                  sharedPool.map(
+                    (r) => `${r.quarter}::${r.accountInsured.trim().toLowerCase()}`
+                  )
+                );
+                for (const oldItem of nextSnapshot.priorYearRenewals) {
+                  if (oldItem.id.startsWith('pyren_emp_')) continue;
+                  const k = `${oldItem.quarter}::${oldItem.accountInsured.trim().toLowerCase()}`;
+                  if (seenPoolKeys.has(k)) continue;
+                  seenPoolKeys.add(k);
+                  const { employeeId: _legacyEmpId, ...rest } = oldItem as PriorYearRenewalItem & {
+                    employeeId?: string;
+                  };
+                  sharedPool.push({
+                    ...rest,
+                    divisionId: 'div_placement',
+                    placementOwner: rest.placementOwner || 'Pool Tim Placement',
+                  });
+                }
+                nextPriorRenewals = sharedPool;
+              } else {
+                nextPriorRenewals = nextSnapshot.priorYearRenewals;
+              }
+
+              // Ensure overrides use division-wide keys (migrate legacy emp_*_Q* keys cleanly)
+              const migratedOverrides: Record<string, number> = {};
+              for (const [k, v] of Object.entries(
+                nextSnapshot.priorYearRenewalOverrides ?? {}
+              )) {
+                if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) continue;
+                const qMatch = k.match(/(Q[1-4])$/);
+                if (k.startsWith('emp_') && qMatch) {
+                  const divKey = getPriorYearBaselineKey(qMatch[1] as Quarter, 'div_placement');
+                  migratedOverrides[divKey] = Math.max(migratedOverrides[divKey] ?? 0, Math.round(v));
+                } else {
+                  migratedOverrides[k] = Math.round(v);
+                }
+              }
+
+              const poolLookupByQuarterAndName = new Map<string, PriorYearRenewalItem>();
+              for (const poolItem of nextPriorRenewals) {
+                poolLookupByQuarterAndName.set(
+                  `${poolItem.quarter}::${poolItem.accountInsured.trim().toLowerCase()}`,
+                  poolItem
+                );
+              }
+              const claimedPoolIdsSeen = new Set<string>();
+
               const nextDeals: PlacementDealItem[] = rawDeals.map((d) => {
                 const tpl = templateByAccount.get(d.accountInsured);
+                let nextRef = d.priorYearRefId;
+                if (hasLegacyPerEmployeePriorPool || (nextRef && nextRef.startsWith('pyren_emp_'))) {
+                  const matchedPool = poolLookupByQuarterAndName.get(
+                    `${d.quarter}::${d.accountInsured.trim().toLowerCase()}`
+                  );
+                  if (matchedPool && !claimedPoolIdsSeen.has(matchedPool.id)) {
+                    nextRef = matchedPool.id;
+                    claimedPoolIdsSeen.add(matchedPool.id);
+                  } else {
+                    nextRef = undefined;
+                  }
+                }
                 return {
                   ...d,
                   lineOfBusiness: d.lineOfBusiness ?? tpl?.lineOfBusiness ?? 'PAR',
@@ -475,12 +632,9 @@ export class KpiServerStore {
                     d.brokerReinsurance ??
                     tpl?.brokerReinsurance ??
                     'PT Adhilintas Reinsurance Brokers',
+                  priorYearRefId: nextRef,
                 };
               });
-
-              const nextPriorRenewals = needsPriorYearSeed
-                ? seededPriorRenewals.filter((r) => validEmpIds.has(r.employeeId))
-                : nextSnapshot.priorYearRenewals;
 
               const upgradedPlcDiv = upgradedDivisions.find((d) => d.id === 'div_placement')!;
               const upgradedAssessments = nextSnapshot.assessments.map((a) =>
@@ -491,7 +645,7 @@ export class KpiServerStore {
                       cleanedWorkLogs,
                       nextDeals,
                       nextPriorRenewals,
-                      nextSnapshot.priorYearRenewalOverrides
+                      migratedOverrides
                     )
                   : a
               );
@@ -502,15 +656,13 @@ export class KpiServerStore {
                 workLogs: cleanedWorkLogs,
                 placementDeals: nextDeals,
                 priorYearRenewals: nextPriorRenewals,
+                priorYearRenewalOverrides: migratedOverrides,
                 assessments: upgradedAssessments,
               };
               mutated = true;
             }
 
-            if (mutated) {
-              this.saveState(nextSnapshot);
-            }
-            return nextSnapshot;
+            return { snapshot: nextSnapshot, mutated };
           }
 
           // Migrate legacy seed snapshots to official 7 divisions & 14-staff PT Adhilintas roster
@@ -547,11 +699,25 @@ export class KpiServerStore {
             priorYearRenewalOverrides: {},
             users: migratedUsers,
           };
-          this.saveState(migrated);
-          return migrated;
+          return { snapshot: migrated, mutated: true };
+    }
+  }
+
+  private loadOrSeedState(): ServerStateSnapshot {
+    const stateFile = this.persistToDisk ? this.resolveReadableStateFile() : null;
+    if (stateFile) {
+      try {
+        const raw = fs.readFileSync(stateFile, 'utf8');
+        const parsed = JSON.parse(raw) as ServerStateSnapshot;
+        const result = this.migrateParsedSnapshot(parsed);
+        if (result) {
+          if (result.mutated) {
+            this.saveState(result.snapshot, false);
+          }
+          return result.snapshot;
         }
       } catch {
-        // Re-seed if corrupted
+        // Re-seed if unreadable/corrupted
       }
     }
 
@@ -571,17 +737,126 @@ export class KpiServerStore {
       priorYearRenewalOverrides: {},
       users: buildInitialDirectoryUsers(),
     };
-    this.saveState(fresh);
+    this.saveState(fresh, false);
     return fresh;
   }
 
-  private saveState(nextState: ServerStateSnapshot = this.state): void {
+  private writeStateToDiskSafe(serialized: string): void {
+    const dirsToTry = this.customDataDir
+      ? [this.customDataDir]
+      : IS_SERVERLESS_RUNTIME
+        ? [TMP_DATA_DIR]
+        : [PRIMARY_DATA_DIR, TMP_DATA_DIR];
+    for (const dir of dirsToTry) {
+      try {
+        if (!fs.existsSync(dir)) {
+          fs.mkdirSync(dir, { recursive: true });
+        }
+        fs.writeFileSync(path.join(dir, 'kpi-server-state.json'), serialized, 'utf8');
+        return;
+      } catch {
+        // Fallback cleanly to /tmp when project directory is read-only (e.g. Vercel)
+      }
+    }
+  }
+
+  private enqueueRemoteWrite(serialized: string): void {
+    const kv = getRemoteKvConfig();
+    if (!kv || !this.persistToDisk) return;
+    this.remoteWriteQueue = this.remoteWriteQueue
+      .catch(() => undefined)
+      .then(async () => {
+        const res = await fetch(kv.url, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${kv.token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(['SET', REDIS_STATE_KEY, serialized]),
+        });
+        if (!res.ok) {
+          throw new Error(`Remote KV write failed (${res.status})`);
+        }
+        this.lastRemoteSyncMs = Date.now();
+      });
+  }
+
+  public async syncFromRemote(force = false): Promise<void> {
+    if (!this.persistToDisk) return;
+    const kv = getRemoteKvConfig();
+    if (!kv) return;
+
+    await this.remoteWriteQueue.catch(() => undefined);
+
+    if (!force && this.lastRemoteSyncMs > 0 && Date.now() - this.lastRemoteSyncMs < 1500) {
+      return;
+    }
+
+    if (this.activeRemoteSync) {
+      await this.activeRemoteSync;
+      if (!force) return;
+    }
+
+    const runSync = async () => {
+      try {
+        const res = await fetch(`${kv.url}/get/${encodeURIComponent(REDIS_STATE_KEY)}`, {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${kv.token}`,
+          },
+          cache: 'no-store',
+        });
+        if (!res.ok) return;
+        const json = (await res.json()) as { result?: string | null };
+        if (typeof json.result === 'string' && json.result.length > 0) {
+          const parsed = JSON.parse(json.result) as ServerStateSnapshot;
+          const migrated = this.migrateParsedSnapshot(parsed);
+          if (migrated) {
+            this.state = migrated.snapshot;
+            const serialized = JSON.stringify(this.state);
+            this.writeStateToDiskSafe(serialized);
+            if (migrated.mutated) {
+              this.enqueueRemoteWrite(serialized);
+              await this.remoteWriteQueue.catch(() => undefined);
+            }
+          }
+        } else {
+          const serialized = JSON.stringify(this.state);
+          this.enqueueRemoteWrite(serialized);
+          await this.remoteWriteQueue.catch(() => undefined);
+        }
+        this.lastRemoteSyncMs = Date.now();
+      } catch {
+        // Keep local fallback if transient network error occurs
+      }
+    };
+
+    const syncPromise = runSync();
+    this.activeRemoteSync = syncPromise;
+    try {
+      await syncPromise;
+    } finally {
+      if (this.activeRemoteSync === syncPromise) {
+        this.activeRemoteSync = null;
+      }
+    }
+  }
+
+  public async flushPersistence(): Promise<void> {
+    await this.remoteWriteQueue.catch(() => undefined);
+  }
+
+  private saveState(
+    nextState: ServerStateSnapshot = this.state,
+    syncRemote = true
+  ): void {
     this.state = nextState;
     if (!this.persistToDisk) return;
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
+    const serialized = JSON.stringify(this.state, null, 2);
+    this.writeStateToDiskSafe(serialized);
+    if (syncRemote) {
+      this.enqueueRemoteWrite(JSON.stringify(this.state));
     }
-    fs.writeFileSync(STATE_FILE, JSON.stringify(this.state, null, 2), 'utf8');
   }
 
   public getAuthStatus(): { masterClaimed: boolean; envOverrideActive: boolean } {
@@ -748,6 +1023,9 @@ export class KpiServerStore {
         placementDeals: [] as PlacementDealItem[],
         priorYearRenewals: [] as PriorYearRenewalItem[],
         priorYearRenewalOverrides: {} as Record<string, number>,
+        placementRenewalPoolStatsByQuarter: {} as Partial<
+          Record<Quarter, PlacementRenewalPoolQuarterStats>
+        >,
         users: [] as UserAccountPublic[],
         directorSummary: {
           quarterSummaries,
@@ -778,20 +1056,25 @@ export class KpiServerStore {
           ? this.state.placementDeals.filter((d) => visibleDivIds.has(d.divisionId))
           : this.state.placementDeals.filter((d) => visibleEmpIds.has(d.employeeId));
 
-    const scopedPriorYearRenewals =
-      user.role === 'hr'
-        ? this.state.priorYearRenewals
-        : user.role === 'manager'
-          ? this.state.priorYearRenewals.filter((r) => visibleDivIds.has(r.divisionId))
-          : this.state.priorYearRenewals.filter((r) => visibleEmpIds.has(r.employeeId));
+    const canAccessPlacementPool =
+      user.role === 'hr' || visibleDivIds.has('div_placement');
+
+    const scopedPriorYearRenewals = canAccessPlacementPool
+      ? this.getEnrichedPriorYearRenewals()
+      : [];
 
     const scopedOverrides: Record<string, number> = {};
-    for (const [key, val] of Object.entries(this.state.priorYearRenewalOverrides ?? {})) {
-      const empId = key.replace(/_Q[1-4]$/, '');
-      if (user.role === 'hr' || visibleEmpIds.has(empId)) {
-        scopedOverrides[key] = val;
+    if (canAccessPlacementPool) {
+      for (const [key, val] of Object.entries(this.state.priorYearRenewalOverrides ?? {})) {
+        if (key.startsWith('div_placement_')) {
+          scopedOverrides[key] = val;
+        }
       }
     }
+
+    const placementRenewalPoolStatsByQuarter = canAccessPlacementPool
+      ? this.computePlacementPoolStatsByQuarter()
+      : {};
 
     return {
       user: toPublicUser(user),
@@ -802,9 +1085,117 @@ export class KpiServerStore {
       placementDeals: scopedPlacementDeals,
       priorYearRenewals: scopedPriorYearRenewals,
       priorYearRenewalOverrides: scopedOverrides,
+      placementRenewalPoolStatsByQuarter,
       users: user.role === 'hr' ? this.state.users.map(toPublicUser) : [],
       directorSummary: null,
     };
+  }
+
+  private getEnrichedPriorYearRenewals(
+    priorList: PriorYearRenewalItem[] = this.state.priorYearRenewals,
+    deals: PlacementDealItem[] = this.state.placementDeals
+  ): PriorYearRenewalItem[] {
+    const claimByPoolId = new Map<string, PlacementDealItem>();
+    for (const deal of deals) {
+      if (deal.priorYearRefId && !claimByPoolId.has(deal.priorYearRefId)) {
+        claimByPoolId.set(deal.priorYearRefId, deal);
+      }
+    }
+    return priorList.map((item) => {
+      const claim = claimByPoolId.get(item.id);
+      if (!claim) {
+        return {
+          ...item,
+          claimedByEmployeeId: null,
+          claimedByName: null,
+          claimedDealId: null,
+          claimedDealStatus: null,
+          claimedAtIso: null,
+        };
+      }
+      return {
+        ...item,
+        claimedByEmployeeId: claim.employeeId,
+        claimedByName: claim.placementOwner,
+        claimedDealId: claim.id,
+        claimedDealStatus: claim.status,
+        claimedAtIso: claim.createdAtIso,
+      };
+    });
+  }
+
+  private computePlacementPoolStatsByQuarter(
+    deals: PlacementDealItem[] = this.state.placementDeals,
+    priorList: PriorYearRenewalItem[] = this.state.priorYearRenewals
+  ): Partial<Record<Quarter, PlacementRenewalPoolQuarterStats>> {
+    const enriched = this.getEnrichedPriorYearRenewals(priorList, deals);
+    const result: Partial<Record<Quarter, PlacementRenewalPoolQuarterStats>> = {};
+    for (const q of QUARTERS) {
+      const qDeals = deals.filter(
+        (d) =>
+          d.divisionId === 'div_placement' &&
+          d.quarter === q &&
+          d.year === DEFAULT_YEAR &&
+          d.indicatorId === 'plc_2' &&
+          d.dealType === 'Renewal'
+      );
+      const qPool = enriched.filter((r) => r.divisionId === 'div_placement' && r.quarter === q);
+      const claimedPoolCount = qPool.filter((r) => Boolean(r.claimedDealId)).length;
+      result[q] = {
+        teamRenewalBoundCount: qDeals.filter((d) => d.status === 'Bound').length,
+        teamRenewalTotalCount: qDeals.length,
+        claimedPoolCount,
+        availablePoolCount: Math.max(0, qPool.length - claimedPoolCount),
+      };
+    }
+    return result;
+  }
+
+  private recalculatePlacementQuarter(
+    quarter: Quarter,
+    nextDeals: PlacementDealItem[],
+    nextPrior: PriorYearRenewalItem[],
+    nextOverrides: Record<string, number>,
+    preferredAssessmentId?: string
+  ): {
+    nextAssessments: QuarterlyAssessment[];
+    primaryAssessment: QuarterlyAssessment | null;
+    updatedDivisionAssessments: QuarterlyAssessment[];
+  } {
+    const plcDiv = this.state.divisions.find((d) => d.id === 'div_placement');
+    if (!plcDiv) {
+      return {
+        nextAssessments: this.state.assessments,
+        primaryAssessment: null,
+        updatedDivisionAssessments: [],
+      };
+    }
+    const updatedDivisionAssessments: QuarterlyAssessment[] = [];
+    const nextAssessments = this.state.assessments.map((a) => {
+      if (
+        a.divisionId === 'div_placement' &&
+        a.quarter === quarter &&
+        a.year === DEFAULT_YEAR
+      ) {
+        const recalc = recalculateAssessment(
+          plcDiv,
+          a,
+          this.state.workLogs,
+          nextDeals,
+          nextPrior,
+          nextOverrides
+        );
+        updatedDivisionAssessments.push(recalc);
+        return recalc;
+      }
+      return a;
+    });
+    const primaryAssessment = preferredAssessmentId
+      ? updatedDivisionAssessments.find((a) => a.id === preferredAssessmentId) ??
+        updatedDivisionAssessments[0] ??
+        null
+      : updatedDivisionAssessments[0] ?? null;
+    return { nextAssessments, primaryAssessment, updatedDivisionAssessments };
   }
 
   public saveAssessment(
@@ -1139,7 +1530,15 @@ export class KpiServerStore {
       remarks?: string;
       priorYearRefId?: string;
     }
-  ): { placementDeal: PlacementDealItem; assessment: QuarterlyAssessment } {
+  ): {
+    placementDeal: PlacementDealItem;
+    assessment: QuarterlyAssessment;
+    priorYearRenewals: PriorYearRenewalItem[];
+    placementRenewalPoolStatsByQuarter: Partial<
+      Record<Quarter, PlacementRenewalPoolQuarterStats>
+    >;
+    updatedDivisionAssessments: QuarterlyAssessment[];
+  } {
     if (actor.role === 'director') {
       throw new HttpError(403, 'Akun Direktur hanya memiliki akses ringkasan.');
     }
@@ -1172,7 +1571,7 @@ export class KpiServerStore {
       ? (payload.lineOfBusiness as PlacementLineOfBusiness)
       : 'PAR';
     const placementOwner = String(payload.placementOwner || employee.name).trim().slice(0, 120);
-    const dealType: PlacementDealType = payload.dealType === 'Renewal' ? 'Renewal' : 'New';
+    let dealType: PlacementDealType = payload.dealType === 'Renewal' ? 'Renewal' : 'New';
     const currency: PlacementCurrency = PLACEMENT_CURRENCIES.includes(
       payload.currency as PlacementCurrency
     )
@@ -1209,6 +1608,68 @@ export class KpiServerStore {
       throw new HttpError(400, 'Nilai brokerage income dan persentase kapasitas harus valid.');
     }
 
+    // First-come, first-served shared-pool claim enforcement
+    let resolvedPriorYearRefId =
+      typeof payload.priorYearRefId === 'string' && payload.priorYearRefId.trim()
+        ? payload.priorYearRefId.trim().slice(0, 120)
+        : undefined;
+
+    if (resolvedPriorYearRefId) {
+      const poolItem = this.state.priorYearRenewals.find(
+        (r) => r.id === resolvedPriorYearRefId
+      );
+      if (!poolItem) {
+        throw new HttpError(404, 'Akun Renewal tahun lalu tidak ditemukan di pool.');
+      }
+      if (poolItem.quarter !== assessment.quarter) {
+        throw new HttpError(
+          400,
+          `Akun Renewal "${poolItem.accountInsured}" terdaftar di ${poolItem.quarter}, bukan ${assessment.quarter}.`
+        );
+      }
+      const existingClaim = this.state.placementDeals.find(
+        (d) => d.priorYearRefId === poolItem.id
+      );
+      if (existingClaim) {
+        if (existingClaim.employeeId !== employee.id) {
+          throw new HttpError(
+            409,
+            `Akun renewal "${poolItem.accountInsured}" sudah diambil dan diproses oleh ${existingClaim.placementOwner}. Siapa cepat dia dapat — silakan pilih akun lain yang masih tersedia.`
+          );
+        }
+        throw new HttpError(
+          409,
+          `Akun renewal "${poolItem.accountInsured}" sudah Anda ambil dan ada di pipeline Anda.`
+        );
+      }
+      dealType = 'Renewal';
+    } else if (dealType === 'Renewal') {
+      const normalizedName = accountInsured.toLowerCase();
+      const matchingPool = this.state.priorYearRenewals.find(
+        (r) =>
+          r.quarter === assessment.quarter &&
+          r.accountInsured.trim().toLowerCase() === normalizedName
+      );
+      if (matchingPool) {
+        const existingClaim = this.state.placementDeals.find(
+          (d) => d.priorYearRefId === matchingPool.id
+        );
+        if (existingClaim) {
+          if (existingClaim.employeeId !== employee.id) {
+            throw new HttpError(
+              409,
+              `Akun renewal "${matchingPool.accountInsured}" sudah diambil dan diproses oleh ${existingClaim.placementOwner}. Tidak dapat diproses oleh staf lain.`
+            );
+          }
+          throw new HttpError(
+            409,
+            `Akun renewal "${matchingPool.accountInsured}" sudah Anda proses di pipeline Anda.`
+          );
+        }
+        resolvedPriorYearRefId = matchingPool.id;
+      }
+    }
+
     const now = new Date().toISOString();
     const newDeal: PlacementDealItem = {
       id: `pdeal_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
@@ -1232,10 +1693,7 @@ export class KpiServerStore {
       brokerReinsurance,
       status,
       remarks: String(payload.remarks || '').trim().slice(0, 500),
-      priorYearRefId:
-        typeof payload.priorYearRefId === 'string' && payload.priorYearRefId.trim()
-          ? payload.priorYearRefId.trim().slice(0, 120)
-          : undefined,
+      priorYearRefId: resolvedPriorYearRefId,
       verificationStatus:
         actor.role === 'manager' || actor.role === 'hr' ? 'verified' : 'pending',
       createdAtIso: now,
@@ -1243,23 +1701,36 @@ export class KpiServerStore {
     };
 
     const nextDeals = [...this.state.placementDeals, newDeal];
-    const recalculated = recalculateAssessment(
-      division,
-      assessment,
-      this.state.workLogs,
+    const {
+      nextAssessments,
+      primaryAssessment,
+      updatedDivisionAssessments,
+    } = this.recalculatePlacementQuarter(
+      assessment.quarter,
       nextDeals,
       this.state.priorYearRenewals,
-      this.state.priorYearRenewalOverrides
+      this.state.priorYearRenewalOverrides,
+      assessment.id
     );
-    const nextAssessments = this.state.assessments.map((a) =>
-      a.id === recalculated.id ? recalculated : a
+    const enrichedPrior = this.getEnrichedPriorYearRenewals(
+      this.state.priorYearRenewals,
+      nextDeals
     );
+    const poolStats = this.computePlacementPoolStatsByQuarter(nextDeals, enrichedPrior);
+
     this.saveState({
       ...this.state,
       placementDeals: nextDeals,
+      priorYearRenewals: enrichedPrior,
       assessments: nextAssessments,
     });
-    return { placementDeal: newDeal, assessment: recalculated };
+    return {
+      placementDeal: newDeal,
+      assessment: primaryAssessment ?? assessment,
+      priorYearRenewals: enrichedPrior,
+      placementRenewalPoolStatsByQuarter: poolStats,
+      updatedDivisionAssessments,
+    };
   }
 
   public updatePlacementDeal(
@@ -1281,7 +1752,15 @@ export class KpiServerStore {
       status: PlacementDealStatus;
       remarks: string;
     }>
-  ): { placementDeal: PlacementDealItem; assessment: QuarterlyAssessment | null } {
+  ): {
+    placementDeal: PlacementDealItem;
+    assessment: QuarterlyAssessment | null;
+    priorYearRenewals: PriorYearRenewalItem[];
+    placementRenewalPoolStatsByQuarter: Partial<
+      Record<Quarter, PlacementRenewalPoolQuarterStats>
+    >;
+    updatedDivisionAssessments: QuarterlyAssessment[];
+  } {
     if (actor.role === 'director') {
       throw new HttpError(403, 'Akun Direktur hanya memiliki akses ringkasan.');
     }
@@ -1351,6 +1830,34 @@ export class KpiServerStore {
       throw new HttpError(400, 'Nilai brokerage income dan kapasitas harus berupa angka valid.');
     }
 
+    const nextDealType: PlacementDealType =
+      payload.dealType === 'Renewal' || payload.dealType === 'New'
+        ? payload.dealType
+        : current.dealType;
+
+    // Prevent hijacking another teammate's claimed pool account on edit
+    let nextPriorYearRefId = nextDealType === 'Renewal' ? current.priorYearRefId : undefined;
+    if (nextDealType === 'Renewal' && !nextPriorYearRefId) {
+      const normalized = accountInsured.toLowerCase();
+      const matchingPool = this.state.priorYearRenewals.find(
+        (r) =>
+          r.quarter === current.quarter &&
+          r.accountInsured.trim().toLowerCase() === normalized
+      );
+      if (matchingPool) {
+        const existingClaim = this.state.placementDeals.find(
+          (d) => d.id !== current.id && d.priorYearRefId === matchingPool.id
+        );
+        if (existingClaim) {
+          throw new HttpError(
+            409,
+            `Akun renewal "${matchingPool.accountInsured}" sudah diambil oleh ${existingClaim.placementOwner}.`
+          );
+        }
+        nextPriorYearRefId = matchingPool.id;
+      }
+    }
+
     const updatedDeal: PlacementDealItem = {
       ...current,
       accountInsured,
@@ -1364,10 +1871,7 @@ export class KpiServerStore {
         payload.placementOwner !== undefined
           ? String(payload.placementOwner).trim().slice(0, 120) || current.placementOwner
           : current.placementOwner,
-      dealType:
-        payload.dealType === 'Renewal' || payload.dealType === 'New'
-          ? payload.dealType
-          : current.dealType,
+      dealType: nextDealType,
       currency:
         payload.currency && PLACEMENT_CURRENCIES.includes(payload.currency)
           ? payload.currency
@@ -1388,6 +1892,7 @@ export class KpiServerStore {
         payload.remarks !== undefined
           ? String(payload.remarks).trim().slice(0, 500)
           : current.remarks,
+      priorYearRefId: nextPriorYearRefId,
       verificationStatus:
         actor.role === 'employee' ? 'pending' : current.verificationStatus ?? 'verified',
       updatedAtIso: new Date().toISOString(),
@@ -1396,29 +1901,36 @@ export class KpiServerStore {
     const nextDeals = this.state.placementDeals.map((d) =>
       d.id === dealId ? updatedDeal : d
     );
-    const targetDiv = this.state.divisions.find((d) => d.id === current.divisionId);
-    let recalculated: QuarterlyAssessment | null = null;
-    let nextAssessments = this.state.assessments;
-    if (targetAsmt && targetDiv) {
-      recalculated = recalculateAssessment(
-        targetDiv,
-        targetAsmt,
-        this.state.workLogs,
-        nextDeals,
-        this.state.priorYearRenewals,
-        this.state.priorYearRenewalOverrides
-      );
-      nextAssessments = this.state.assessments.map((a) =>
-        a.id === recalculated!.id ? recalculated! : a
-      );
-    }
+    const {
+      nextAssessments,
+      primaryAssessment,
+      updatedDivisionAssessments,
+    } = this.recalculatePlacementQuarter(
+      current.quarter,
+      nextDeals,
+      this.state.priorYearRenewals,
+      this.state.priorYearRenewalOverrides,
+      current.assessmentId
+    );
+    const enrichedPrior = this.getEnrichedPriorYearRenewals(
+      this.state.priorYearRenewals,
+      nextDeals
+    );
+    const poolStats = this.computePlacementPoolStatsByQuarter(nextDeals, enrichedPrior);
 
     this.saveState({
       ...this.state,
       placementDeals: nextDeals,
+      priorYearRenewals: enrichedPrior,
       assessments: nextAssessments,
     });
-    return { placementDeal: updatedDeal, assessment: recalculated };
+    return {
+      placementDeal: updatedDeal,
+      assessment: primaryAssessment,
+      priorYearRenewals: enrichedPrior,
+      placementRenewalPoolStatsByQuarter: poolStats,
+      updatedDivisionAssessments,
+    };
   }
 
   public verifyPlacementDeal(
@@ -1454,7 +1966,15 @@ export class KpiServerStore {
   public deletePlacementDeal(
     actor: StoredUserRecord,
     dealId: string
-  ): { deletedId: string; assessment: QuarterlyAssessment | null } {
+  ): {
+    deletedId: string;
+    assessment: QuarterlyAssessment | null;
+    priorYearRenewals: PriorYearRenewalItem[];
+    placementRenewalPoolStatsByQuarter: Partial<
+      Record<Quarter, PlacementRenewalPoolQuarterStats>
+    >;
+    updatedDivisionAssessments: QuarterlyAssessment[];
+  } {
     if (actor.role === 'director') {
       throw new HttpError(403, 'Akun Direktur hanya memiliki akses ringkasan.');
     }
@@ -1471,50 +1991,42 @@ export class KpiServerStore {
     }
 
     const nextDeals = this.state.placementDeals.filter((d) => d.id !== dealId);
-    const targetDiv = this.state.divisions.find((d) => d.id === targetDeal.divisionId);
-    let recalculated: QuarterlyAssessment | null = null;
-    let nextAssessments = this.state.assessments;
-
-    if (targetAsmt && targetDiv) {
-      const remaining = nextDeals.filter(
-        (d) =>
-          d.assessmentId === targetAsmt.id &&
-          d.indicatorId === targetDeal.indicatorId
-      );
-      const patchedAsmt =
-        remaining.length === 0
-          ? {
-              ...targetAsmt,
-              indicatorEntries: targetAsmt.indicatorEntries.map((e) =>
-                e.indicatorId === targetDeal.indicatorId ? { ...e, actualValue: 0 } : e
-              ),
-            }
-          : targetAsmt;
-      recalculated = recalculateAssessment(
-        targetDiv,
-        patchedAsmt,
-        this.state.workLogs,
-        nextDeals,
-        this.state.priorYearRenewals,
-        this.state.priorYearRenewalOverrides
-      );
-      nextAssessments = this.state.assessments.map((a) =>
-        a.id === recalculated!.id ? recalculated! : a
-      );
-    }
+    const {
+      nextAssessments,
+      primaryAssessment,
+      updatedDivisionAssessments,
+    } = this.recalculatePlacementQuarter(
+      targetDeal.quarter,
+      nextDeals,
+      this.state.priorYearRenewals,
+      this.state.priorYearRenewalOverrides,
+      targetDeal.assessmentId
+    );
+    const enrichedPrior = this.getEnrichedPriorYearRenewals(
+      this.state.priorYearRenewals,
+      nextDeals
+    );
+    const poolStats = this.computePlacementPoolStatsByQuarter(nextDeals, enrichedPrior);
 
     this.saveState({
       ...this.state,
       placementDeals: nextDeals,
+      priorYearRenewals: enrichedPrior,
       assessments: nextAssessments,
     });
-    return { deletedId: dealId, assessment: recalculated };
+    return {
+      deletedId: dealId,
+      assessment: primaryAssessment,
+      priorYearRenewals: enrichedPrior,
+      placementRenewalPoolStatsByQuarter: poolStats,
+      updatedDivisionAssessments,
+    };
   }
 
   public addPriorYearRenewal(
     actor: StoredUserRecord,
     payload: {
-      employeeId: string;
+      employeeId?: string;
       quarter: Quarter;
       accountInsured: string;
       cedant: string;
@@ -1527,21 +2039,22 @@ export class KpiServerStore {
       isTbaPlaceholder?: boolean;
       remarks?: string;
     }
-  ): { priorYearRenewal: PriorYearRenewalItem; assessment: QuarterlyAssessment | null } {
+  ): {
+    priorYearRenewal: PriorYearRenewalItem;
+    assessment: QuarterlyAssessment | null;
+    placementRenewalPoolStatsByQuarter: Partial<
+      Record<Quarter, PlacementRenewalPoolQuarterStats>
+    >;
+    updatedDivisionAssessments: QuarterlyAssessment[];
+  } {
     if (actor.role !== 'hr' && actor.role !== 'manager') {
       throw new HttpError(
         403,
-        'Hanya Atasan Placement atau HR yang dapat mengelola data Renewal tahun lalu.'
+        'Hanya Atasan Placement atau HR yang dapat mengelola pool Renewal tahun lalu.'
       );
     }
     if (actor.role === 'manager' && !actor.assignedDivisionIds.includes('div_placement')) {
       throw new HttpError(403, 'Anda tidak berwenang mengubah data divisi Placement.');
-    }
-    const employee = this.state.employees.find(
-      (e) => e.id === payload.employeeId && e.divisionId === 'div_placement'
-    );
-    if (!employee) {
-      throw new HttpError(404, 'Karyawan Placement tidak ditemukan.');
     }
     if (!QUARTERS.includes(payload.quarter)) {
       throw new HttpError(400, 'Kuartal tidak valid.');
@@ -1557,6 +2070,18 @@ export class KpiServerStore {
       throw new HttpError(400, 'Nilai brokerage income tahun lalu tidak valid.');
     }
 
+    const duplicate = this.state.priorYearRenewals.find(
+      (r) =>
+        r.quarter === payload.quarter &&
+        r.accountInsured.trim().toLowerCase() === accountInsured.toLowerCase()
+    );
+    if (duplicate) {
+      throw new HttpError(
+        409,
+        `Akun "${accountInsured}" sudah terdaftar di pool Renewal ${DEFAULT_YEAR - 1} (${payload.quarter}).`
+      );
+    }
+
     const lineOfBusiness: PlacementLineOfBusiness = PLACEMENT_LINES_OF_BUSINESS.includes(
       payload.lineOfBusiness as PlacementLineOfBusiness
     )
@@ -1570,9 +2095,8 @@ export class KpiServerStore {
 
     const now = new Date().toISOString();
     const created: PriorYearRenewalItem = {
-      id: `pyren_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
-      employeeId: employee.id,
-      divisionId: employee.divisionId,
+      id: `pyren_pool_${payload.quarter}_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`,
+      divisionId: 'div_placement',
       year: DEFAULT_YEAR - 1,
       quarter: payload.quarter,
       accountInsured,
@@ -1581,8 +2105,8 @@ export class KpiServerStore {
       currency,
       priorYearBrokerageIncome: Math.round(brokerage),
       placementOwner:
-        String(payload.placementOwner || employee.name).trim().slice(0, 120) ||
-        employee.name,
+        String(payload.placementOwner || 'Pool Tim Placement').trim().slice(0, 120) ||
+        'Pool Tim Placement',
       reinsurancePanel:
         String(payload.reinsurancePanel || 'Panel Reasuransi TBA').trim().slice(0, 300),
       brokerReinsurance:
@@ -1591,46 +2115,55 @@ export class KpiServerStore {
           .slice(0, 200),
       isTbaPlaceholder: Boolean(payload.isTbaPlaceholder),
       remarks: String(payload.remarks || '').trim().slice(0, 400),
+      claimedByEmployeeId: null,
+      claimedByName: null,
+      claimedDealId: null,
+      claimedDealStatus: null,
+      claimedAtIso: null,
       createdAtIso: now,
       updatedAtIso: now,
     };
 
     const nextPrior = [...this.state.priorYearRenewals, created];
-    const plcDiv = this.state.divisions.find((d) => d.id === 'div_placement');
-    const targetAsmt = this.state.assessments.find(
-      (a) =>
-        a.employeeId === employee.id &&
-        a.quarter === payload.quarter &&
-        a.year === DEFAULT_YEAR
+    const {
+      nextAssessments,
+      primaryAssessment,
+      updatedDivisionAssessments,
+    } = this.recalculatePlacementQuarter(
+      payload.quarter,
+      this.state.placementDeals,
+      nextPrior,
+      this.state.priorYearRenewalOverrides
     );
-    let recalculated: QuarterlyAssessment | null = null;
-    let nextAssessments = this.state.assessments;
-    if (plcDiv && targetAsmt) {
-      recalculated = recalculateAssessment(
-        plcDiv,
-        targetAsmt,
-        this.state.workLogs,
-        this.state.placementDeals,
-        nextPrior,
-        this.state.priorYearRenewalOverrides
-      );
-      nextAssessments = this.state.assessments.map((a) =>
-        a.id === recalculated!.id ? recalculated! : a
-      );
-    }
+    const poolStats = this.computePlacementPoolStatsByQuarter(
+      this.state.placementDeals,
+      nextPrior
+    );
 
     this.saveState({
       ...this.state,
       priorYearRenewals: nextPrior,
       assessments: nextAssessments,
     });
-    return { priorYearRenewal: created, assessment: recalculated };
+    return {
+      priorYearRenewal: created,
+      assessment: primaryAssessment,
+      placementRenewalPoolStatsByQuarter: poolStats,
+      updatedDivisionAssessments,
+    };
   }
 
   public deletePriorYearRenewal(
     actor: StoredUserRecord,
     itemId: string
-  ): { deletedId: string; assessment: QuarterlyAssessment | null } {
+  ): {
+    deletedId: string;
+    assessment: QuarterlyAssessment | null;
+    placementRenewalPoolStatsByQuarter: Partial<
+      Record<Quarter, PlacementRenewalPoolQuarterStats>
+    >;
+    updatedDivisionAssessments: QuarterlyAssessment[];
+  } {
     if (actor.role !== 'hr' && actor.role !== 'manager') {
       throw new HttpError(
         403,
@@ -1644,49 +2177,54 @@ export class KpiServerStore {
     if (!target) {
       throw new HttpError(404, 'Data akun Renewal tahun lalu tidak ditemukan.');
     }
-
-    const nextPrior = this.state.priorYearRenewals.filter((r) => r.id !== itemId);
-    const plcDiv = this.state.divisions.find((d) => d.id === 'div_placement');
-    const targetAsmt = this.state.assessments.find(
-      (a) =>
-        a.employeeId === target.employeeId &&
-        a.quarter === target.quarter &&
-        a.year === DEFAULT_YEAR
-    );
-    let recalculated: QuarterlyAssessment | null = null;
-    let nextAssessments = this.state.assessments;
-    if (plcDiv && targetAsmt) {
-      recalculated = recalculateAssessment(
-        plcDiv,
-        targetAsmt,
-        this.state.workLogs,
-        this.state.placementDeals,
-        nextPrior,
-        this.state.priorYearRenewalOverrides
-      );
-      nextAssessments = this.state.assessments.map((a) =>
-        a.id === recalculated!.id ? recalculated! : a
+    const activeClaim = this.state.placementDeals.find((d) => d.priorYearRefId === target.id);
+    if (activeClaim) {
+      throw new HttpError(
+        409,
+        `Akun "${target.accountInsured}" sedang diproses oleh ${activeClaim.placementOwner}. Hapus/ubah pipeline terkait terlebih dahulu.`
       );
     }
+
+    const nextPrior = this.state.priorYearRenewals.filter((r) => r.id !== itemId);
+    const {
+      nextAssessments,
+      primaryAssessment,
+      updatedDivisionAssessments,
+    } = this.recalculatePlacementQuarter(
+      target.quarter,
+      this.state.placementDeals,
+      nextPrior,
+      this.state.priorYearRenewalOverrides
+    );
+    const poolStats = this.computePlacementPoolStatsByQuarter(
+      this.state.placementDeals,
+      nextPrior
+    );
 
     this.saveState({
       ...this.state,
       priorYearRenewals: nextPrior,
       assessments: nextAssessments,
     });
-    return { deletedId: itemId, assessment: recalculated };
+    return {
+      deletedId: itemId,
+      assessment: primaryAssessment,
+      placementRenewalPoolStatsByQuarter: poolStats,
+      updatedDivisionAssessments,
+    };
   }
 
   public setPriorYearBaselineOverride(
     actor: StoredUserRecord,
     payload: {
-      employeeId: string;
+      employeeId?: string;
       quarter: Quarter;
       baselineCount: number | null;
     }
   ): {
     priorYearRenewalOverrides: Record<string, number>;
     assessment: QuarterlyAssessment | null;
+    updatedDivisionAssessments: QuarterlyAssessment[];
   } {
     if (actor.role !== 'hr' && actor.role !== 'manager') {
       throw new HttpError(
@@ -1697,17 +2235,11 @@ export class KpiServerStore {
     if (actor.role === 'manager' && !actor.assignedDivisionIds.includes('div_placement')) {
       throw new HttpError(403, 'Anda tidak berwenang mengatur baseline divisi Placement.');
     }
-    const employee = this.state.employees.find(
-      (e) => e.id === payload.employeeId && e.divisionId === 'div_placement'
-    );
-    if (!employee) {
-      throw new HttpError(404, 'Karyawan Placement tidak ditemukan.');
-    }
     if (!QUARTERS.includes(payload.quarter)) {
       throw new HttpError(400, 'Kuartal tidak valid.');
     }
 
-    const key = getPriorYearBaselineKey(employee.id, payload.quarter);
+    const key = getPriorYearBaselineKey(payload.quarter, 'div_placement');
     const nextOverrides = { ...(this.state.priorYearRenewalOverrides ?? {}) };
     if (payload.baselineCount === null || payload.baselineCount === 0) {
       delete nextOverrides[key];
@@ -1719,35 +2251,27 @@ export class KpiServerStore {
       nextOverrides[key] = parsed;
     }
 
-    const plcDiv = this.state.divisions.find((d) => d.id === 'div_placement');
-    const targetAsmt = this.state.assessments.find(
-      (a) =>
-        a.employeeId === employee.id &&
-        a.quarter === payload.quarter &&
-        a.year === DEFAULT_YEAR
+    const {
+      nextAssessments,
+      primaryAssessment,
+      updatedDivisionAssessments,
+    } = this.recalculatePlacementQuarter(
+      payload.quarter,
+      this.state.placementDeals,
+      this.state.priorYearRenewals,
+      nextOverrides
     );
-    let recalculated: QuarterlyAssessment | null = null;
-    let nextAssessments = this.state.assessments;
-    if (plcDiv && targetAsmt) {
-      recalculated = recalculateAssessment(
-        plcDiv,
-        targetAsmt,
-        this.state.workLogs,
-        this.state.placementDeals,
-        this.state.priorYearRenewals,
-        nextOverrides
-      );
-      nextAssessments = this.state.assessments.map((a) =>
-        a.id === recalculated!.id ? recalculated! : a
-      );
-    }
 
     this.saveState({
       ...this.state,
       priorYearRenewalOverrides: nextOverrides,
       assessments: nextAssessments,
     });
-    return { priorYearRenewalOverrides: nextOverrides, assessment: recalculated };
+    return {
+      priorYearRenewalOverrides: nextOverrides,
+      assessment: primaryAssessment,
+      updatedDivisionAssessments,
+    };
   }
 
   public async exportPlacementExcel(
@@ -1794,12 +2318,11 @@ export class KpiServerStore {
         (!effectiveEmployeeId || d.employeeId === effectiveEmployeeId)
     );
 
-    const priorYearRenewals = this.state.priorYearRenewals.filter(
-      (r) =>
-        r.divisionId === 'div_placement' &&
-        r.quarter === options.quarter &&
-        (!effectiveEmployeeId || r.employeeId === effectiveEmployeeId)
+    const priorYearRenewals = this.getEnrichedPriorYearRenewals().filter(
+      (r) => r.divisionId === 'div_placement' && r.quarter === options.quarter
     );
+    const poolStats = this.computePlacementPoolStatsByQuarter();
+    const teamRenewalBoundCount = poolStats[options.quarter]?.teamRenewalBoundCount ?? 0;
 
     const scopeLabel = targetEmp ? targetEmp.name : 'Semua Tim Placement';
     const buffer = await buildPlacementWorkbookBuffer({
@@ -1809,6 +2332,7 @@ export class KpiServerStore {
       deals,
       priorYearRenewals,
       priorYearOverrides: this.state.priorYearRenewalOverrides ?? {},
+      teamRenewalBoundCount,
       indicator: plc2,
       employees: this.state.employees.filter((e) => e.divisionId === 'div_placement'),
     });

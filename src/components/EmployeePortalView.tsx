@@ -45,6 +45,7 @@ interface EmployeePortalViewProps {
   placementDeals?: PlacementDealItem[];
   priorYearRenewals?: PriorYearRenewalItem[];
   priorYearRenewalOverrides?: Record<string, number>;
+  teamRenewalBoundCount?: number;
   selectedQuarter: Quarter;
   onSelectEmployee: (employeeId: string) => void;
   onSelectQuarter: (quarter: Quarter) => void;
@@ -60,6 +61,7 @@ interface EmployeePortalViewProps {
   ) => Promise<void> | void;
   onDeletePlacementDeal?: (dealId: string) => Promise<void> | void;
   onDownloadPlacementExcel?: (scope: 'employee' | 'team') => Promise<void> | void;
+  onRefreshPool?: () => Promise<void> | void;
   onSubmitForReview: (assessment: QuarterlyAssessment) => void;
   onExportPdf: () => void;
   lockEmployeeSelector?: boolean;
@@ -74,6 +76,7 @@ export function EmployeePortalView({
   placementDeals = [],
   priorYearRenewals = [],
   priorYearRenewalOverrides = {},
+  teamRenewalBoundCount,
   selectedQuarter,
   onSelectEmployee,
   onSelectQuarter,
@@ -83,6 +86,7 @@ export function EmployeePortalView({
   onUpdatePlacementDeal,
   onDeletePlacementDeal,
   onDownloadPlacementExcel,
+  onRefreshPool,
   onSubmitForReview,
   onExportPdf,
   lockEmployeeSelector = false,
@@ -145,14 +149,12 @@ export function EmployeePortalView({
       d.assessmentId === assessment.id &&
       d.indicatorId === employeeIndicator?.id
   );
-  const employeePriorRenewals = priorYearRenewals.filter(
-    (r) =>
-      r.employeeId === selectedEmployee.id &&
-      r.quarter === selectedQuarter
+  const quarterPriorRenewals = priorYearRenewals.filter(
+    (r) => r.quarter === selectedQuarter
   );
-  const employeePriorBaselineOverride =
+  const divisionPriorBaselineOverride =
     priorYearRenewalOverrides[
-      getPriorYearBaselineKey(selectedEmployee.id, selectedQuarter)
+      getPriorYearBaselineKey(selectedQuarter, division.id)
     ] ?? null;
   const subBreakdown = employeeIndicator
     ? evaluateSubIndicatorBreakdown(employeeIndicator, employeeOwnLogs)
@@ -437,8 +439,9 @@ export function EmployeePortalView({
             employee={selectedEmployee}
             assessment={assessment}
             deals={employeeOwnDeals}
-            priorYearRenewals={employeePriorRenewals}
-            priorYearBaselineOverride={employeePriorBaselineOverride}
+            priorYearRenewals={quarterPriorRenewals}
+            priorYearBaselineOverride={divisionPriorBaselineOverride}
+            teamRenewalBoundCount={teamRenewalBoundCount}
             selectedQuarter={selectedQuarter}
             canEdit={canUpload && Boolean(onAddPlacementDeal)}
             canVerify={false}
@@ -448,6 +451,7 @@ export function EmployeePortalView({
             onUpdateDeal={(dealId, payload) => onUpdatePlacementDeal?.(dealId, payload)}
             onDeleteDeal={(dealId) => onDeletePlacementDeal?.(dealId)}
             onDownloadExcel={(scope) => onDownloadPlacementExcel?.(scope)}
+            onRefreshPool={onRefreshPool}
           />
         </div>
       ) : (

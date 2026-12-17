@@ -49,6 +49,7 @@ export async function buildPlacementWorkbookBuffer(params: {
   deals: PlacementDealItem[];
   priorYearRenewals?: PriorYearRenewalItem[];
   priorYearOverrides?: Record<string, number>;
+  teamRenewalBoundCount?: number;
   indicator: KpiIndicator;
   employees: EmployeeRecord[];
 }): Promise<Buffer> {
@@ -59,6 +60,7 @@ export async function buildPlacementWorkbookBuffer(params: {
     deals,
     priorYearRenewals = [],
     priorYearOverrides = {},
+    teamRenewalBoundCount,
     indicator,
     employees,
   } = params;
@@ -195,26 +197,23 @@ export async function buildPlacementWorkbookBuffer(params: {
     });
   });
 
-  // Aggregate prior-year baseline for total scope
-  const scopedOwnerIds = Array.from(
-    new Set([
-      ...sortedDeals.map((d) => d.employeeId),
-      ...priorYearRenewals.map((r) => r.employeeId),
-    ])
+  // Shared division-wide prior-year baseline for Placement
+  const sharedPriorResolved = resolvePriorYearRenewalCount(
+    quarter,
+    priorYearRenewals,
+    priorYearOverrides,
+    'div_placement'
   );
-  const totalPriorYearBaseline = scopedOwnerIds.reduce((sum, empId) => {
-    const resolved = resolvePriorYearRenewalCount(
-      empId,
-      quarter,
-      priorYearRenewals,
-      priorYearOverrides
-    );
-    return sum + resolved.baselineCount;
-  }, 0);
+  const totalPriorYearBaseline = sharedPriorResolved.baselineCount;
+  const effectiveTeamBound =
+    typeof teamRenewalBoundCount === 'number' && Number.isFinite(teamRenewalBoundCount)
+      ? teamRenewalBoundCount
+      : sortedDeals.filter((d) => d.dealType === 'Renewal' && d.status === 'Bound').length;
 
   // Totals Footer Row
   const breakdownAll = evaluatePlacementDealBreakdown(indicator, sortedDeals, {
     priorYearRenewalCount: totalPriorYearBaseline > 0 ? totalPriorYearBaseline : undefined,
+    teamRenewalBoundCount: effectiveTeamBound,
   });
   const totalRow = sheet1.addRow([
     `TOTAL (${breakdownAll.totalAccounts} Akun · ${quarter} ${year})`,
@@ -319,30 +318,19 @@ export async function buildPlacementWorkbookBuffer(params: {
 
   // Group deals per employee/owner
   const empMap = new Map(employees.map((e) => [e.id, e]));
-  const groupedIds = Array.from(
-    new Set([
-      ...sortedDeals.map((d) => d.employeeId),
-      ...priorYearRenewals.map((r) => r.employeeId),
-    ])
-  );
+  const groupedIds = Array.from(new Set(sortedDeals.map((d) => d.employeeId)));
 
   groupedIds.forEach((empId, idx) => {
     const ownerDeals = sortedDeals.filter((d) => d.employeeId === empId);
-    const ownerPrior = resolvePriorYearRenewalCount(
-      empId,
-      quarter,
-      priorYearRenewals,
-      priorYearOverrides
-    );
     const ownerName = empMap.get(empId)?.name ?? ownerDeals[0]?.placementOwner ?? empId;
     const ownerBreakdown = evaluatePlacementDealBreakdown(indicator, ownerDeals, {
-      priorYearRenewalCount:
-        ownerPrior.baselineCount > 0 ? ownerPrior.baselineCount : undefined,
+      priorYearRenewalCount: totalPriorYearBaseline > 0 ? totalPriorYearBaseline : undefined,
+      teamRenewalBoundCount: effectiveTeamBound,
     });
     const row = sheet2.addRow([
       ownerName,
       ownerBreakdown.totalAccounts,
-      ownerPrior.baselineCount,
+      totalPriorYearBaseline,
       ownerBreakdown.renewalBoundAccounts,
       ownerBreakdown.totalTargetBrokerage,
       ownerBreakdown.totalActualBrokerage,
@@ -396,7 +384,7 @@ export async function buildPlacementWorkbookBuffer(params: {
     r.getCell(2).font = { name: 'Calibri', size: 10, color: { argb: 'FF334155' } };
   });
 
-  // Sheet 3: Prior-Year Renewal Baseline Reference (2025 TBA)
+  // Sheet 3: Shared Prior-Year Renewal Pool Reference (2025 TBA)
   const sheet3 = workbook.addWorksheet(`Referensi Renewal ${year - 1} (TBA)`, {
     views: [{ state: 'frozen', ySplit: 1 }],
   });
@@ -404,11 +392,12 @@ export async function buildPlacementWorkbookBuffer(params: {
     { key: 'accountInsured', width: 36 },
     { key: 'cedant', width: 30 },
     { key: 'lineOfBusiness', width: 16 },
-    { key: 'placementOwner', width: 24 },
+    { key: 'placementOwner', width: 22 },
     { key: 'currency', width: 11 },
     { key: 'priorYearBrokerageIncome', width: 24 },
     { key: 'reinsurancePanel', width: 32 },
     { key: 'brokerReinsurance', width: 26 },
+    { key: 'claimedBy', width: 26 },
     { key: 'currentYearStatus', width: 24 },
     { key: 'remarks', width: 38 },
   ];
@@ -417,11 +406,12 @@ export async function buildPlacementWorkbookBuffer(params: {
     `Account / Insured (${year - 1})`,
     'Cedant',
     'Land of Business',
-    'Placement Owner',
+    `Basis Pool (${year - 1})`,
     'Currency',
     `Brokerage Income (${year - 1})`,
     'Reinsurance Panel',
     'Broker Reinsurance',
+    `Diambil Oleh (${year})`,
     `Progres Renewal ${year}`,
     'Keterangan (TBA / Follow-Up)',
   ]);
@@ -431,23 +421,25 @@ export async function buildPlacementWorkbookBuffer(params: {
     cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
     cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
   });
-  sheet3.autoFilter = 'A1:J1';
+  sheet3.autoFilter = 'A1:K1';
 
   priorYearRenewals.forEach((item, idx) => {
     const matchedDeal = sortedDeals.find(
       (d) =>
         d.dealType === 'Renewal' &&
         (d.priorYearRefId === item.id ||
-          (d.employeeId === item.employeeId &&
-            d.accountInsured.trim().toLowerCase() === item.accountInsured.trim().toLowerCase()))
+          d.accountInsured.trim().toLowerCase() === item.accountInsured.trim().toLowerCase())
     );
-    const progressLabel = matchedDeal
-      ? matchedDeal.status === 'Bound'
+    const claimedHolder =
+      item.claimedByName || matchedDeal?.placementOwner || 'Tersedia (Belum Diambil)';
+    const effectiveStatus = item.claimedDealStatus ?? matchedDeal?.status ?? null;
+    const progressLabel = effectiveStatus
+      ? effectiveStatus === 'Bound'
         ? `Sudah Bound (${year})`
-        : matchedDeal.status === 'In Progress'
+        : effectiveStatus === 'In Progress'
           ? `Dalam Proses (${year})`
           : `Lost (${year})`
-      : 'Belum Diproses';
+      : 'Tersedia untuk Direbut';
 
     const row = sheet3.addRow([
       item.accountInsured,
@@ -458,6 +450,7 @@ export async function buildPlacementWorkbookBuffer(params: {
       item.priorYearBrokerageIncome,
       item.reinsurancePanel || '-',
       item.brokerReinsurance || '-',
+      claimedHolder,
       progressLabel,
       item.remarks || (item.isTbaPlaceholder ? 'Data TBA — dapat diperbarui' : '-'),
     ]);
@@ -475,7 +468,7 @@ export async function buildPlacementWorkbookBuffer(params: {
       if (colNumber === 6) {
         cell.numFmt = getExcelCurrencyNumFmt(item.currency);
         cell.alignment = { vertical: 'middle', horizontal: 'right' };
-      } else if (colNumber === 3 || colNumber === 5 || colNumber === 9) {
+      } else if (colNumber === 3 || colNumber === 5 || colNumber === 10) {
         cell.alignment = { vertical: 'middle', horizontal: 'center' };
       } else {
         cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };

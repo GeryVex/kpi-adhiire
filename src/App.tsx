@@ -64,6 +64,7 @@ import type {
   DivisionTemplate,
   EmployeeRecord,
   PlacementDealItem,
+  PlacementRenewalPoolQuarterStats,
   PortalRole,
   PriorYearRenewalItem,
   Quarter,
@@ -100,6 +101,8 @@ function KpiDashboardContent() {
   const [priorYearRenewalOverrides, setPriorYearRenewalOverrides] = useState<
     Record<string, number>
   >({});
+  const [placementRenewalPoolStatsByQuarter, setPlacementRenewalPoolStatsByQuarter] =
+    useState<Partial<Record<Quarter, PlacementRenewalPoolQuarterStats>>>({});
   const [users, setUsers] = useState<UserAccountPublic[]>([]);
   const [directorSummary, setDirectorSummary] = useState<DirectorSummaryPayload | null>(null);
 
@@ -152,6 +155,7 @@ function KpiDashboardContent() {
       setPlacementDeals([]);
       setPriorYearRenewals([]);
       setPriorYearRenewalOverrides({});
+      setPlacementRenewalPoolStatsByQuarter({});
       setUsers([]);
       setDirectorSummary(null);
       setSelectedEmployeeId('');
@@ -175,6 +179,9 @@ function KpiDashboardContent() {
         setPlacementDeals(data.placementDeals ?? []);
         setPriorYearRenewals(data.priorYearRenewals ?? []);
         setPriorYearRenewalOverrides(data.priorYearRenewalOverrides ?? {});
+        setPlacementRenewalPoolStatsByQuarter(
+          data.placementRenewalPoolStatsByQuarter ?? {}
+        );
         setUsers(data.users);
         setDirectorSummary(data.directorSummary);
         setSelectedEmployeeId(data.employees[0]?.id ?? '');
@@ -262,6 +269,27 @@ function KpiDashboardContent() {
     await signOutFromApp();
     notify('Keluar dari sesi cloud Google.');
   };
+
+  const refreshScopedBootstrap = useCallback(async () => {
+    if (!session) return;
+    try {
+      const data = await fetchScopedBootstrap(session.token);
+      setDivisions(data.divisions);
+      setEmployees(data.employees);
+      setAssessments(data.assessments);
+      setWorkLogs(data.workLogs);
+      setPlacementDeals(data.placementDeals ?? []);
+      setPriorYearRenewals(data.priorYearRenewals ?? []);
+      setPriorYearRenewalOverrides(data.priorYearRenewalOverrides ?? {});
+      setPlacementRenewalPoolStatsByQuarter(
+        data.placementRenewalPoolStatsByQuarter ?? {}
+      );
+      setUsers(data.users);
+      setDirectorSummary(data.directorSummary);
+    } catch {
+      // ignore transient refresh failure
+    }
+  }, [session]);
 
   // Client-side defense-in-depth scoping mirroring server scope
   const currentUser = session?.user ?? null;
@@ -537,29 +565,51 @@ function KpiDashboardContent() {
     }
   };
 
+  const mergeAssessmentUpdates = useCallback(
+    async (
+      primary: QuarterlyAssessment | null,
+      divisionUpdates?: QuarterlyAssessment[]
+    ) => {
+      const updates =
+        divisionUpdates && divisionUpdates.length > 0
+          ? divisionUpdates
+          : primary
+            ? [primary]
+            : [];
+      if (updates.length > 0) {
+        const updateMap = new Map(updates.map((a) => [a.id, a]));
+        setAssessments((prev) => prev.map((a) => updateMap.get(a.id) ?? a));
+        if (workspaceId && cloudUser) {
+          await batchSaveAssessmentsToCloud(workspaceId, cloudUser.uid, updates);
+        }
+      }
+    },
+    [workspaceId, cloudUser]
+  );
+
   const handleAddPlacementDeal = async (
     targetAssessment: QuarterlyAssessment,
     indicatorId: string,
     payload: PlacementDealFormPayload
   ) => {
     if (!session) return;
-    const { placementDeal, assessment: savedAsmt } = await addPlacementDealApi(
-      session.token,
-      {
-        assessmentId: targetAssessment.id,
-        employeeId: targetAssessment.employeeId,
-        divisionId: targetAssessment.divisionId,
-        indicatorId,
-        ...payload,
-      }
-    );
+    const {
+      placementDeal,
+      assessment: savedAsmt,
+      priorYearRenewals: nextPrior,
+      placementRenewalPoolStatsByQuarter: nextPoolStats,
+      updatedDivisionAssessments,
+    } = await addPlacementDealApi(session.token, {
+      assessmentId: targetAssessment.id,
+      employeeId: targetAssessment.employeeId,
+      divisionId: targetAssessment.divisionId,
+      indicatorId,
+      ...payload,
+    });
     setPlacementDeals((prev) => [...prev, placementDeal]);
-    setAssessments((prev) =>
-      prev.map((a) => (a.id === savedAsmt.id ? savedAsmt : a))
-    );
-    if (workspaceId && cloudUser) {
-      await saveAssessmentToCloud(workspaceId, cloudUser.uid, savedAsmt);
-    }
+    if (nextPrior) setPriorYearRenewals(nextPrior);
+    if (nextPoolStats) setPlacementRenewalPoolStatsByQuarter(nextPoolStats);
+    await mergeAssessmentUpdates(savedAsmt, updatedDivisionAssessments);
   };
 
   const handleUpdatePlacementDeal = async (
@@ -567,22 +617,19 @@ function KpiDashboardContent() {
     payload: PlacementDealFormPayload
   ) => {
     if (!session) return;
-    const { placementDeal, assessment: savedAsmt } = await updatePlacementDealApi(
-      session.token,
-      dealId,
-      payload
-    );
+    const {
+      placementDeal,
+      assessment: savedAsmt,
+      priorYearRenewals: nextPrior,
+      placementRenewalPoolStatsByQuarter: nextPoolStats,
+      updatedDivisionAssessments,
+    } = await updatePlacementDealApi(session.token, dealId, payload);
     setPlacementDeals((prev) =>
       prev.map((d) => (d.id === placementDeal.id ? placementDeal : d))
     );
-    if (savedAsmt) {
-      setAssessments((prev) =>
-        prev.map((a) => (a.id === savedAsmt.id ? savedAsmt : a))
-      );
-      if (workspaceId && cloudUser) {
-        await saveAssessmentToCloud(workspaceId, cloudUser.uid, savedAsmt);
-      }
-    }
+    if (nextPrior) setPriorYearRenewals(nextPrior);
+    if (nextPoolStats) setPlacementRenewalPoolStatsByQuarter(nextPoolStats);
+    await mergeAssessmentUpdates(savedAsmt, updatedDivisionAssessments);
   };
 
   const handleVerifyPlacementDeal = async (
@@ -612,93 +659,75 @@ function KpiDashboardContent() {
   const handleDeletePlacementDeal = async (dealId: string) => {
     if (!session) return;
     try {
-      const { deletedId, assessment: savedAsmt } = await deletePlacementDealApi(
-        session.token,
-        dealId
-      );
+      const {
+        deletedId,
+        assessment: savedAsmt,
+        priorYearRenewals: nextPrior,
+        placementRenewalPoolStatsByQuarter: nextPoolStats,
+        updatedDivisionAssessments,
+      } = await deletePlacementDealApi(session.token, dealId);
       setPlacementDeals((prev) => prev.filter((d) => d.id !== deletedId));
-      if (savedAsmt) {
-        setAssessments((prev) =>
-          prev.map((a) => (a.id === savedAsmt.id ? savedAsmt : a))
-        );
-        if (workspaceId && cloudUser) {
-          await saveAssessmentToCloud(workspaceId, cloudUser.uid, savedAsmt);
-        }
-      }
-      notify('Baris akun Placement dihapus dan bobot Indikator #2 diperbarui.');
+      if (nextPrior) setPriorYearRenewals(nextPrior);
+      if (nextPoolStats) setPlacementRenewalPoolStatsByQuarter(nextPoolStats);
+      await mergeAssessmentUpdates(savedAsmt, updatedDivisionAssessments);
+      notify('Baris akun Placement dihapus, kunci pool dilepas jika Renewal, dan bobot diperbarui.');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Gagal menghapus akun Placement.');
     }
   };
 
   const handleAddPriorYearRenewal = async (
-    employeeId: string,
     quarter: Quarter,
     payload: PriorYearRenewalFormPayload
   ) => {
     if (!session) return;
-    const { priorYearRenewal, assessment: savedAsmt } = await addPriorYearRenewalApi(
-      session.token,
-      {
-        employeeId,
-        quarter,
-        ...payload,
-      }
-    );
+    const {
+      priorYearRenewal,
+      assessment: savedAsmt,
+      placementRenewalPoolStatsByQuarter: nextPoolStats,
+      updatedDivisionAssessments,
+    } = await addPriorYearRenewalApi(session.token, {
+      quarter,
+      ...payload,
+    });
     setPriorYearRenewals((prev) => [...prev, priorYearRenewal]);
-    if (savedAsmt) {
-      setAssessments((prev) =>
-        prev.map((a) => (a.id === savedAsmt.id ? savedAsmt : a))
-      );
-      if (workspaceId && cloudUser) {
-        await saveAssessmentToCloud(workspaceId, cloudUser.uid, savedAsmt);
-      }
-    }
+    if (nextPoolStats) setPlacementRenewalPoolStatsByQuarter(nextPoolStats);
+    await mergeAssessmentUpdates(savedAsmt, updatedDivisionAssessments);
   };
 
   const handleDeletePriorYearRenewal = async (itemId: string) => {
     if (!session) return;
     try {
-      const { deletedId, assessment: savedAsmt } = await deletePriorYearRenewalApi(
-        session.token,
-        itemId
-      );
+      const {
+        deletedId,
+        assessment: savedAsmt,
+        placementRenewalPoolStatsByQuarter: nextPoolStats,
+        updatedDivisionAssessments,
+      } = await deletePriorYearRenewalApi(session.token, itemId);
       setPriorYearRenewals((prev) => prev.filter((r) => r.id !== deletedId));
-      if (savedAsmt) {
-        setAssessments((prev) =>
-          prev.map((a) => (a.id === savedAsmt.id ? savedAsmt : a))
-        );
-        if (workspaceId && cloudUser) {
-          await saveAssessmentToCloud(workspaceId, cloudUser.uid, savedAsmt);
-        }
-      }
-      notify('Data referensi Renewal tahun lalu dihapus.');
+      if (nextPoolStats) setPlacementRenewalPoolStatsByQuarter(nextPoolStats);
+      await mergeAssessmentUpdates(savedAsmt, updatedDivisionAssessments);
+      notify('Data referensi Renewal tahun lalu dihapus dari pool tim.');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Gagal menghapus data tahun lalu.');
     }
   };
 
   const handleSetPriorYearBaselineOverride = async (
-    employeeId: string,
     quarter: Quarter,
     baselineCount: number | null
   ) => {
     if (!session) return;
-    const { priorYearRenewalOverrides: nextOverrides, assessment: savedAsmt } =
-      await setPriorYearBaselineOverrideApi(session.token, {
-        employeeId,
-        quarter,
-        baselineCount,
-      });
+    const {
+      priorYearRenewalOverrides: nextOverrides,
+      assessment: savedAsmt,
+      updatedDivisionAssessments,
+    } = await setPriorYearBaselineOverrideApi(session.token, {
+      quarter,
+      baselineCount,
+    });
     setPriorYearRenewalOverrides(nextOverrides);
-    if (savedAsmt) {
-      setAssessments((prev) =>
-        prev.map((a) => (a.id === savedAsmt.id ? savedAsmt : a))
-      );
-      if (workspaceId && cloudUser) {
-        await saveAssessmentToCloud(workspaceId, cloudUser.uid, savedAsmt);
-      }
-    }
+    await mergeAssessmentUpdates(savedAsmt, updatedDivisionAssessments);
   };
 
   const handleDownloadPlacementExcel = async (
@@ -869,6 +898,8 @@ function KpiDashboardContent() {
         a.year === DEFAULT_YEAR
     );
     if (!div || !asmt) return;
+    const activeTeamRenewalBoundCount =
+      placementRenewalPoolStatsByQuarter?.[selectedQuarter]?.teamRenewalBoundCount;
     const filename = exportEmployeeKpiPdf({
       employee: emp,
       division: div,
@@ -877,6 +908,7 @@ function KpiDashboardContent() {
       placementDeals,
       priorYearRenewals,
       priorYearRenewalOverrides,
+      teamRenewalBoundCount: activeTeamRenewalBoundCount,
     });
     notify(`PDF laporan individu berhasil diunduh: ${filename}`);
   };
@@ -1072,6 +1104,9 @@ function KpiDashboardContent() {
               placementDeals={placementDeals}
               priorYearRenewals={priorYearRenewals}
               priorYearRenewalOverrides={priorYearRenewalOverrides}
+              teamRenewalBoundCount={
+                placementRenewalPoolStatsByQuarter?.[selectedQuarter]?.teamRenewalBoundCount
+              }
               selectedQuarter={selectedQuarter}
               onSelectEmployee={setSelectedEmployeeId}
               onSelectQuarter={setSelectedQuarter}
@@ -1085,6 +1120,7 @@ function KpiDashboardContent() {
               onDownloadPlacementExcel={(scope) =>
                 handleDownloadPlacementExcel(scope, activeEmployee.id)
               }
+              onRefreshPool={refreshScopedBootstrap}
               onSubmitForReview={(updated) => {
                 handleSaveAssessment(updated);
                 notify('Laporan KPI Anda telah dikirim ke Atasan.');
@@ -1108,6 +1144,9 @@ function KpiDashboardContent() {
               placementDeals={placementDeals}
               priorYearRenewals={priorYearRenewals}
               priorYearRenewalOverrides={priorYearRenewalOverrides}
+              teamRenewalBoundCount={
+                placementRenewalPoolStatsByQuarter?.[selectedQuarter]?.teamRenewalBoundCount
+              }
               selectedQuarter={selectedQuarter}
               onSelectEmployee={() => undefined}
               onSelectQuarter={setSelectedQuarter}
@@ -1121,6 +1160,7 @@ function KpiDashboardContent() {
               onDownloadPlacementExcel={(scope) =>
                 handleDownloadPlacementExcel(scope, ownEmployee.id)
               }
+              onRefreshPool={refreshScopedBootstrap}
               onSubmitForReview={(updated) => {
                 handleSaveAssessment(updated);
                 notify('Laporan KPI Anda telah dikirim untuk peninjauan Pimpinan/HR.');
@@ -1256,6 +1296,9 @@ function KpiDashboardContent() {
               placementDeals={placementDeals}
               priorYearRenewals={priorYearRenewals}
               priorYearRenewalOverrides={priorYearRenewalOverrides}
+              teamRenewalBoundCount={
+                placementRenewalPoolStatsByQuarter?.[selectedQuarter]?.teamRenewalBoundCount
+              }
               selectedQuarter={selectedQuarter}
               onSelectEmployee={setSelectedEmployeeId}
               onBackToOverview={() => setActiveTab('overview')}
@@ -1276,6 +1319,7 @@ function KpiDashboardContent() {
               onDownloadPlacementExcel={(scope) =>
                 handleDownloadPlacementExcel(scope, activeEmployee.id)
               }
+              onRefreshPool={refreshScopedBootstrap}
               onExportPdf={() => handleExportEmployeePdfById(activeEmployee.id)}
               allowOpenHrPanel={currentUser.role === 'hr'}
               allowTeamPlacementExcel={

@@ -70,6 +70,15 @@ function handleRouteError(err: unknown, res: Response): void {
   res.status(500).json({ error: 'Terjadi kesalahan pada server.' });
 }
 
+async function finishMutation(
+  res: Response,
+  payload: unknown,
+  status = 200
+): Promise<void> {
+  await store.flushPersistence();
+  res.status(status).json(payload);
+}
+
 export function createApiApp(): express.Express {
   const app = express();
   app.set('trust proxy', true);
@@ -79,11 +88,22 @@ export function createApiApp(): express.Express {
     res.json({ ok: true });
   });
 
+  app.use('/api', async (req, _res, next) => {
+    try {
+      const isMutation =
+        req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS';
+      await store.syncFromRemote(isMutation);
+      next();
+    } catch (err) {
+      next(err);
+    }
+  });
+
   app.get('/api/auth/status', (_req, res) => {
     res.json(store.getAuthStatus());
   });
 
-  app.post('/api/auth/claim-master', (req, res) => {
+  app.post('/api/auth/claim-master', async (req, res) => {
     try {
       const body = req.body ?? {};
       const result = store.claimHrMaster({
@@ -91,7 +111,7 @@ export function createApiApp(): express.Express {
         username: String(body.username || 'hr'),
         password: String(body.password || ''),
       });
-      res.status(201).json(result);
+      await finishMutation(res, result, 201);
     } catch (err) {
       handleRouteError(err, res);
     }
@@ -122,20 +142,20 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.put('/api/kpi/assessments/:id', requireAuth, (req: AuthenticatedRequest, res) => {
+  app.put('/api/kpi/assessments/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const updated = store.saveAssessment(
         req.authUser!,
         String(req.params.id || ''),
         req.body ?? {}
       );
-      res.json({ assessment: updated });
+      await finishMutation(res, { assessment: updated });
     } catch (err) {
       handleRouteError(err, res);
     }
   });
 
-  app.post('/api/kpi/company-achievement', requireAuth, (req: AuthenticatedRequest, res) => {
+  app.post('/api/kpi/company-achievement', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const body = req.body ?? {};
       const quarter = String(body.quarter || 'Q4') as Quarter;
@@ -144,16 +164,16 @@ export function createApiApp(): express.Express {
         throw new HttpError(400, 'Parameter kuartal atau persentase tidak valid.');
       }
       const assessments = store.syncCompanyAchievement(req.authUser!, quarter, pct);
-      res.json({ assessments });
+      await finishMutation(res, { assessments });
     } catch (err) {
       handleRouteError(err, res);
     }
   });
 
-  app.post('/api/kpi/worklogs', requireAuth, (req: AuthenticatedRequest, res) => {
+  app.post('/api/kpi/worklogs', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const result = store.addWorkLog(req.authUser!, req.body ?? {});
-      res.status(201).json(result);
+      await finishMutation(res, result, 201);
     } catch (err) {
       handleRouteError(err, res);
     }
@@ -162,7 +182,7 @@ export function createApiApp(): express.Express {
   app.patch(
     '/api/kpi/worklogs/:id/verification',
     requireAuth,
-    (req: AuthenticatedRequest, res) => {
+    async (req: AuthenticatedRequest, res) => {
       try {
         const body = req.body ?? {};
         const workLog = store.verifyWorkLog(
@@ -170,39 +190,39 @@ export function createApiApp(): express.Express {
           String(req.params.id || ''),
           body.verificationStatus
         );
-        res.json({ workLog });
+        await finishMutation(res, { workLog });
       } catch (err) {
         handleRouteError(err, res);
       }
     }
   );
 
-  app.delete('/api/kpi/worklogs/:id', requireAuth, (req: AuthenticatedRequest, res) => {
+  app.delete('/api/kpi/worklogs/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const result = store.deleteWorkLog(req.authUser!, String(req.params.id || ''));
-      res.json(result);
+      await finishMutation(res, result);
     } catch (err) {
       handleRouteError(err, res);
     }
   });
 
-  app.post('/api/kpi/placement-deals', requireAuth, (req: AuthenticatedRequest, res) => {
+  app.post('/api/kpi/placement-deals', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const result = store.addPlacementDeal(req.authUser!, req.body ?? {});
-      res.status(201).json(result);
+      await finishMutation(res, result, 201);
     } catch (err) {
       handleRouteError(err, res);
     }
   });
 
-  app.put('/api/kpi/placement-deals/:id', requireAuth, (req: AuthenticatedRequest, res) => {
+  app.put('/api/kpi/placement-deals/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const result = store.updatePlacementDeal(
         req.authUser!,
         String(req.params.id || ''),
         req.body ?? {}
       );
-      res.json(result);
+      await finishMutation(res, result);
     } catch (err) {
       handleRouteError(err, res);
     }
@@ -211,7 +231,7 @@ export function createApiApp(): express.Express {
   app.patch(
     '/api/kpi/placement-deals/:id/verification',
     requireAuth,
-    (req: AuthenticatedRequest, res) => {
+    async (req: AuthenticatedRequest, res) => {
       try {
         const body = req.body ?? {};
         const placementDeal = store.verifyPlacementDeal(
@@ -219,20 +239,20 @@ export function createApiApp(): express.Express {
           String(req.params.id || ''),
           body.verificationStatus
         );
-        res.json({ placementDeal });
+        await finishMutation(res, { placementDeal });
       } catch (err) {
         handleRouteError(err, res);
       }
     }
   );
 
-  app.delete('/api/kpi/placement-deals/:id', requireAuth, (req: AuthenticatedRequest, res) => {
+  app.delete('/api/kpi/placement-deals/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const result = store.deletePlacementDeal(
         req.authUser!,
         String(req.params.id || '')
       );
-      res.json(result);
+      await finishMutation(res, result);
     } catch (err) {
       handleRouteError(err, res);
     }
@@ -273,10 +293,10 @@ export function createApiApp(): express.Express {
   app.post(
     '/api/kpi/placement-prior-renewals',
     requireAuth,
-    (req: AuthenticatedRequest, res) => {
+    async (req: AuthenticatedRequest, res) => {
       try {
         const result = store.addPriorYearRenewal(req.authUser!, req.body ?? {});
-        res.status(201).json(result);
+        await finishMutation(res, result, 201);
       } catch (err) {
         handleRouteError(err, res);
       }
@@ -286,13 +306,13 @@ export function createApiApp(): express.Express {
   app.delete(
     '/api/kpi/placement-prior-renewals/:id',
     requireAuth,
-    (req: AuthenticatedRequest, res) => {
+    async (req: AuthenticatedRequest, res) => {
       try {
         const result = store.deletePriorYearRenewal(
           req.authUser!,
           String(req.params.id || '')
         );
-        res.json(result);
+        await finishMutation(res, result);
       } catch (err) {
         handleRouteError(err, res);
       }
@@ -302,10 +322,10 @@ export function createApiApp(): express.Express {
   app.put(
     '/api/kpi/placement-prior-renewals/baseline',
     requireAuth,
-    (req: AuthenticatedRequest, res) => {
+    async (req: AuthenticatedRequest, res) => {
       try {
         const result = store.setPriorYearBaselineOverride(req.authUser!, req.body ?? {});
-        res.json(result);
+        await finishMutation(res, result);
       } catch (err) {
         handleRouteError(err, res);
       }
@@ -315,7 +335,7 @@ export function createApiApp(): express.Express {
   app.put(
     '/api/kpi/attendance/:employeeId',
     requireAuth,
-    (req: AuthenticatedRequest, res) => {
+    async (req: AuthenticatedRequest, res) => {
       try {
         const body = req.body ?? {};
         const quarter = String(body.quarter || 'Q4') as Quarter;
@@ -328,14 +348,14 @@ export function createApiApp(): express.Express {
           quarter,
           body.detail
         );
-        res.json({ assessment });
+        await finishMutation(res, { assessment });
       } catch (err) {
         handleRouteError(err, res);
       }
     }
   );
 
-  app.post('/api/kpi/attendance/policy', requireAuth, (req: AuthenticatedRequest, res) => {
+  app.post('/api/kpi/attendance/policy', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const body = req.body ?? {};
       const quarter = String(body.quarter || 'Q4') as Quarter;
@@ -351,29 +371,29 @@ export function createApiApp(): express.Express {
         quarter,
         policyMode
       );
-      res.json({ assessments });
+      await finishMutation(res, { assessments });
     } catch (err) {
       handleRouteError(err, res);
     }
   });
 
-  app.post('/api/kpi/employees', requireAuth, (req: AuthenticatedRequest, res) => {
+  app.post('/api/kpi/employees', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const result = store.createEmployee(req.authUser!, req.body ?? {});
-      res.status(201).json(result);
+      await finishMutation(res, result, 201);
     } catch (err) {
       handleRouteError(err, res);
     }
   });
 
-  app.put('/api/kpi/divisions/:id', requireAuth, (req: AuthenticatedRequest, res) => {
+  app.put('/api/kpi/divisions/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const divBody = req.body ?? {};
       const result = store.saveDivisionTemplate(req.authUser!, {
         ...divBody,
         id: String(req.params.id || ''),
       });
-      res.json(result);
+      await finishMutation(res, result);
     } catch (err) {
       handleRouteError(err, res);
     }
@@ -389,23 +409,23 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.post('/api/admin/users', requireAuth, (req: AuthenticatedRequest, res) => {
+  app.post('/api/admin/users', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const user = store.createUserAccount(req.authUser!, req.body ?? {});
-      res.status(201).json({ user });
+      await finishMutation(res, { user }, 201);
     } catch (err) {
       handleRouteError(err, res);
     }
   });
 
-  app.patch('/api/admin/users/:id', requireAuth, (req: AuthenticatedRequest, res) => {
+  app.patch('/api/admin/users/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const user = store.updateUserAccount(
         req.authUser!,
         String(req.params.id || ''),
         req.body ?? {}
       );
-      res.json({ user });
+      await finishMutation(res, { user });
     } catch (err) {
       handleRouteError(err, res);
     }
@@ -452,7 +472,15 @@ async function startServer() {
   });
 }
 
-if (process.env.VITEST === undefined && !process.env.KPI_TEST_NO_LISTEN) {
+const isServerlessRuntime = Boolean(
+  process.env.VERCEL ||
+    process.env.VERCEL_ENV ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME ||
+    process.env.VITEST !== undefined ||
+    process.env.KPI_TEST_NO_LISTEN
+);
+
+if (!isServerlessRuntime) {
   startServer().catch((err) => {
     console.error('Failed to start server:', err);
     process.exit(1);

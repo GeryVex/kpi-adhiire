@@ -569,16 +569,18 @@ test('Placement Indicator #2 calculates 15% + 10% + 8% + 7% = 40% sub-weights di
   assert.equal(newOnlyBreakdown.items[2].actualValue, null);
   assert.equal(newOnlyBreakdown.coveredWeight, 32);
 
-  // Seed data generates placement deals and prior-year 2025 renewals for all 4 Placement employees across Q1-Q4
+  // Seed data generates placement deals and a single shared division-wide 2025 renewal pool across Q1-Q4
   const seed = buildSeedAssessmentsAndLogs();
   const relicQ4Deals = seed.placementDeals.filter(
     (d) => d.employeeId === 'emp_relic' && d.quarter === 'Q4'
   );
-  assert.equal(relicQ4Deals.length, 5);
-  const relicQ4PriorRenewals = seed.priorYearRenewals.filter(
-    (r) => r.employeeId === 'emp_relic' && r.quarter === 'Q4'
+  assert.equal(relicQ4Deals.length, 4);
+  const q4PoolRenewals = seed.priorYearRenewals.filter(
+    (r) => r.divisionId === 'div_placement' && r.quarter === 'Q4'
   );
-  assert.ok(relicQ4PriorRenewals.length >= 2);
+  assert.equal(q4PoolRenewals.length, 6);
+  assert.equal(q4PoolRenewals.filter((r) => Boolean(r.claimedByEmployeeId)).length, 4);
+  assert.equal(q4PoolRenewals.filter((r) => !r.claimedByEmployeeId).length, 2);
   const oldPlc2Logs = seed.workLogs.filter((l) => l.indicatorId === 'plc_2');
   assert.equal(oldPlc2Logs.length, 0);
 });
@@ -598,7 +600,6 @@ test('Placement prior-year TBA baseline (e.g. 20 / 100), multi-currency USD+IDR 
   assert.equal(formatCurrencyAmount(15000, 'USD'), 'USD 15,000');
   const samplePriorList = Array.from({ length: 4 }, (_, idx) => ({
     id: `py_${idx}`,
-    employeeId: 'emp_relic',
     divisionId: 'div_placement',
     year: 2025,
     quarter: 'Q4' as const,
@@ -607,7 +608,7 @@ test('Placement prior-year TBA baseline (e.g. 20 / 100), multi-currency USD+IDR 
     lineOfBusiness: 'PAR' as const,
     currency: 'IDR' as const,
     priorYearBrokerageIncome: 100_000_000,
-    placementOwner: 'Relic',
+    placementOwner: 'Pool Tim Placement',
     reinsurancePanel: 'Marein',
     brokerReinsurance: 'PT Adhilintas Reinsurance Brokers',
     remarks: '',
@@ -615,21 +616,25 @@ test('Placement prior-year TBA baseline (e.g. 20 / 100), multi-currency USD+IDR 
     updatedAtIso: '2025-10-01T00:00:00.000Z',
   }));
   assert.equal(
-    resolvePriorYearRenewalCount('emp_relic', 'Q4', samplePriorList, { emp_relic_Q4: 100 })
-      .baselineCount,
+    resolvePriorYearRenewalCount(
+      'Q4',
+      samplePriorList,
+      { div_placement_Q4: 100 },
+      'div_placement'
+    ).baselineCount,
     100
   );
   assert.equal(
-    resolvePriorYearRenewalCount('emp_relic', 'Q4', samplePriorList, {}).baselineCount,
+    resolvePriorYearRenewalCount('Q4', samplePriorList, {}, 'div_placement').baselineCount,
     4
   );
 
   const divPlc = SEED_DIVISIONS.find((d) => d.id === 'div_placement')!;
   const plc2 = divPlc.indicators.find((i) => i.id === 'plc_2')!;
 
-  // 20 Renewal Bound accounts vs TBA baseline 100 from prior year -> 20.0% Renewal Hit Ratio (gap 80)
-  // Mix 19 IDR deals (Rp 10M target/actual) + 1 USD deal ($10,000 target/actual @ 16,000 = Rp 160M) -> 100% brokerage
-  const twentyRenewals = Array.from({ length: 20 }, (_, idx) => ({
+  // 20 Team Renewal Bound accounts (e.g. 5 personal + 15 from teammates) vs TBA baseline 100 -> 20.0% Renewal Hit Ratio (gap 80)
+  // Mix 4 IDR deals (Rp 10M target/actual) + 1 USD deal ($10,000 target/actual @ 16,000 = Rp 160M) -> 100% brokerage
+  const personalRenewals = Array.from({ length: 5 }, (_, idx) => ({
     id: `ren_${idx}`,
     assessmentId: 'asmt_test',
     employeeId: 'emp_relic',
@@ -656,14 +661,17 @@ test('Placement prior-year TBA baseline (e.g. 20 / 100), multi-currency USD+IDR 
     updatedAtIso: '2026-10-01T09:00:00.000Z',
   }));
 
-  const tbaBreakdown = evaluatePlacementDealBreakdown(plc2, twentyRenewals, {
+  const tbaBreakdown = evaluatePlacementDealBreakdown(plc2, personalRenewals, {
     priorYearOverrideCount: 100,
+    teamRenewalBoundCount: 20,
   });
   assert.equal(tbaBreakdown.hasMixedCurrencies, true);
   assert.equal(tbaBreakdown.currencyBreakdown.length, 2);
   assert.equal(tbaBreakdown.items[0].actualValue, 100);
   assert.equal(tbaBreakdown.renewalBaselineSource, 'prior_year_tba_target');
   assert.equal(tbaBreakdown.priorYearRenewalBaseline, 100);
+  assert.equal(tbaBreakdown.renewalBoundAccounts, 5);
+  assert.equal(tbaBreakdown.teamRenewalBoundAccounts, 20);
   assert.equal(tbaBreakdown.priorYearRenewalGap, 80);
   assert.equal(tbaBreakdown.items[2].actualValue, 20);
   assert.match(tbaBreakdown.items[2].numeratorLabel, /20 \/ 100 akun 2025 \(sisa 80\)/);

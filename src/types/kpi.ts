@@ -172,7 +172,6 @@ export interface PlacementDealItem {
 
 export interface PriorYearRenewalItem {
   id: string;
-  employeeId: string;
   divisionId: string;
   year: number;
   quarter: Quarter;
@@ -186,8 +185,21 @@ export interface PriorYearRenewalItem {
   brokerReinsurance: string;
   isTbaPlaceholder?: boolean;
   remarks: string;
+  // Shared-pool first-come-first-served lock metadata (synced server-side from 2026 placementDeals)
+  claimedByEmployeeId?: string | null;
+  claimedByName?: string | null;
+  claimedDealId?: string | null;
+  claimedDealStatus?: PlacementDealStatus | null;
+  claimedAtIso?: string | null;
   createdAtIso: string;
   updatedAtIso: string;
+}
+
+export interface PlacementRenewalPoolQuarterStats {
+  teamRenewalBoundCount: number;
+  teamRenewalTotalCount: number;
+  claimedPoolCount: number;
+  availablePoolCount: number;
 }
 
 export interface WorkLogItem {

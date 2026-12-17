@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 import ExcelJS from 'exceljs';
 import {
@@ -286,7 +289,7 @@ test('Server enforces strict role isolation and dual-role Head self-assessment g
   }
 });
 
-test('Placement deals CRUD, automatic score recalculation, role guards, 14-column ExcelJS export, and prior-year 2025 TBA baselines work end-to-end', async () => {
+test('Placement shared 2025 renewal pool, siapa cepat dia dapat 409 lock, release on delete, RBAC, 14-column ExcelJS export, and TBA baseline work end-to-end', async () => {
   const prevMasterPass = process.env.HR_MASTER_PASSWORD;
   delete process.env.HR_MASTER_PASSWORD;
   try {
@@ -299,28 +302,158 @@ test('Placement deals CRUD, automatic score recalculation, role guards, 14-colum
     const hrActor = store.getUserById(hrSession.user.id)!;
 
     store.updateUserAccount(hrActor, 'usr_emp_relic', { newPassword: 'RelicPass99!' });
+    store.updateUserAccount(hrActor, 'usr_emp_azmi_rizky', { newPassword: 'AzmiPass99!' });
     store.updateUserAccount(hrActor, 'usr_mgr_syah', { newPassword: 'SyahPass99!' });
     store.updateUserAccount(hrActor, 'usr_mgr_erica', { newPassword: 'EricaPass99!' });
     store.updateUserAccount(hrActor, 'usr_direktur', { newPassword: 'DirPass99!' });
 
     const relicActor = store.getUserById(store.login('relic', 'RelicPass99!').user.id)!;
+    const azmiActor = store.getUserById(store.login('azmi.rizky', 'AzmiPass99!').user.id)!;
     const syahActor = store.getUserById(store.login('syah', 'SyahPass99!').user.id)!;
     const ericaActor = store.getUserById(store.login('erica', 'EricaPass99!').user.id)!;
     const dirActor = store.getUserById(store.login('direktur', 'DirPass99!').user.id)!;
 
-    // Relic bootstrap includes seeded Placement deals and 2025 prior-year renewals
+    // Both Relic and Azmi see the exact same shared 2025 pool, while placementDeals stay strictly personal
     const relicBootstrap = store.getScopedBootstrap(relicActor);
+    const azmiBootstrap = store.getScopedBootstrap(azmiActor);
     assert.ok(relicBootstrap.placementDeals.length > 0);
     assert.ok(relicBootstrap.placementDeals.every((d) => d.employeeId === 'emp_relic'));
-    assert.ok(relicBootstrap.priorYearRenewals.length > 0);
-    assert.ok(relicBootstrap.priorYearRenewals.every((r) => r.employeeId === 'emp_relic'));
+    assert.ok(azmiBootstrap.placementDeals.every((d) => d.employeeId === 'emp_azmi_rizky'));
+    assert.equal(relicBootstrap.priorYearRenewals.length, 24);
+    assert.deepEqual(
+      relicBootstrap.priorYearRenewals.map((r) => r.id),
+      azmiBootstrap.priorYearRenewals.map((r) => r.id)
+    );
+    assert.equal(relicBootstrap.placementRenewalPoolStatsByQuarter?.Q4?.availablePoolCount, 2);
 
     // Director receives zero placementDeals and zero priorYearRenewals
     const dirBootstrap = store.getScopedBootstrap(dirActor);
     assert.equal(dirBootstrap.placementDeals.length, 0);
     assert.equal(dirBootstrap.priorYearRenewals.length, 0);
 
-    // Relic adds a new Bound Placement deal for Q4 with 4 new fields
+    // Race test: pyren_pool_Q4_5 is unclaimed; Relic claims it first
+    const unclaimedQ4 = relicBootstrap.priorYearRenewals.find(
+      (r) => r.id === 'pyren_pool_Q4_5'
+    )!;
+    assert.equal(unclaimedQ4.claimedByEmployeeId, null);
+
+    const relicClaimed = store.addPlacementDeal(relicActor, {
+      assessmentId: 'asmt_emp_relic_2026_Q4',
+      employeeId: 'emp_relic',
+      divisionId: 'div_placement',
+      indicatorId: 'plc_2',
+      accountInsured: unclaimedQ4.accountInsured,
+      cedant: unclaimedQ4.cedant,
+      lineOfBusiness: unclaimedQ4.lineOfBusiness,
+      placementOwner: 'Relic Hadiyan',
+      dealType: 'Renewal',
+      currency: unclaimedQ4.currency,
+      targetBrokerageIncome: unclaimedQ4.priorYearBrokerageIncome,
+      actualBrokerageIncome: unclaimedQ4.priorYearBrokerageIncome,
+      requestedCapacityPct: 100,
+      placedCapacityPct: 100,
+      reinsurancePanel: unclaimedQ4.reinsurancePanel,
+      brokerReinsurance: unclaimedQ4.brokerReinsurance,
+      status: 'Bound',
+      remarks: 'Diambil lebih dulu oleh Relic',
+      priorYearRefId: unclaimedQ4.id,
+    });
+    assert.equal(relicClaimed.placementDeal.priorYearRefId, 'pyren_pool_Q4_5');
+
+    // Azmi's bootstrap now sees pyren_pool_Q4_5 locked by Relic Hadiyan
+    const azmiAfterRelicClaim = store.getScopedBootstrap(azmiActor);
+    const lockedItemForAzmi = azmiAfterRelicClaim.priorYearRenewals.find(
+      (r) => r.id === 'pyren_pool_Q4_5'
+    )!;
+    assert.equal(lockedItemForAzmi.claimedByEmployeeId, 'emp_relic');
+    assert.equal(lockedItemForAzmi.claimedByName, 'Relic Hadiyan');
+    assert.equal(azmiAfterRelicClaim.placementRenewalPoolStatsByQuarter?.Q4?.availablePoolCount, 1);
+
+    // Azmi CANNOT claim pyren_pool_Q4_5 via priorYearRefId -> 409 Conflict
+    assert.throws(
+      () =>
+        store.addPlacementDeal(azmiActor, {
+          assessmentId: 'asmt_emp_azmi_rizky_2026_Q4',
+          employeeId: 'emp_azmi_rizky',
+          divisionId: 'div_placement',
+          indicatorId: 'plc_2',
+          accountInsured: unclaimedQ4.accountInsured,
+          cedant: unclaimedQ4.cedant,
+          lineOfBusiness: unclaimedQ4.lineOfBusiness,
+          placementOwner: 'Azmi',
+          dealType: 'Renewal',
+          currency: unclaimedQ4.currency,
+          targetBrokerageIncome: 100_000_000,
+          actualBrokerageIncome: 0,
+          requestedCapacityPct: 100,
+          placedCapacityPct: 0,
+          reinsurancePanel: 'Marein',
+          brokerReinsurance: 'PT Adhilintas Reinsurance Brokers',
+          status: 'In Progress',
+          remarks: 'Mencoba rebutan terlambat',
+          priorYearRefId: 'pyren_pool_Q4_5',
+        }),
+      (err: unknown) => err instanceof HttpError && err.statusCode === 409
+    );
+
+    // Azmi ALSO CANNOT bypass lock by manually typing exact accountInsured with dealType: 'Renewal' -> 409 Conflict
+    assert.throws(
+      () =>
+        store.addPlacementDeal(azmiActor, {
+          assessmentId: 'asmt_emp_azmi_rizky_2026_Q4',
+          employeeId: 'emp_azmi_rizky',
+          divisionId: 'div_placement',
+          indicatorId: 'plc_2',
+          accountInsured: unclaimedQ4.accountInsured.toUpperCase(),
+          cedant: unclaimedQ4.cedant,
+          lineOfBusiness: 'PAR',
+          placementOwner: 'Azmi',
+          dealType: 'Renewal',
+          currency: 'IDR',
+          targetBrokerageIncome: 100_000_000,
+          actualBrokerageIncome: 0,
+          requestedCapacityPct: 100,
+          placedCapacityPct: 0,
+          reinsurancePanel: 'Marein',
+          brokerReinsurance: 'PT Adhilintas Reinsurance Brokers',
+          status: 'In Progress',
+          remarks: 'Bypass attempt by name',
+        }),
+      (err: unknown) => err instanceof HttpError && err.statusCode === 409
+    );
+
+    // Cannot delete a pool item while it is currently claimed -> 409 Conflict
+    assert.throws(
+      () => store.deletePriorYearRenewal(syahActor, 'pyren_pool_Q4_5'),
+      (err: unknown) => err instanceof HttpError && err.statusCode === 409
+    );
+
+    // Deleting Relic's deal releases lock cleanly, allowing Azmi to claim it afterwards
+    store.deletePlacementDeal(relicActor, relicClaimed.placementDeal.id);
+    const azmiClaimAfterRelease = store.addPlacementDeal(azmiActor, {
+      assessmentId: 'asmt_emp_azmi_rizky_2026_Q4',
+      employeeId: 'emp_azmi_rizky',
+      divisionId: 'div_placement',
+      indicatorId: 'plc_2',
+      accountInsured: unclaimedQ4.accountInsured,
+      cedant: unclaimedQ4.cedant,
+      lineOfBusiness: unclaimedQ4.lineOfBusiness,
+      placementOwner: 'Azmi',
+      dealType: 'Renewal',
+      currency: unclaimedQ4.currency,
+      targetBrokerageIncome: unclaimedQ4.priorYearBrokerageIncome,
+      actualBrokerageIncome: unclaimedQ4.priorYearBrokerageIncome,
+      requestedCapacityPct: 100,
+      placedCapacityPct: 100,
+      reinsurancePanel: unclaimedQ4.reinsurancePanel,
+      brokerReinsurance: unclaimedQ4.brokerReinsurance,
+      status: 'Bound',
+      remarks: 'Claimed after release',
+      priorYearRefId: 'pyren_pool_Q4_5',
+    });
+    assert.equal(azmiClaimAfterRelease.placementDeal.employeeId, 'emp_azmi_rizky');
+
+    // Relic adds a new Bound New Business deal for Q4 with multi-currency USD
     const added = store.addPlacementDeal(relicActor, {
       assessmentId: 'asmt_emp_relic_2026_Q4',
       employeeId: 'emp_relic',
@@ -344,10 +477,6 @@ test('Placement deals CRUD, automatic score recalculation, role guards, 14-colum
     assert.equal(added.placementDeal.verificationStatus, 'pending');
     assert.equal(added.placementDeal.lineOfBusiness, 'MHL');
     assert.equal(added.placementDeal.currency, 'USD');
-    const plc2AfterAdd = added.assessment.indicatorEntries.find(
-      (e) => e.indicatorId === 'plc_2'
-    )!;
-    assert.ok(plc2AfterAdd.weightedScore > 0);
 
     // Syah Putra (Head of Placement) verifies & updates deal
     const verifiedDeal = store.verifyPlacementDeal(
@@ -357,11 +486,10 @@ test('Placement deals CRUD, automatic score recalculation, role guards, 14-colum
     );
     assert.equal(verifiedDeal.verificationStatus, 'verified');
 
-    // Employee & Erica & Director cannot modify prior-year 2025 baseline or accounts
+    // Employee & Erica & Director cannot modify prior-year 2025 baseline or pool accounts
     assert.throws(
       () =>
         store.setPriorYearBaselineOverride(relicActor, {
-          employeeId: 'emp_relic',
           quarter: 'Q4',
           baselineCount: 100,
         }),
@@ -370,25 +498,22 @@ test('Placement deals CRUD, automatic score recalculation, role guards, 14-colum
     assert.throws(
       () =>
         store.setPriorYearBaselineOverride(ericaActor, {
-          employeeId: 'emp_relic',
           quarter: 'Q4',
           baselineCount: 100,
         }),
       (err: unknown) => err instanceof HttpError && err.statusCode === 403
     );
 
-    // Syah Putra sets TBA prior-year baseline count to 100 for Relic Q4 -> score drops cleanly
+    // Syah Putra sets division-wide TBA baseline count to 100 for Q4 -> recalculates all 4 Placement staff assessments
     const tbaRes = store.setPriorYearBaselineOverride(syahActor, {
-      employeeId: 'emp_relic',
       quarter: 'Q4',
       baselineCount: 100,
     });
-    assert.equal(tbaRes.priorYearRenewalOverrides['emp_relic_Q4'], 100);
-    assert.ok(tbaRes.assessment !== null);
+    assert.equal(tbaRes.priorYearRenewalOverrides['div_placement_Q4'], 100);
+    assert.equal(tbaRes.updatedDivisionAssessments.length, 4);
 
-    // Syah Putra can add and delete a prior-year 2025 reference account
+    // Syah Putra adds an unclaimed 2025 pool account
     const pyAdd = store.addPriorYearRenewal(syahActor, {
-      employeeId: 'emp_relic',
       quarter: 'Q4',
       accountInsured: 'PT Kilang Nusantara - Property',
       cedant: 'PT Asuransi Jasindo',
@@ -399,6 +524,7 @@ test('Placement deals CRUD, automatic score recalculation, role guards, 14-colum
       brokerReinsurance: 'PT Adhilintas Reinsurance Brokers',
     });
     assert.equal(pyAdd.priorYearRenewal.year, 2025);
+    assert.equal(pyAdd.priorYearRenewal.claimedByEmployeeId, null);
 
     // Non-Placement managers (Erica) and Director are blocked from exporting Placement Excel
     await assert.rejects(
@@ -426,7 +552,7 @@ test('Placement deals CRUD, automatic score recalculation, role guards, 14-colum
     assert.match(filename, /^Placement_Weekly_Evidence_Semua_Tim_Placement_Q4_2026\.xlsx$/);
     assert.ok(buffer.byteLength > 2000);
 
-    // Parse back with ExcelJS to confirm exact 14 columns, AutoFilter, data row, Sheet 2, and Sheet 3
+    // Parse back with ExcelJS to confirm 14 columns on Sheet 1, Sheet 2, and 11 columns on Sheet 3
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(
       buffer.buffer.slice(
@@ -446,6 +572,10 @@ test('Placement deals CRUD, automatic score recalculation, role guards, 14-colum
     assert.deepEqual(headerValues.slice(1, 15), [...PLACEMENT_EXCEL_HEADERS]);
     assert.ok(ws1.autoFilter);
 
+    const ws3Headers = ws3.getRow(1).values as Array<string | undefined>;
+    assert.equal(ws3Headers[9], 'Diambil Oleh (2026)');
+    assert.equal(ws3Headers.slice(1, 12).length, 11);
+
     let foundNewDeal = false;
     ws1.eachRow((row) => {
       if (row.getCell(1).value === 'PT Garuda Energi Baru - Marine Hull') {
@@ -456,24 +586,31 @@ test('Placement deals CRUD, automatic score recalculation, role guards, 14-colum
     });
     assert.equal(foundNewDeal, true);
 
-    let foundPriorAccount = false;
+    let foundUnclaimedPrior = false;
+    let foundAzmiClaimedPrior = false;
     ws3.eachRow((row) => {
       if (row.getCell(1).value === 'PT Kilang Nusantara - Property') {
-        foundPriorAccount = true;
+        foundUnclaimedPrior = true;
+        assert.equal(row.getCell(9).value, 'Tersedia (Belum Diambil)');
+      }
+      if (row.getCell(1).value === unclaimedQ4.accountInsured) {
+        foundAzmiClaimedPrior = true;
+        assert.equal(row.getCell(9).value, 'Azmi');
       }
     });
-    assert.equal(foundPriorAccount, true);
+    assert.equal(foundUnclaimedPrior, true);
+    assert.equal(foundAzmiClaimedPrior, true);
 
     // Clean deletes recalculate scores
     const pyDel = store.deletePriorYearRenewal(syahActor, pyAdd.priorYearRenewal.id);
     assert.equal(pyDel.deletedId, pyAdd.priorYearRenewal.id);
 
     store.setPriorYearBaselineOverride(syahActor, {
-      employeeId: 'emp_relic',
       quarter: 'Q4',
       baselineCount: null,
     });
 
+    store.deletePlacementDeal(azmiActor, azmiClaimAfterRelease.placementDeal.id);
     const deleted = store.deletePlacementDeal(relicActor, added.placementDeal.id);
     assert.equal(deleted.deletedId, added.placementDeal.id);
     assert.ok(deleted.assessment !== null);
@@ -485,4 +622,84 @@ test('Placement deals CRUD, automatic score recalculation, role guards, 14-colum
     }
   }
 });
+
+test('Remote KV REST persistence syncs across serverless instances and rejects non-HTTPS or localhost URLs', async () => {
+  const prevUrl = process.env.UPSTASH_REDIS_REST_URL;
+  const prevToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+  const prevFetch = globalThis.fetch;
+  const tmpDirA = fs.mkdtempSync(path.join(os.tmpdir(), 'kpi-kv-a-'));
+  const tmpDirB = fs.mkdtempSync(path.join(os.tmpdir(), 'kpi-kv-b-'));
+  let storedValue: string | null = null;
+  let fetchCalls = 0;
+
+  try {
+    // 1. Unsafe http://localhost URL must be ignored completely (0 outbound fetch calls)
+    process.env.UPSTASH_REDIS_REST_URL = 'http://127.0.0.1:6379';
+    process.env.UPSTASH_REDIS_REST_TOKEN = 'test-token';
+    globalThis.fetch = (async () => {
+      fetchCalls += 1;
+      return new Response(JSON.stringify({ result: null }), { status: 200 });
+    }) as typeof fetch;
+
+    const unsafeStore = new KpiServerStore({ persistToDisk: true, dataDir: tmpDirA });
+    await unsafeStore.syncFromRemote(true);
+    assert.equal(fetchCalls, 0);
+
+    // 2. Valid HTTPS Upstash REST endpoint persists claimed HR password & deals across instances
+    process.env.UPSTASH_REDIS_REST_URL = 'https://example-upstash.upstash.io';
+    process.env.UPSTASH_REDIS_REST_TOKEN = 'valid-token';
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      fetchCalls += 1;
+      const urlStr = String(input);
+      if (urlStr.includes('/get/')) {
+        return new Response(JSON.stringify({ result: storedValue }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      const cmd = JSON.parse(String(init?.body || '[]')) as string[];
+      if (cmd[0] === 'SET') {
+        storedValue = cmd[2] ?? null;
+        return new Response(JSON.stringify({ result: 'OK' }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ error: 'Unexpected' }), { status: 400 });
+    }) as typeof fetch;
+
+    const storeA = new KpiServerStore({ persistToDisk: true, dataDir: tmpDirA });
+    await storeA.syncFromRemote(true);
+    assert.ok(fetchCalls >= 1);
+
+    // Wait for flush after HR claim mutation
+    storeA.claimHrMaster({
+      displayName: 'HR Vercel',
+      username: 'hr_vercel',
+      password: 'VercelPassword99!',
+    });
+    await storeA.flushPersistence();
+    assert.ok(storedValue !== null);
+    assert.ok(String(storedValue).includes('hr_vercel'));
+
+    // Cold-start instance B (empty dir) hydrates claimed HR account from remote KV snapshot
+    const storeB = new KpiServerStore({ persistToDisk: true, dataDir: tmpDirB });
+    await storeB.syncFromRemote(true);
+    const loginRes = storeB.login('hr_vercel', 'VercelPassword99!');
+    assert.equal(loginRes.user.username, 'hr_vercel');
+    assert.equal(loginRes.user.role, 'hr');
+  } finally {
+    globalThis.fetch = prevFetch;
+    fs.rmSync(tmpDirA, { recursive: true, force: true });
+    fs.rmSync(tmpDirB, { recursive: true, force: true });
+    if (prevUrl !== undefined) {
+      process.env.UPSTASH_REDIS_REST_URL = prevUrl;
+    } else {
+      delete process.env.UPSTASH_REDIS_REST_URL;
+    }
+    if (prevToken !== undefined) {
+      process.env.UPSTASH_REDIS_REST_TOKEN = prevToken;
+    } else {
+      delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    }
+  }
+});
+
 
