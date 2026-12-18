@@ -106,6 +106,12 @@ export function fetchScopedBootstrap(token: string): Promise<BootstrapPayload> {
   return apiFetch<BootstrapPayload>('/api/kpi/bootstrap', token);
 }
 
+export function resetDraftDataApi(token: string): Promise<{ ok: true }> {
+  return apiFetch<{ ok: true }>('/api/admin/reset-draft', token, {
+    method: 'POST',
+  });
+}
+
 export function saveAssessmentApi(
   token: string,
   assessment: QuarterlyAssessment

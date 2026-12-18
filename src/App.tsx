@@ -31,6 +31,7 @@ import {
   downloadPlacementExcelApi,
   fetchAuthStatus,
   fetchScopedBootstrap,
+  resetDraftDataApi,
   saveAssessmentApi,
   saveDivisionTemplateApi,
   setPriorYearBaselineOverrideApi,
@@ -752,6 +753,13 @@ function KpiDashboardContent() {
     notify(`Akun @${user.username} berhasil dibuat dan siap digunakan.`);
   };
 
+  const handleResetDraftData = async () => {
+    if (!session) return;
+    await resetDraftDataApi(session.token);
+    await refreshScopedBootstrap();
+    notify('Semua data draft dikosongkan. Penilaian kembali ke skor 0.');
+  };
+
   const handleUpdateUserAccount = async (
     userId: string,
     payload: {
@@ -1074,6 +1082,9 @@ function KpiDashboardContent() {
             divisions={divisions}
             employees={employees}
             hrPasswordManagedByEnv={authStatus.envOverrideActive}
+            onResetDraftData={
+              currentUser.role === 'hr' ? handleResetDraftData : undefined
+            }
             onCreateUser={handleCreateUserAccount}
             onUpdateUser={handleUpdateUserAccount}
           />

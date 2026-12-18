@@ -727,6 +727,27 @@ export class KpiServerStore {
     };
   }
 
+  /**
+   * HR Master: reset semua data draft/transaksi ke keadaan benar-benar kosong.
+   * Mempertahankan kerangka KPI (divisi + indikator), direktori karyawan, dan
+   * akun login. Mengganti seluruh penilaian dengan kerangka draft skor 0 dan
+   * mengosongkan work logs, placement deals, serta renewal tahun sebelumnya.
+   */
+  public resetDraftData(actor: StoredUserRecord): { ok: true } {
+    if (actor.role !== 'hr') {
+      throw new HttpError(403, 'Hanya HR (Master) yang dapat mereset data.');
+    }
+    this.saveState({
+      ...this.state,
+      assessments: buildBlankAssessments(this.state.employees, this.state.divisions),
+      workLogs: [],
+      placementDeals: [],
+      priorYearRenewals: [],
+      priorYearRenewalOverrides: {},
+    });
+    return { ok: true };
+  }
+
   private loadOrSeedState(): ServerStateSnapshot {
     const stateFile = this.persistToDisk ? this.resolveReadableStateFile() : null;
     if (stateFile) {

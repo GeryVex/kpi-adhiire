@@ -399,6 +399,16 @@ export function createApiApp(): express.Express {
     }
   });
 
+  // HR Master: reset semua data draft/transaksi ke keadaan benar-benar kosong
+  app.post('/api/admin/reset-draft', requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const result = store.resetDraftData(req.authUser!);
+      await finishMutation(res, result);
+    } catch (err) {
+      handleRouteError(err, res);
+    }
+  });
+
   // HR Master Account & Access Management
   app.get('/api/admin/users', requireAuth, (req: AuthenticatedRequest, res) => {
     try {
