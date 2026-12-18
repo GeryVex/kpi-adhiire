@@ -17,6 +17,10 @@ import type {
   PriorYearRenewalFormPayload,
 } from './components/PlacementDealsPanel';
 import { UserAccessManagementView } from './components/UserAccessManagementView';
+import {
+  YearBreakdownPanel,
+  type YearBreakdownItem,
+} from './components/YearBreakdownPanel';
 import { DEFAULT_YEAR } from './data/seedData';
 import {
   addPlacementDealApi,
@@ -24,6 +28,7 @@ import {
   addWorkLogApi,
   createEmployeeApi,
   createUserAccountApi,
+  deleteAssessmentYearApi,
   deletePlacementDealApi,
   deletePriorYearRenewalApi,
   deleteWorkLogApi,
@@ -31,6 +36,7 @@ import {
   downloadPlacementExcelApi,
   fetchAuthStatus,
   fetchScopedBootstrap,
+  openAssessmentYearApi,
   resetDraftDataApi,
   saveAssessmentApi,
   saveDivisionTemplateApi,
@@ -96,6 +102,8 @@ function KpiDashboardContent() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
   const [selectedDivisionId, setSelectedDivisionId] = useState<string | 'all'>('all');
   const [selectedQuarter, setSelectedQuarter] = useState<Quarter>('Q4');
+  const [selectedYear, setSelectedYear] = useState<number>(DEFAULT_YEAR);
+  const [availableYears, setAvailableYears] = useState<number[]>([DEFAULT_YEAR]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>('');
   const [showAddEmployee, setShowAddEmployee] = useState(false);
@@ -165,6 +173,12 @@ function KpiDashboardContent() {
         );
         setUsers(data.users);
         setDirectorSummary(data.directorSummary);
+        const years =
+          data.availableYears && data.availableYears.length > 0
+            ? data.availableYears
+            : [DEFAULT_YEAR];
+        setAvailableYears(years);
+        setSelectedYear(years.includes(DEFAULT_YEAR) ? DEFAULT_YEAR : years[years.length - 1]);
         setSelectedEmployeeId(data.employees[0]?.id ?? '');
       })
       .catch((err) => {
@@ -208,6 +222,18 @@ function KpiDashboardContent() {
       );
       setUsers(data.users);
       setDirectorSummary(data.directorSummary);
+      const years =
+        data.availableYears && data.availableYears.length > 0
+          ? data.availableYears
+          : [DEFAULT_YEAR];
+      setAvailableYears(years);
+      setSelectedYear((prev) =>
+        years.includes(prev)
+          ? prev
+          : years.includes(DEFAULT_YEAR)
+            ? DEFAULT_YEAR
+            : years[years.length - 1]
+      );
     } catch {
       // ignore transient refresh failure
     }
@@ -225,39 +251,82 @@ function KpiDashboardContent() {
     return getVisibleEmployeesForUser(employees, currentUser);
   }, [employees, currentUser]);
 
+  // Ringkasan direktur untuk tahun yang sedang dipilih (null utk non-direktur).
+  const directorYearSummary = useMemo(
+    () => directorSummary?.byYear[selectedYear] ?? null,
+    [directorSummary, selectedYear]
+  );
+
   // Derived summaries & filtered rows
   const divisionSummaries = useMemo(() => {
-    if (currentUser?.role === 'director' && directorSummary) {
-      return directorSummary.quarterSummaries[selectedQuarter] ?? [];
+    if (currentUser?.role === 'director' && directorYearSummary) {
+      return directorYearSummary.quarterSummaries[selectedQuarter] ?? [];
     }
     return computeDivisionSummaries(
       scopedDivisions,
       scopedEmployees,
       assessments,
       selectedQuarter,
-      DEFAULT_YEAR
+      selectedYear
     );
   }, [
     currentUser?.role,
-    directorSummary,
+    directorYearSummary,
     scopedDivisions,
     scopedEmployees,
     assessments,
     selectedQuarter,
+    selectedYear,
   ]);
 
   const quarterTrend = useMemo(() => {
-    if (currentUser?.role === 'director' && directorSummary) {
+    if (currentUser?.role === 'director' && directorYearSummary) {
       return (
-        directorSummary.quarterTrendsByDiv[selectedDivisionId] ??
-        directorSummary.quarterTrendsByDiv.all ??
+        directorYearSummary.quarterTrendsByDiv[selectedDivisionId] ??
+        directorYearSummary.quarterTrendsByDiv.all ??
         []
       );
     }
     const allowedDivIds = new Set(scopedDivisions.map((d) => d.id));
     const scopedAssessments = assessments.filter((a) => allowedDivIds.has(a.divisionId));
-    return computeQuarterlyTrend(scopedAssessments, DEFAULT_YEAR, selectedDivisionId);
+    return computeQuarterlyTrend(scopedAssessments, selectedYear, selectedDivisionId);
   }, [
+    currentUser?.role,
+    directorYearSummary,
+    scopedDivisions,
+    assessments,
+    selectedDivisionId,
+    selectedYear,
+  ]);
+
+  // Rincian KPI antar-tahun (untuk panel Rekap Tahunan / YTD). Untuk setiap tahun
+  // yang tersedia, ambil tren per-triwulan pada lingkup divisi aktif, lalu hitung
+  // rata-rata tahunan dari triwulan yang sudah dinilai.
+  const yearBreakdown: YearBreakdownItem[] = useMemo(() => {
+    const trendForYear = (year: number) => {
+      if (currentUser?.role === 'director' && directorSummary) {
+        const ys = directorSummary.byYear[year];
+        return (
+          ys?.quarterTrendsByDiv[selectedDivisionId] ??
+          ys?.quarterTrendsByDiv.all ??
+          []
+        );
+      }
+      const allowedDivIds = new Set(scopedDivisions.map((d) => d.id));
+      const scoped = assessments.filter((a) => allowedDivIds.has(a.divisionId));
+      return computeQuarterlyTrend(scoped, year, selectedDivisionId);
+    };
+    return availableYears.map((year) => {
+      const quarters = trendForYear(year);
+      const scored = quarters.filter((p) => p.assessedCount > 0);
+      const annualAvg =
+        scored.length > 0
+          ? roundTo(scored.reduce((s, p) => s + p.averageScore, 0) / scored.length, 2)
+          : 0;
+      return { year, quarters, annualAvg, assessedQuarters: scored.length };
+    });
+  }, [
+    availableYears,
     currentUser?.role,
     directorSummary,
     scopedDivisions,
@@ -286,23 +355,23 @@ function KpiDashboardContent() {
         (a) =>
           a.employeeId === emp.id &&
           a.quarter === selectedQuarter &&
-          a.year === DEFAULT_YEAR
+          a.year === selectedYear
       );
       const logsCount = workLogs.filter(
         (l) =>
           l.employeeId === emp.id &&
           l.quarter === selectedQuarter &&
-          l.year === DEFAULT_YEAR
+          l.year === selectedYear
       ).length;
       const dealsCount = placementDeals.filter(
         (d) =>
           d.employeeId === emp.id &&
           d.quarter === selectedQuarter &&
-          d.year === DEFAULT_YEAR
+          d.year === selectedYear
       ).length;
       return { employee: emp, assessment: asmt, workLogCount: logsCount + dealsCount };
     });
-  }, [filteredEmployees, assessments, workLogs, placementDeals, selectedQuarter]);
+  }, [filteredEmployees, assessments, workLogs, placementDeals, selectedQuarter, selectedYear]);
 
   const overallStats = useMemo(() => {
     if (currentUser?.role === 'director') {
@@ -318,8 +387,9 @@ function KpiDashboardContent() {
       const avg = totalEmp > 0 ? roundTo(weightedSum / totalEmp, 2) : 0;
       const baikCount = visibleSummaries.reduce((s, d) => s + d.baikCount, 0);
       const totalLogs =
-        directorSummary?.workLogCountsByQuarterAndDiv[selectedQuarter]?.[selectedDivisionId] ??
-        0;
+        directorYearSummary?.workLogCountsByQuarterAndDiv[selectedQuarter]?.[
+          selectedDivisionId
+        ] ?? 0;
       return {
         avgScore: avg,
         baikCount,
@@ -350,7 +420,7 @@ function KpiDashboardContent() {
     selectedDivisionId,
     selectedQuarter,
     divisionSummaries,
-    directorSummary,
+    directorYearSummary,
     employeeRows,
   ]);
 
@@ -363,7 +433,7 @@ function KpiDashboardContent() {
     (a) =>
       a.employeeId === activeEmployee?.id &&
       a.quarter === selectedQuarter &&
-      a.year === DEFAULT_YEAR
+      a.year === selectedYear
   );
 
   // Personal KPI profile when an Atasan/Head is also KPI-assessed
@@ -377,7 +447,7 @@ function KpiDashboardContent() {
     (a) =>
       a.employeeId === ownEmployee?.id &&
       a.quarter === selectedQuarter &&
-      a.year === DEFAULT_YEAR
+      a.year === selectedYear
   );
 
   // Handlers backed by authenticated server endpoints
@@ -642,7 +712,8 @@ function KpiDashboardContent() {
       const filename = await downloadPlacementExcelApi(
         session.token,
         selectedQuarter,
-        scope === 'employee' ? employeeId : undefined
+        scope === 'employee' ? employeeId : undefined,
+        selectedYear
       );
       notify(`File Excel Placement berhasil diunduh: ${filename}`);
     } catch (err) {
@@ -660,7 +731,8 @@ function KpiDashboardContent() {
         session.token,
         employeeId,
         selectedQuarter,
-        detail
+        detail,
+        selectedYear
       );
       setAssessments((prev) =>
         prev.map((a) => (a.id === savedAsmt.id ? savedAsmt : a))
@@ -676,7 +748,8 @@ function KpiDashboardContent() {
       const { assessments: updatedQuarter } = await updateQuarterPolicyModeApi(
         session.token,
         selectedQuarter,
-        policyMode
+        policyMode,
+        selectedYear
       );
       const updatedMap = new Map(updatedQuarter.map((a) => [a.id, a]));
       setAssessments((prev) => prev.map((a) => updatedMap.get(a.id) ?? a));
@@ -696,12 +769,49 @@ function KpiDashboardContent() {
       const { assessments: synced } = await syncCompanyAchievementApi(
         session.token,
         selectedQuarter,
-        companyActualPct
+        companyActualPct,
+        selectedYear
       );
       const map = new Map(synced.map((a) => [a.id, a]));
       setAssessments((prev) => prev.map((a) => map.get(a.id) ?? a));
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Gagal menyinkronkan target perusahaan.');
+    }
+  };
+
+  // HR Master membuka tahun penilaian berikutnya (membuat kerangka draft kosong),
+  // lalu memuat ulang & langsung menampilkan tahun baru itu.
+  const handleOpenNextYear = async () => {
+    if (!session || currentUser?.role !== 'hr') return;
+    const nextYear = (availableYears.length ? Math.max(...availableYears) : DEFAULT_YEAR) + 1;
+    try {
+      await openAssessmentYearApi(session.token, nextYear);
+      await refreshScopedBootstrap();
+      setSelectedYear(nextYear);
+      notify(`Tahun penilaian ${nextYear} berhasil dibuka. Kerangka draft siap diisi.`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Gagal membuka tahun penilaian baru.');
+    }
+  };
+
+  // HR Master menghapus tahun penilaian terpilih (tahun dasar dilindungi server).
+  const handleDeleteSelectedYear = async () => {
+    if (!session || currentUser?.role !== 'hr') return;
+    if (selectedYear === DEFAULT_YEAR) {
+      notify(`Tahun dasar ${DEFAULT_YEAR} tidak dapat dihapus.`);
+      return;
+    }
+    const confirmed = window.confirm(
+      `Hapus seluruh data penilaian tahun ${selectedYear}? Tindakan ini juga menghapus work log & placement deal tahun tersebut dan tidak dapat dibatalkan.`
+    );
+    if (!confirmed) return;
+    try {
+      await deleteAssessmentYearApi(session.token, selectedYear);
+      setSelectedYear(DEFAULT_YEAR);
+      await refreshScopedBootstrap();
+      notify(`Tahun penilaian ${selectedYear} berhasil dihapus.`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Gagal menghapus tahun penilaian.');
     }
   };
 
@@ -787,7 +897,7 @@ function KpiDashboardContent() {
       (a) =>
         a.employeeId === emp.id &&
         a.quarter === selectedQuarter &&
-        a.year === DEFAULT_YEAR
+        a.year === selectedYear
     );
     if (!div || !asmt) return;
     const activeTeamRenewalBoundCount =
@@ -840,7 +950,7 @@ function KpiDashboardContent() {
     const { exportDivisionSummaryPdf } = await import('./utils/pdfExport');
     const filename = exportDivisionSummaryPdf({
       quarter: selectedQuarter,
-      year: DEFAULT_YEAR,
+      year: selectedYear,
       selectedDivisionName: selectedDivName,
       divisionSummaries: visibleSummaries,
       employeeRows:
@@ -933,6 +1043,13 @@ function KpiDashboardContent() {
           onSelectDivision={setSelectedDivisionId}
           selectedQuarter={selectedQuarter}
           onSelectQuarter={setSelectedQuarter}
+          selectedYear={selectedYear}
+          availableYears={availableYears}
+          onSelectYear={setSelectedYear}
+          allowOpenYear={currentUser.role === 'hr'}
+          onOpenNextYear={handleOpenNextYear}
+          canDeleteSelectedYear={currentUser.role === 'hr' && selectedYear !== DEFAULT_YEAR}
+          onDeleteSelectedYear={handleDeleteSelectedYear}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           onOpenAddEmployee={() => setShowAddEmployee(true)}
@@ -1072,7 +1189,7 @@ function KpiDashboardContent() {
             employees={employees}
             assessments={assessments}
             selectedQuarter={selectedQuarter}
-            year={DEFAULT_YEAR}
+            year={selectedYear}
             onSelectQuarter={setSelectedQuarter}
             onUpdateAttendanceDetail={handleUpdateHrAttendanceDetail}
             onUpdateQuarterPolicyMode={handleUpdateQuarterPolicyMode}
@@ -1098,13 +1215,28 @@ function KpiDashboardContent() {
           currentUser.role === 'director') &&
           activeTab === 'overview' && (
             <>
+              <YearBreakdownPanel
+                breakdown={yearBreakdown}
+                selectedYear={selectedYear}
+                selectedQuarter={selectedQuarter}
+                onSelectYear={setSelectedYear}
+                scopeLabel={
+                  selectedDivisionId === 'all'
+                    ? currentUser.role === 'manager'
+                      ? 'Semua Divisi Binaan'
+                      : 'Semua Divisi'
+                    : scopedDivisions.find((d) => d.id === selectedDivisionId)?.name ??
+                      'Divisi'
+                }
+              />
+
               <section
                 aria-label="Ringkasan metrik KPI"
                 className="grid grid-cols-2 lg:grid-cols-4 gap-4"
               >
                 <div className="bg-white border border-slate-200 rounded-xl p-4">
                   <div className="text-xs text-slate-500">
-                    Rata-rata Skor KPI ({selectedQuarter})
+                    Rata-rata Skor KPI ({selectedQuarter} {selectedYear})
                   </div>
                   <div className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1">
                     {overallStats.avgScore.toFixed(2)}
@@ -1150,6 +1282,7 @@ function KpiDashboardContent() {
                 quarterTrend={quarterTrend}
                 selectedDivisionId={selectedDivisionId}
                 selectedQuarter={selectedQuarter}
+                year={selectedYear}
                 onSelectDivision={setSelectedDivisionId}
                 onSelectQuarter={setSelectedQuarter}
               />
@@ -1159,11 +1292,13 @@ function KpiDashboardContent() {
                   divisionSummaries={divisionSummaries}
                   selectedDivisionId={selectedDivisionId}
                   selectedQuarter={selectedQuarter}
+                  year={selectedYear}
                 />
               ) : (
                 <EmployeeTable
                   rows={employeeRows}
                   selectedQuarter={selectedQuarter}
+                  year={selectedYear}
                   onInspectEmployee={handleInspectEmployee}
                   onExportEmployeePdf={handleExportEmployeePdfById}
                   onResetFilters={() => {

@@ -13,6 +13,7 @@ import {
 import type {
   AssessmentStatus,
   AttendancePolicyMode,
+  DivisionSummary,
   DivisionTemplate,
   EmployeeRecord,
   PlacementCurrency,
@@ -1094,51 +1095,66 @@ export class KpiServerStore {
     const visibleEmpIds = new Set(visibleEmployees.map((e) => e.id));
     const visibleDivIds = new Set(visibleDivisions.map((d) => d.id));
 
-    if (user.role === 'director') {
-      // Director strictly sees summary data across divisions — zero individual employee records or logs
-      const quarterSummaries = Object.fromEntries(
-        QUARTERS.map((q) => [
-          q,
-          computeDivisionSummaries(
-            this.state.divisions,
-            this.state.employees,
-            this.state.assessments,
-            q,
-            DEFAULT_YEAR
-          ),
-        ])
-      );
-      const quarterTrendsByDiv: Record<string, ReturnType<typeof computeQuarterlyTrend>> = {
-        all: computeQuarterlyTrend(this.state.assessments, DEFAULT_YEAR, 'all'),
-      };
-      for (const div of this.state.divisions) {
-        quarterTrendsByDiv[div.id] = computeQuarterlyTrend(
-          this.state.assessments,
-          DEFAULT_YEAR,
-          div.id
-        );
-      }
+    const availableYears = this.computeAvailableYears();
 
-      const workLogCountsByQuarterAndDiv: Record<string, Record<string, number>> = {};
-      for (const q of QUARTERS) {
-        const byDiv: Record<string, number> = { all: 0 };
-        for (const log of this.state.workLogs) {
-          if (log.quarter === q && log.year === DEFAULT_YEAR) {
-            byDiv.all = (byDiv.all || 0) + 1;
-            byDiv[log.divisionId] = (byDiv[log.divisionId] || 0) + 1;
-          }
+    if (user.role === 'director') {
+      // Director strictly sees summary data across divisions — zero individual employee records or logs.
+      // Dihitung PER-TAHUN agar direktur bisa melihat KPI tiap tahun (breakdown YTD).
+      const byYear: Record<number, {
+        quarterSummaries: Record<Quarter, DivisionSummary[]>;
+        quarterTrendsByDiv: Record<string, ReturnType<typeof computeQuarterlyTrend>>;
+        workLogCountsByQuarterAndDiv: Record<string, Record<string, number>>;
+      }> = {};
+
+      for (const year of availableYears) {
+        const quarterSummaries = Object.fromEntries(
+          QUARTERS.map((q) => [
+            q,
+            computeDivisionSummaries(
+              this.state.divisions,
+              this.state.employees,
+              this.state.assessments,
+              q,
+              year
+            ),
+          ])
+        ) as Record<Quarter, DivisionSummary[]>;
+
+        const quarterTrendsByDiv: Record<string, ReturnType<typeof computeQuarterlyTrend>> = {
+          all: computeQuarterlyTrend(this.state.assessments, year, 'all'),
+        };
+        for (const div of this.state.divisions) {
+          quarterTrendsByDiv[div.id] = computeQuarterlyTrend(
+            this.state.assessments,
+            year,
+            div.id
+          );
         }
-        for (const deal of this.state.placementDeals) {
-          if (deal.quarter === q && deal.year === DEFAULT_YEAR) {
-            byDiv.all = (byDiv.all || 0) + 1;
-            byDiv[deal.divisionId] = (byDiv[deal.divisionId] || 0) + 1;
+
+        const workLogCountsByQuarterAndDiv: Record<string, Record<string, number>> = {};
+        for (const q of QUARTERS) {
+          const byDiv: Record<string, number> = { all: 0 };
+          for (const log of this.state.workLogs) {
+            if (log.quarter === q && log.year === year) {
+              byDiv.all = (byDiv.all || 0) + 1;
+              byDiv[log.divisionId] = (byDiv[log.divisionId] || 0) + 1;
+            }
           }
+          for (const deal of this.state.placementDeals) {
+            if (deal.quarter === q && deal.year === year) {
+              byDiv.all = (byDiv.all || 0) + 1;
+              byDiv[deal.divisionId] = (byDiv[deal.divisionId] || 0) + 1;
+            }
+          }
+          workLogCountsByQuarterAndDiv[q] = byDiv;
         }
-        workLogCountsByQuarterAndDiv[q] = byDiv;
+
+        byYear[year] = { quarterSummaries, quarterTrendsByDiv, workLogCountsByQuarterAndDiv };
       }
 
       return {
         user: toPublicUser(user),
+        availableYears,
         divisions: visibleDivisions,
         employees: [] as EmployeeRecord[],
         assessments: [] as QuarterlyAssessment[],
@@ -1150,11 +1166,7 @@ export class KpiServerStore {
           Record<Quarter, PlacementRenewalPoolQuarterStats>
         >,
         users: [] as UserAccountPublic[],
-        directorSummary: {
-          quarterSummaries,
-          quarterTrendsByDiv,
-          workLogCountsByQuarterAndDiv,
-        },
+        directorSummary: { byYear },
       };
     }
 
@@ -1201,6 +1213,7 @@ export class KpiServerStore {
 
     return {
       user: toPublicUser(user),
+      availableYears,
       divisions: visibleDivisions,
       employees: visibleEmployees,
       assessments: scopedAssessments,
@@ -1211,6 +1224,103 @@ export class KpiServerStore {
       placementRenewalPoolStatsByQuarter,
       users: user.role === 'hr' ? this.state.users.map(toPublicUser) : [],
       directorSummary: null,
+    };
+  }
+
+  /**
+   * Daftar tahun yang punya data penilaian / sudah dibuka, urut menaik. Selalu
+   * menyertakan DEFAULT_YEAR (tahun dasar) agar pemilih tahun tak pernah kosong.
+   * Dipakai untuk fitur "lihat KPI per-tahun".
+   */
+  private computeAvailableYears(): number[] {
+    const years = new Set<number>();
+    years.add(DEFAULT_YEAR);
+    for (const a of this.state.assessments) {
+      if (Number.isFinite(a.year)) years.add(a.year);
+    }
+    for (const l of this.state.workLogs) {
+      if (Number.isFinite(l.year)) years.add(l.year);
+    }
+    for (const d of this.state.placementDeals) {
+      if (Number.isFinite(d.year)) years.add(d.year);
+    }
+    return [...years].sort((x, y) => x - y);
+  }
+
+  /**
+   * HR Master membuka tahun penilaian baru: bila belum ada penilaian untuk tahun
+   * itu, buat kerangka draft (skor 0) untuk seluruh karyawan di tiap kuartal.
+   * Idempoten — memanggil ulang untuk tahun yang sudah ada tidak menduplikasi.
+   */
+  public openAssessmentYear(
+    actor: StoredUserRecord,
+    year: number
+  ): { year: number; availableYears: number[]; assessments: QuarterlyAssessment[] } {
+    if (actor.role !== 'hr') {
+      throw new HttpError(403, 'Hanya HR (Master) yang dapat membuka tahun penilaian baru.');
+    }
+    if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+      throw new HttpError(400, 'Tahun tidak valid.');
+    }
+    const existing = this.state.assessments.filter((a) => a.year === year);
+    if (existing.length > 0) {
+      return {
+        year,
+        availableYears: this.computeAvailableYears(),
+        assessments: existing,
+      };
+    }
+    const newAssessments = buildBlankAssessments(
+      this.state.employees,
+      this.state.divisions,
+      year
+    );
+    this.saveState({
+      ...this.state,
+      assessments: [...this.state.assessments, ...newAssessments],
+    });
+    return {
+      year,
+      availableYears: this.computeAvailableYears(),
+      assessments: newAssessments,
+    };
+  }
+
+  /**
+   * HR Master menghapus tahun penilaian: membuang seluruh penilaian, work log,
+   * dan placement deal pada tahun itu. Tahun dasar (DEFAULT_YEAR) dilindungi —
+   * tidak dapat dihapus agar panel inti tak pernah kosong.
+   */
+  public deleteAssessmentYear(
+    actor: StoredUserRecord,
+    year: number
+  ): { year: number; availableYears: number[]; removedAssessments: number } {
+    if (actor.role !== 'hr') {
+      throw new HttpError(403, 'Hanya HR (Master) yang dapat menghapus tahun penilaian.');
+    }
+    if (!Number.isInteger(year)) {
+      throw new HttpError(400, 'Tahun tidak valid.');
+    }
+    if (year === DEFAULT_YEAR) {
+      throw new HttpError(
+        400,
+        `Tahun dasar ${DEFAULT_YEAR} tidak dapat dihapus.`
+      );
+    }
+    const removedAssessments = this.state.assessments.filter((a) => a.year === year).length;
+    if (removedAssessments === 0) {
+      throw new HttpError(404, `Tidak ada data penilaian untuk tahun ${year}.`);
+    }
+    this.saveState({
+      ...this.state,
+      assessments: this.state.assessments.filter((a) => a.year !== year),
+      workLogs: this.state.workLogs.filter((l) => l.year !== year),
+      placementDeals: this.state.placementDeals.filter((d) => d.year !== year),
+    });
+    return {
+      year,
+      availableYears: this.computeAvailableYears(),
+      removedAssessments,
     };
   }
 
@@ -2466,8 +2576,9 @@ export class KpiServerStore {
 
   public async exportPlacementExcel(
     actor: StoredUserRecord,
-    options: { quarter: Quarter; employeeId?: string }
+    options: { quarter: Quarter; employeeId?: string; year?: number }
   ): Promise<{ filename: string; buffer: Buffer }> {
+    const exportYear = options.year ?? DEFAULT_YEAR;
     if (actor.role === 'director') {
       throw new HttpError(403, 'Akun Direktur hanya memiliki akses ringkasan.');
     }
@@ -2504,7 +2615,7 @@ export class KpiServerStore {
       (d) =>
         d.divisionId === 'div_placement' &&
         d.quarter === options.quarter &&
-        d.year === DEFAULT_YEAR &&
+        d.year === exportYear &&
         (!effectiveEmployeeId || d.employeeId === effectiveEmployeeId)
     );
 
@@ -2518,7 +2629,7 @@ export class KpiServerStore {
     const scopeLabel = targetEmp ? targetEmp.name : 'Semua Tim Placement';
     const buffer = await buildPlacementWorkbookBuffer({
       quarter: options.quarter,
-      year: DEFAULT_YEAR,
+      year: exportYear,
       scopeLabel,
       deals,
       priorYearRenewals,
@@ -2529,7 +2640,7 @@ export class KpiServerStore {
     });
 
     const safeScope = scopeLabel.replace(/[^a-zA-Z0-9_-]+/g, '_');
-    const filename = `Placement_Weekly_Evidence_${safeScope}_${options.quarter}_${DEFAULT_YEAR}.xlsx`;
+    const filename = `Placement_Weekly_Evidence_${safeScope}_${options.quarter}_${exportYear}.xlsx`;
     return { filename, buffer };
   }
 
@@ -2537,7 +2648,8 @@ export class KpiServerStore {
     actor: StoredUserRecord,
     employeeId: string,
     quarter: Quarter,
-    detail: QuarterlyAttendanceRecord
+    detail: QuarterlyAttendanceRecord,
+    year: number = DEFAULT_YEAR
   ): QuarterlyAssessment {
     if (actor.role !== 'hr') {
       throw new HttpError(403, 'Hanya HR (Master) yang dapat mengubah data kehadiran (#1).');
@@ -2548,7 +2660,7 @@ export class KpiServerStore {
     }
     const div = this.state.divisions.find((d) => d.id === emp.divisionId);
     const asmt = this.state.assessments.find(
-      (a) => a.employeeId === employeeId && a.quarter === quarter && a.year === DEFAULT_YEAR
+      (a) => a.employeeId === employeeId && a.quarter === quarter && a.year === year
     );
     if (!div || !asmt) {
       throw new HttpError(404, 'Penilaian kuartalan tidak ditemukan.');
@@ -2598,7 +2710,8 @@ export class KpiServerStore {
   public updateQuarterPolicyMode(
     actor: StoredUserRecord,
     quarter: Quarter,
-    policyMode: AttendancePolicyMode
+    policyMode: AttendancePolicyMode,
+    year: number = DEFAULT_YEAR
   ): QuarterlyAssessment[] {
     if (actor.role !== 'hr') {
       throw new HttpError(403, 'Hanya HR (Master) yang dapat mengubah kebijakan absensi.');
@@ -2607,7 +2720,7 @@ export class KpiServerStore {
     const updatedQuarter: QuarterlyAssessment[] = [];
 
     const nextAssessments = this.state.assessments.map((asmt) => {
-      if (asmt.quarter !== quarter || asmt.year !== DEFAULT_YEAR) return asmt;
+      if (asmt.quarter !== quarter || asmt.year !== year) return asmt;
       const div = divMap.get(asmt.divisionId);
       if (!div) return asmt;
       const hrInd =
@@ -2655,7 +2768,8 @@ export class KpiServerStore {
   public syncCompanyAchievement(
     actor: StoredUserRecord,
     quarter: Quarter,
-    companyActualPct: number
+    companyActualPct: number,
+    year: number = DEFAULT_YEAR
   ): QuarterlyAssessment[] {
     if (actor.role !== 'hr' && actor.role !== 'manager') {
       throw new HttpError(403, 'Hanya HR atau Atasan yang dapat menyinkronkan target.');
@@ -2665,7 +2779,7 @@ export class KpiServerStore {
       this.state.divisions,
       this.state.workLogs,
       quarter,
-      DEFAULT_YEAR,
+      year,
       companyActualPct,
       this.state.placementDeals,
       this.state.priorYearRenewals,
@@ -2716,33 +2830,38 @@ export class KpiServerStore {
       status: 'active',
     };
 
-    const newAssessments: QuarterlyAssessment[] = QUARTERS.map((q) => {
-      const base: QuarterlyAssessment = {
-        id: `asmt_${empId}_${DEFAULT_YEAR}_${q}`,
-        employeeId: empId,
-        divisionId: div.id,
-        quarter: q,
-        year: DEFAULT_YEAR,
-        indicatorEntries: div.indicators.map((ind) => ({
-          indicatorId: ind.id,
-          actualValue: ind.inputMode === 'checklist' ? 0 : ind.defaultTargetValue,
-          targetValue:
-            ind.inputMode === 'checklist'
-              ? ind.checklistCriteria?.length || 1
-              : ind.defaultTargetValue,
-          checkedCriteriaIndices: [],
-          objectiveScore: 0,
-          weightedScore: 0,
-          feedbackAtasan: '',
-        })),
-        totalScore: 0,
-        ratingCategory: 'Tidak Memuaskan (Poor)',
-        managerNote: '',
-        status: 'draft',
-        updatedAtIso: new Date().toISOString(),
-      };
-      return recalculateAssessment(div, base, []);
-    });
+    // Karyawan baru mendapat kerangka penilaian di SETIAP tahun yang sudah dibuka,
+    // bukan hanya DEFAULT_YEAR, agar panel per-tahun tetap konsisten.
+    const targetYears = this.computeAvailableYears();
+    const newAssessments: QuarterlyAssessment[] = targetYears.flatMap((year) =>
+      QUARTERS.map((q) => {
+        const base: QuarterlyAssessment = {
+          id: `asmt_${empId}_${year}_${q}`,
+          employeeId: empId,
+          divisionId: div.id,
+          quarter: q,
+          year,
+          indicatorEntries: div.indicators.map((ind) => ({
+            indicatorId: ind.id,
+            actualValue: ind.inputMode === 'checklist' ? 0 : ind.defaultTargetValue,
+            targetValue:
+              ind.inputMode === 'checklist'
+                ? ind.checklistCriteria?.length || 1
+                : ind.defaultTargetValue,
+            checkedCriteriaIndices: [],
+            objectiveScore: 0,
+            weightedScore: 0,
+            feedbackAtasan: '',
+          })),
+          totalScore: 0,
+          ratingCategory: 'Tidak Memuaskan (Poor)',
+          managerNote: '',
+          status: 'draft',
+          updatedAtIso: new Date().toISOString(),
+        };
+        return recalculateAssessment(div, base, []);
+      })
+    );
 
     this.saveState({
       ...this.state,

@@ -16,6 +16,7 @@ export interface EmployeePerformanceRow {
 interface EmployeeTableProps {
   rows: EmployeePerformanceRow[];
   selectedQuarter: Quarter;
+  year: number;
   onInspectEmployee: (employeeId: string) => void;
   onExportEmployeePdf: (employeeId: string) => void;
   onResetFilters: () => void;
@@ -28,6 +29,7 @@ type SortField = 'name' | 'division' | 'score' | 'logs';
 export function EmployeeTable({
   rows,
   selectedQuarter,
+  year,
   onInspectEmployee,
   onExportEmployeePdf,
   onResetFilters,
@@ -85,7 +87,7 @@ export function EmployeeTable({
       <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-slate-900">
-            Performa Karyawan Real-Time ({selectedQuarter} 2026)
+            Performa Karyawan Real-Time ({selectedQuarter} {year})
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             Klik &ldquo;Tracking & Nilai&rdquo; untuk melihat rincian bobot otomatis dan bukti kerja triwulan

@@ -30,6 +30,17 @@ function resolveServerPort(): number {
 const PORT = resolveServerPort();
 const store = new KpiServerStore({ persistToDisk: !process.env.KPI_TEST_NO_LISTEN });
 
+/**
+ * Mengurai parameter tahun (opsional) dari body/query. Mengembalikan undefined
+ * bila tidak ada/invalid, agar store memakai DEFAULT_YEAR sebagai bawaan.
+ */
+function parseOptionalYear(raw: unknown): number | undefined {
+  if (raw === undefined || raw === null || raw === '') return undefined;
+  const year = Number(raw);
+  if (!Number.isInteger(year) || year < 2000 || year > 2100) return undefined;
+  return year;
+}
+
 function extractBearerToken(req: Request): string | null {
   const header = req.headers.authorization;
   if (!header || typeof header !== 'string') return null;
@@ -163,7 +174,8 @@ export function createApiApp(): express.Express {
       if (!['Q1', 'Q2', 'Q3', 'Q4'].includes(quarter) || !Number.isFinite(pct)) {
         throw new HttpError(400, 'Parameter kuartal atau persentase tidak valid.');
       }
-      const assessments = store.syncCompanyAchievement(req.authUser!, quarter, pct);
+      const year = parseOptionalYear(body.year);
+      const assessments = store.syncCompanyAchievement(req.authUser!, quarter, pct, year);
       await finishMutation(res, { assessments });
     } catch (err) {
       handleRouteError(err, res);
@@ -271,9 +283,11 @@ export function createApiApp(): express.Express {
           typeof req.query.employeeId === 'string' && req.query.employeeId.trim()
             ? req.query.employeeId.trim()
             : undefined;
+        const year = parseOptionalYear(req.query.year);
         const { filename, buffer } = await store.exportPlacementExcel(req.authUser!, {
           quarter: quarterRaw,
           employeeId,
+          year,
         });
         res.setHeader(
           'Content-Type',
@@ -346,7 +360,8 @@ export function createApiApp(): express.Express {
           req.authUser!,
           String(req.params.employeeId || ''),
           quarter,
-          body.detail
+          body.detail,
+          parseOptionalYear(body.year)
         );
         await finishMutation(res, { assessment });
       } catch (err) {
@@ -369,7 +384,8 @@ export function createApiApp(): express.Express {
       const assessments = store.updateQuarterPolicyMode(
         req.authUser!,
         quarter,
-        policyMode
+        policyMode,
+        parseOptionalYear(body.year)
       );
       await finishMutation(res, { assessments });
     } catch (err) {
@@ -381,6 +397,33 @@ export function createApiApp(): express.Express {
     try {
       const result = store.createEmployee(req.authUser!, req.body ?? {});
       await finishMutation(res, result, 201);
+    } catch (err) {
+      handleRouteError(err, res);
+    }
+  });
+
+  app.post('/api/kpi/open-year', requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const body = req.body ?? {};
+      const year = parseOptionalYear(body.year);
+      if (year === undefined) {
+        throw new HttpError(400, 'Tahun tidak valid.');
+      }
+      const result = store.openAssessmentYear(req.authUser!, year);
+      await finishMutation(res, result, 201);
+    } catch (err) {
+      handleRouteError(err, res);
+    }
+  });
+
+  app.delete('/api/kpi/years/:year', requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const year = parseOptionalYear(req.params.year);
+      if (year === undefined) {
+        throw new HttpError(400, 'Tahun tidak valid.');
+      }
+      const result = store.deleteAssessmentYear(req.authUser!, year);
+      await finishMutation(res, result);
     } catch (err) {
       handleRouteError(err, res);
     }

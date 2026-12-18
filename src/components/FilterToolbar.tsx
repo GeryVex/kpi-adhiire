@@ -1,4 +1,4 @@
-import { Search, UserPlus } from 'lucide-react';
+import { CalendarPlus, Search, Trash2, UserPlus } from 'lucide-react';
 import type { DivisionTemplate, Quarter } from '../types/kpi';
 import { QUARTERS } from '../utils/kpiEngine';
 
@@ -8,6 +8,13 @@ interface FilterToolbarProps {
   onSelectDivision: (divisionId: string | 'all') => void;
   selectedQuarter: Quarter;
   onSelectQuarter: (quarter: Quarter) => void;
+  selectedYear: number;
+  availableYears: number[];
+  onSelectYear: (year: number) => void;
+  allowOpenYear?: boolean;
+  onOpenNextYear?: () => void;
+  canDeleteSelectedYear?: boolean;
+  onDeleteSelectedYear?: () => void;
   searchQuery: string;
   onSearchChange: (q: string) => void;
   onOpenAddEmployee: () => void;
@@ -22,6 +29,13 @@ export function FilterToolbar({
   onSelectDivision,
   selectedQuarter,
   onSelectQuarter,
+  selectedYear,
+  availableYears,
+  onSelectYear,
+  allowOpenYear = false,
+  onOpenNextYear,
+  canDeleteSelectedYear = false,
+  onDeleteSelectedYear,
   searchQuery,
   onSearchChange,
   onOpenAddEmployee,
@@ -29,6 +43,7 @@ export function FilterToolbar({
   allowSearch = true,
   allDivisionsLabel = 'Semua Divisi',
 }: FilterToolbarProps) {
+  const nextYear = (availableYears.length ? Math.max(...availableYears) : selectedYear) + 1;
   const hasMultipleDivisions = divisions.length > 1;
   const showSecondRow = allowSearch || allowAddEmployee;
 
@@ -100,8 +115,50 @@ export function FilterToolbar({
             </div>
           )}
 
-          {/* Quarter Segmented Switcher */}
-          <div className="flex items-center gap-3 shrink-0">
+          {/* Year + Quarter Switchers */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {/* Year selector (fitur lihat KPI per-tahun) */}
+            <div className="flex items-center gap-1.5">
+              <label htmlFor="year-filter" className="sr-only">
+                Pilih Tahun
+              </label>
+              <select
+                id="year-filter"
+                value={selectedYear}
+                onChange={(e) => onSelectYear(Number(e.target.value))}
+                className="px-2.5 py-1.5 text-xs font-mono font-semibold bg-slate-100 border border-transparent rounded-lg text-slate-900 focus:outline-none focus:border-blue-600"
+                aria-label="Tahun penilaian"
+              >
+                {availableYears.map((year) => (
+                  <option key={year} value={year}>
+                    Tahun {year}
+                  </option>
+                ))}
+              </select>
+              {allowOpenYear && onOpenNextYear && (
+                <button
+                  type="button"
+                  onClick={onOpenNextYear}
+                  title={`Buka tahun penilaian ${nextYear}`}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <CalendarPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Buka {nextYear}</span>
+                </button>
+              )}
+              {canDeleteSelectedYear && onDeleteSelectedYear && (
+                <button
+                  type="button"
+                  onClick={onDeleteSelectedYear}
+                  title={`Hapus tahun penilaian ${selectedYear}`}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Hapus {selectedYear}</span>
+                </button>
+              )}
+            </div>
+
             <div
               role="group"
               aria-label="Pilih Triwulan"
@@ -118,7 +175,7 @@ export function FilterToolbar({
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  {q} 2026
+                  {q} {selectedYear}
                 </button>
               ))}
             </div>

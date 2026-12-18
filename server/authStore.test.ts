@@ -171,12 +171,12 @@ test('Server enforces strict role isolation and dual-role Head self-assessment g
   assert.throws(
     () =>
       store.addWorkLog(relicActor, {
-        assessmentId: 'asmt_emp_audrey_2026_Q4',
+        assessmentId: 'asmt_emp_audrey_2027_Q4',
         employeeId: 'emp_audrey',
         divisionId: 'div_placement',
         indicatorId: 'plc_2',
         quarter: 'Q4',
-        year: 2026,
+        year: 2027,
         title: 'Cross employee tampering',
         metricActual: 95,
         metricTarget: 90,
@@ -213,14 +213,14 @@ test('Server enforces strict role isolation and dual-role Head self-assessment g
   // Syah CANNOT access Claim or Accounting assessments
   assert.throws(
     () =>
-      store.saveAssessment(syahActor, 'asmt_emp_robby_2026_Q4', {
+      store.saveAssessment(syahActor, 'asmt_emp_robby_2027_Q4', {
         managerNote: 'Cross division test',
       }),
     (err: unknown) => err instanceof HttpError && err.statusCode === 403
   );
 
   // Syah CAN verify and approve staff in Placement / Placement Admin
-  const theresiaApproved = store.saveAssessment(syahActor, 'asmt_emp_theresia_2026_Q4', {
+  const theresiaApproved = store.saveAssessment(syahActor, 'asmt_emp_theresia_2027_Q4', {
     status: 'approved',
     managerNote: 'Disetujui Head of Placement',
   });
@@ -237,7 +237,7 @@ test('Server enforces strict role isolation and dual-role Head self-assessment g
   );
   assert.equal(ericaData.employees.length, 6);
   // Erica CAN evaluate staff in Finance/Accounting/HR/GA
-  const lidyaApproved = store.saveAssessment(ericaActor, 'asmt_emp_lidya_2026_Q4', {
+  const lidyaApproved = store.saveAssessment(ericaActor, 'asmt_emp_lidya_2027_Q4', {
     status: 'approved',
     managerNote: 'Disetujui CFO',
   });
@@ -245,7 +245,7 @@ test('Server enforces strict role isolation and dual-role Head self-assessment g
   // Erica CANNOT access Placement
   assert.throws(
     () =>
-      store.saveAssessment(ericaActor, 'asmt_emp_relic_2026_Q4', {
+      store.saveAssessment(ericaActor, 'asmt_emp_relic_2027_Q4', {
         managerNote: 'Outside CFO division scope',
       }),
     (err: unknown) => err instanceof HttpError && err.statusCode === 403
@@ -282,12 +282,16 @@ test('Server enforces strict role isolation and dual-role Head self-assessment g
   assert.equal(dirData.assessments.length, 0);
   assert.equal(dirData.workLogs.length, 0);
   assert.ok(dirData.directorSummary !== null);
-  assert.equal(dirData.directorSummary.quarterSummaries.Q4.length, 7);
+  // Ringkasan direktur kini PER-TAHUN (breakdown YTD): map byYear per tahun tersedia.
+  assert.ok(Array.isArray(dirData.availableYears));
+  assert.ok(dirData.availableYears.includes(2027));
+  assert.ok(dirData.directorSummary.byYear[2027] !== undefined);
+  assert.equal(dirData.directorSummary.byYear[2027].quarterSummaries.Q4.length, 7);
 
   // Direktur cannot mutate assessments or HR attendance
   assert.throws(
     () =>
-      store.saveAssessment(dirActor, 'asmt_emp_relic_2026_Q4', {
+      store.saveAssessment(dirActor, 'asmt_emp_relic_2027_Q4', {
         managerNote: 'Director override',
       }),
     (err: unknown) => err instanceof HttpError && err.statusCode === 403
@@ -313,7 +317,7 @@ test('Server enforces strict role isolation and dual-role Head self-assessment g
   }
 });
 
-test('Placement shared 2025 renewal pool, siapa cepat dia dapat 409 lock, release on delete, RBAC, 14-column ExcelJS export, and TBA baseline work end-to-end', async () => {
+test('Placement shared 2026 renewal pool, siapa cepat dia dapat 409 lock, release on delete, RBAC, 14-column ExcelJS export, and TBA baseline work end-to-end', async () => {
   const prevMasterPass = process.env.HR_MASTER_PASSWORD;
   delete process.env.HR_MASTER_PASSWORD;
   try {
@@ -337,7 +341,7 @@ test('Placement shared 2025 renewal pool, siapa cepat dia dapat 409 lock, releas
     const ericaActor = store.getUserById(store.login('erica', 'EricaPass99!').user.id)!;
     const dirActor = store.getUserById(store.login('direktur', 'DirPass99!').user.id)!;
 
-    // Both Relic and Azmi see the exact same shared 2025 pool, while placementDeals stay strictly personal
+    // Both Relic and Azmi see the exact same shared 2026 pool, while placementDeals stay strictly personal
     const relicBootstrap = store.getScopedBootstrap(relicActor);
     const azmiBootstrap = store.getScopedBootstrap(azmiActor);
     assert.ok(relicBootstrap.placementDeals.length > 0);
@@ -362,7 +366,7 @@ test('Placement shared 2025 renewal pool, siapa cepat dia dapat 409 lock, releas
     assert.equal(unclaimedQ4.claimedByEmployeeId, null);
 
     const relicClaimed = store.addPlacementDeal(relicActor, {
-      assessmentId: 'asmt_emp_relic_2026_Q4',
+      assessmentId: 'asmt_emp_relic_2027_Q4',
       employeeId: 'emp_relic',
       divisionId: 'div_placement',
       indicatorId: 'plc_2',
@@ -397,7 +401,7 @@ test('Placement shared 2025 renewal pool, siapa cepat dia dapat 409 lock, releas
     assert.throws(
       () =>
         store.addPlacementDeal(azmiActor, {
-          assessmentId: 'asmt_emp_azmi_rizky_2026_Q4',
+          assessmentId: 'asmt_emp_azmi_rizky_2027_Q4',
           employeeId: 'emp_azmi_rizky',
           divisionId: 'div_placement',
           indicatorId: 'plc_2',
@@ -424,7 +428,7 @@ test('Placement shared 2025 renewal pool, siapa cepat dia dapat 409 lock, releas
     assert.throws(
       () =>
         store.addPlacementDeal(azmiActor, {
-          assessmentId: 'asmt_emp_azmi_rizky_2026_Q4',
+          assessmentId: 'asmt_emp_azmi_rizky_2027_Q4',
           employeeId: 'emp_azmi_rizky',
           divisionId: 'div_placement',
           indicatorId: 'plc_2',
@@ -455,7 +459,7 @@ test('Placement shared 2025 renewal pool, siapa cepat dia dapat 409 lock, releas
     // Deleting Relic's deal releases lock cleanly, allowing Azmi to claim it afterwards
     store.deletePlacementDeal(relicActor, relicClaimed.placementDeal.id);
     const azmiClaimAfterRelease = store.addPlacementDeal(azmiActor, {
-      assessmentId: 'asmt_emp_azmi_rizky_2026_Q4',
+      assessmentId: 'asmt_emp_azmi_rizky_2027_Q4',
       employeeId: 'emp_azmi_rizky',
       divisionId: 'div_placement',
       indicatorId: 'plc_2',
@@ -479,7 +483,7 @@ test('Placement shared 2025 renewal pool, siapa cepat dia dapat 409 lock, releas
 
     // Relic adds a new Bound New Business deal for Q4 with multi-currency USD
     const added = store.addPlacementDeal(relicActor, {
-      assessmentId: 'asmt_emp_relic_2026_Q4',
+      assessmentId: 'asmt_emp_relic_2027_Q4',
       employeeId: 'emp_relic',
       divisionId: 'div_placement',
       indicatorId: 'plc_2',
@@ -510,7 +514,7 @@ test('Placement shared 2025 renewal pool, siapa cepat dia dapat 409 lock, releas
     );
     assert.equal(verifiedDeal.verificationStatus, 'verified');
 
-    // Employee & Erica & Director cannot modify prior-year 2025 baseline or pool accounts
+    // Employee & Erica & Director cannot modify prior-year 2026 baseline or pool accounts
     assert.throws(
       () =>
         store.setPriorYearBaselineOverride(relicActor, {
@@ -536,7 +540,7 @@ test('Placement shared 2025 renewal pool, siapa cepat dia dapat 409 lock, releas
     assert.equal(tbaRes.priorYearRenewalOverrides['div_placement'], 100);
     assert.equal(tbaRes.updatedDivisionAssessments.length, 16);
 
-    // Syah Putra adds an unclaimed 2025 pool account
+    // Syah Putra adds an unclaimed 2026 pool account
     const pyAdd = store.addPriorYearRenewal(syahActor, {
       quarter: 'Q4',
       accountInsured: 'PT Kilang Nusantara - Property',
@@ -547,7 +551,7 @@ test('Placement shared 2025 renewal pool, siapa cepat dia dapat 409 lock, releas
       reinsurancePanel: 'Marein, Nasional Re',
       brokerReinsurance: 'PT Adhilintas Reinsurance Brokers',
     });
-    assert.equal(pyAdd.priorYearRenewal.year, 2025);
+    assert.equal(pyAdd.priorYearRenewal.year, 2026);
     assert.equal(pyAdd.priorYearRenewal.claimedByEmployeeId, null);
 
     // Non-Placement managers (Erica) and Director are blocked from exporting Placement Excel
@@ -573,7 +577,7 @@ test('Placement shared 2025 renewal pool, siapa cepat dia dapat 409 lock, releas
     const { filename, buffer } = await store.exportPlacementExcel(syahActor, {
       quarter: 'Q4',
     });
-    assert.match(filename, /^Placement_Weekly_Evidence_Semua_Tim_Placement_Q4_2026\.xlsx$/);
+    assert.match(filename, /^Placement_Weekly_Evidence_Semua_Tim_Placement_Q4_2027\.xlsx$/);
     assert.ok(buffer.byteLength > 2000);
 
     // Parse back with ExcelJS to confirm 14 columns on Sheet 1, Sheet 2, and 11 columns on Sheet 3
@@ -586,7 +590,7 @@ test('Placement shared 2025 renewal pool, siapa cepat dia dapat 409 lock, releas
     );
     const ws1 = wb.getWorksheet('Placement Evidence Log');
     const ws2 = wb.getWorksheet('Ringkasan KPI Placement (40%)');
-    const ws3 = wb.getWorksheet('Referensi Renewal 2025 (TBA)');
+    const ws3 = wb.getWorksheet('Referensi Renewal 2026 (TBA)');
     assert.ok(ws1);
     assert.ok(ws2);
     assert.ok(ws3);
@@ -597,7 +601,7 @@ test('Placement shared 2025 renewal pool, siapa cepat dia dapat 409 lock, releas
     assert.ok(ws1.autoFilter);
 
     const ws3Headers = ws3.getRow(1).values as Array<string | undefined>;
-    assert.equal(ws3Headers[9], 'Diambil Oleh (2026)');
+    assert.equal(ws3Headers[9], 'Diambil Oleh (2027)');
     assert.equal(ws3Headers.slice(1, 12).length, 11);
 
     let foundNewDeal = false;
@@ -664,8 +668,8 @@ test('Annual renewal pool: claim locks across ALL quarters, POI persists, and ve
     const syahActor = store.getUserById(store.login('syah', 'SyahPass99!').user.id)!;
 
     // Pastikan penilaian Q1 & Q2 Relic berstatus draft agar bisa diinput karyawan.
-    store.saveAssessment(hrActor, 'asmt_emp_relic_2026_Q1', { status: 'draft' });
-    store.saveAssessment(hrActor, 'asmt_emp_relic_2026_Q2', { status: 'draft' });
+    store.saveAssessment(hrActor, 'asmt_emp_relic_2027_Q1', { status: 'draft' });
+    store.saveAssessment(hrActor, 'asmt_emp_relic_2027_Q2', { status: 'draft' });
 
     const bootstrap = store.getScopedBootstrap(relicActor);
     const pool = bootstrap.priorYearRenewals.find((r) => !r.claimedByEmployeeId)!;
@@ -674,7 +678,7 @@ test('Annual renewal pool: claim locks across ALL quarters, POI persists, and ve
 
     // Relic mengambil akun renewal di Q1 — lengkap dengan POI/Start & POI/End.
     const q1Claim = store.addPlacementDeal(relicActor, {
-      assessmentId: 'asmt_emp_relic_2026_Q1',
+      assessmentId: 'asmt_emp_relic_2027_Q1',
       employeeId: 'emp_relic',
       divisionId: 'div_placement',
       indicatorId: 'plc_2',
@@ -703,7 +707,7 @@ test('Annual renewal pool: claim locks across ALL quarters, POI persists, and ve
     assert.throws(
       () =>
         store.addPlacementDeal(relicActor, {
-          assessmentId: 'asmt_emp_relic_2026_Q2',
+          assessmentId: 'asmt_emp_relic_2027_Q2',
           employeeId: 'emp_relic',
           divisionId: 'div_placement',
           indicatorId: 'plc_2',
@@ -742,7 +746,7 @@ test('Annual renewal pool: claim locks across ALL quarters, POI persists, and ve
 
     // Alur verifikasi: Relic mencatat akun New berstatus Bound → verifikasi 'pending'.
     const boundDeal = store.addPlacementDeal(relicActor, {
-      assessmentId: 'asmt_emp_relic_2026_Q2',
+      assessmentId: 'asmt_emp_relic_2027_Q2',
       employeeId: 'emp_relic',
       divisionId: 'div_placement',
       indicatorId: 'plc_2',
@@ -1025,3 +1029,77 @@ test('Vercel API index handler normalizes rewritten __route and query parameters
 
 
 
+
+test('Per-year KPI: openAssessmentYear creates draft skeletons, grows availableYears, and keeps years isolated', () => {
+  const prevMasterPass = process.env.HR_MASTER_PASSWORD;
+  delete process.env.HR_MASTER_PASSWORD;
+  try {
+    const store = new KpiServerStore({ persistToDisk: false });
+    const hrSession = store.claimHrMaster({
+      displayName: 'HR Master',
+      username: 'hr',
+      password: 'MasterPass99!',
+    });
+    const hrActor = store.getUserById(hrSession.user.id)!;
+
+    // Tahun dasar (DEFAULT_YEAR) kini 2027; seed berada di 2027, belum ada 2028.
+    const before = store.getScopedBootstrap(hrActor);
+    assert.ok(before.availableYears.includes(2027));
+    assert.equal(before.assessments.some((a) => a.year === 2028), false);
+    const seedCount = before.assessments.filter((a) => a.year === 2027).length;
+    assert.ok(seedCount > 0);
+
+    // HR membuka tahun 2028 → kerangka draft dibuat untuk tiap karyawan/kuartal.
+    const opened = store.openAssessmentYear(hrActor, 2028);
+    assert.equal(opened.year, 2028);
+    assert.ok(opened.availableYears.includes(2028));
+    assert.equal(opened.assessments.length, seedCount);
+    assert.ok(opened.assessments.every((a) => a.year === 2028 && a.status === 'draft'));
+
+    // Idempoten: memanggil ulang tidak menduplikasi.
+    const again = store.openAssessmentYear(hrActor, 2028);
+    const after = store.getScopedBootstrap(hrActor);
+    assert.equal(
+      after.assessments.filter((a) => a.year === 2028).length,
+      opened.assessments.length
+    );
+    assert.equal(again.assessments.length, opened.assessments.length);
+    assert.ok(after.availableYears.includes(2027) && after.availableYears.includes(2028));
+
+    // Non-HR tidak boleh membuka tahun.
+    store.updateUserAccount(hrActor, 'usr_emp_relic', { newPassword: 'RelicPass99!' });
+    const relicActor = store.getUserById(store.login('relic', 'RelicPass99!').user.id)!;
+    assert.throws(
+      () => store.openAssessmentYear(relicActor, 2029),
+      (err: unknown) => err instanceof HttpError && err.statusCode === 403
+    );
+
+    // Hapus tahun: hanya HR, tahun dasar (2027) dilindungi, dan membuang data tahun itu.
+    assert.throws(
+      () => store.deleteAssessmentYear(relicActor, 2028),
+      (err: unknown) => err instanceof HttpError && err.statusCode === 403
+    );
+    assert.throws(
+      () => store.deleteAssessmentYear(hrActor, 2027),
+      (err: unknown) => err instanceof HttpError && err.statusCode === 400
+    );
+    const removed = store.deleteAssessmentYear(hrActor, 2028);
+    assert.equal(removed.year, 2028);
+    assert.ok(removed.removedAssessments > 0);
+    assert.equal(removed.availableYears.includes(2028), false);
+    const afterDelete = store.getScopedBootstrap(hrActor);
+    assert.equal(afterDelete.assessments.some((a) => a.year === 2028), false);
+    assert.ok(afterDelete.assessments.some((a) => a.year === 2027));
+    // Menghapus tahun tanpa data → 404.
+    assert.throws(
+      () => store.deleteAssessmentYear(hrActor, 2099),
+      (err: unknown) => err instanceof HttpError && err.statusCode === 404
+    );
+  } finally {
+    if (prevMasterPass !== undefined) {
+      process.env.HR_MASTER_PASSWORD = prevMasterPass;
+    } else {
+      delete process.env.HR_MASTER_PASSWORD;
+    }
+  }
+});
