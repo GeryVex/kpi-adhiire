@@ -68,7 +68,8 @@ import {
   getVisibleEmployeesForUser,
   roundTo,
 } from './utils/kpiEngine';
-import { exportDivisionSummaryPdf, exportEmployeeKpiPdf } from './utils/pdfExport';
+// The PDF stack (jspdf + html2canvas, ~380 kB) is loaded on demand via dynamic
+// import() inside the export handlers, so it never weighs down the first paint.
 
 function KpiDashboardContent() {
   const [authStatus, setAuthStatus] = useState<AuthStatusResponse | null>(null);
@@ -777,7 +778,7 @@ function KpiDashboardContent() {
     notify(`Akses akun @${user.username} berhasil diperbarui.`);
   };
 
-  const handleExportEmployeePdfById = (employeeId: string) => {
+  const handleExportEmployeePdfById = async (employeeId: string) => {
     if (currentUser?.role === 'director') return;
     const emp = scopedEmployees.find((e) => e.id === employeeId);
     if (!emp) return;
@@ -791,6 +792,7 @@ function KpiDashboardContent() {
     if (!div || !asmt) return;
     const activeTeamRenewalBoundCount =
       placementRenewalPoolStatsByQuarter?.[selectedQuarter]?.teamRenewalBoundCount;
+    const { exportEmployeeKpiPdf } = await import('./utils/pdfExport');
     const filename = exportEmployeeKpiPdf({
       employee: emp,
       division: div,
@@ -804,14 +806,14 @@ function KpiDashboardContent() {
     notify(`PDF laporan individu berhasil diunduh: ${filename}`);
   };
 
-  const handleHeaderExportPdf = () => {
+  const handleHeaderExportPdf = async () => {
     if (!currentUser) return;
     if (
       currentUser.role === 'manager' &&
       activeTab === 'employee_view' &&
       ownEmployee
     ) {
-      handleExportEmployeePdfById(ownEmployee.id);
+      await handleExportEmployeePdfById(ownEmployee.id);
       return;
     }
     if (
@@ -820,7 +822,7 @@ function KpiDashboardContent() {
         activeTab === 'employee_view') &&
       activeEmployee
     ) {
-      handleExportEmployeePdfById(activeEmployee.id);
+      await handleExportEmployeePdfById(activeEmployee.id);
       return;
     }
 
@@ -835,6 +837,7 @@ function KpiDashboardContent() {
         ? divisionSummaries
         : divisionSummaries.filter((d) => d.divisionId === selectedDivisionId);
 
+    const { exportDivisionSummaryPdf } = await import('./utils/pdfExport');
     const filename = exportDivisionSummaryPdf({
       quarter: selectedQuarter,
       year: DEFAULT_YEAR,
