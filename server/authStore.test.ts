@@ -720,6 +720,35 @@ test('A transient backend load failure never overwrites real remote data with a 
   assert.equal(persistence.snapshot!.users.length, realUserCount);
 });
 
+test('Migration backfills blank draft assessments when a seeded store has none', async () => {
+  const persistence = createMemoryPersistence();
+
+  // Seed a store, then simulate an older deployed store that was seeded with the
+  // framework + employees + accounts but NO assessments (the empty-panels bug).
+  const seedStore = new KpiServerStore({ persistToDisk: true, persistence });
+  await seedStore.syncFromRemote(true);
+  await seedStore.flushPersistence();
+  persistence.snapshot = { ...persistence.snapshot!, assessments: [] };
+  assert.equal(persistence.snapshot!.assessments.length, 0);
+
+  // A cold-start instance loads that store; migration must backfill the blank
+  // draft assessments so the manager & employee panels have rows again.
+  const store = new KpiServerStore({ persistToDisk: true, persistence });
+  await store.syncFromRemote(true);
+  await store.flushPersistence();
+
+  assert.ok(
+    persistence.snapshot!.assessments.length > 0,
+    'backfill should populate blank assessments for a seeded-but-assessment-less store'
+  );
+  assert.ok(
+    persistence.snapshot!.assessments.every(
+      (a) => a.status === 'draft' && a.totalScore === 0
+    ),
+    'backfilled assessments should be blank drafts with zero score'
+  );
+});
+
 test('Supabase row mapping round-trips the snapshot without losing fields', () => {
   // Build a minimal but representative snapshot and round-trip it through the
   // row builders and reconstruction to prove no field is dropped.
