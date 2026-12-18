@@ -29,9 +29,9 @@ Sumber kebenaran adalah **Express `authStore`**, diakses frontend lewat `src/ser
 
 - Di **serverless (Vercel)**: penyimpanan **hanya** Supabase. Tidak ada fallback `/tmp` (sengaja dibuang karena ephemeral).
 - Di **dev lokal**: tanpa env Supabase, state di-cache ke `.data/` (file JSON) seperti biasa.
-- Saat store Supabase masih kosong, di-seed otomatis dengan kerangka KPI + 15 karyawan + akun login (tanpa data draft).
+- Saat store Supabase masih kosong, di-seed otomatis dengan kerangka KPI + 15 karyawan + akun login (tanpa data draft). Bila store sudah ada tapi belum punya penilaian, migrasi otomatis mengisi kerangka penilaian kosong (draft) agar panel atasan & karyawan terisi.
 
-Catatan: masih ada jalur **Firebase/Firestore** lama (`src/firebase.ts`, `src/services/kpiFirestore.ts`) sebagai mirror HR — dijadwalkan dihapus di PR lanjutan agar hanya ada satu sumber kebenaran.
+Catatan: jalur **Firebase/Firestore** lama (mirror HR + login Google) sudah **dihapus total** — Supabase adalah satu-satunya sumber kebenaran.
 
 ## Environment variables (Vercel)
 

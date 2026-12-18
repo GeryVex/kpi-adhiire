@@ -1,4 +1,13 @@
-import { CheckCircle2, KeyRound, Plus, Shield, UserCheck, UserX } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  KeyRound,
+  Plus,
+  Shield,
+  Trash2,
+  UserCheck,
+  UserX,
+} from 'lucide-react';
 import { useState } from 'react';
 import type {
   DivisionTemplate,
@@ -13,6 +22,7 @@ interface UserAccessManagementViewProps {
   divisions: DivisionTemplate[];
   employees: EmployeeRecord[];
   hrPasswordManagedByEnv?: boolean;
+  onResetDraftData?: () => Promise<void>;
   onCreateUser: (payload: {
     username: string;
     displayName: string;
@@ -39,10 +49,32 @@ export function UserAccessManagementView({
   divisions,
   employees,
   hrPasswordManagedByEnv = false,
+  onResetDraftData,
   onCreateUser,
   onUpdateUser,
 }: UserAccessManagementViewProps) {
   const [roleFilter, setRoleFilter] = useState<PortalRole | 'all'>('all');
+
+  // Danger zone: reset data draft
+  const [resetArmed, setResetArmed] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
+  const [resetDone, setResetDone] = useState(false);
+
+  const handleResetDraft = async () => {
+    if (!onResetDraftData) return;
+    setIsResetting(true);
+    setResetError(null);
+    try {
+      await onResetDraftData();
+      setResetDone(true);
+      setResetArmed(false);
+    } catch (err) {
+      setResetError(err instanceof Error ? err.message : 'Gagal mereset data.');
+    } finally {
+      setIsResetting(false);
+    }
+  };
 
   // Create form state
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -612,6 +644,79 @@ export function UserAccessManagementView({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {onResetDraftData && (
+        <div className="rounded-xl border border-red-200 bg-red-50/60 p-5">
+          <div className="flex items-start gap-3">
+            <AlertTriangle
+              className="w-5 h-5 text-red-600 shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
+            <div className="flex-1">
+              <h2 className="text-sm font-bold text-red-800">
+                Zona Berbahaya · Reset Data ke Kosong
+              </h2>
+              <p className="text-xs text-red-700/90 mt-1 max-w-2xl">
+                Mengosongkan seluruh data draft: penilaian dikembalikan ke skor 0
+                (status Draft), serta semua bukti kerja, deal placement, dan data
+                renewal dihapus. Kerangka KPI (indikator &amp; bobot), daftar
+                karyawan, dan akun login tetap dipertahankan. Tindakan ini tidak
+                dapat dibatalkan.
+              </p>
+
+              {resetDone ? (
+                <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  Data draft berhasil dikosongkan.
+                </p>
+              ) : (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {!resetArmed ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResetArmed(true);
+                        setResetError(null);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-red-700 bg-white border border-red-300 rounded-lg hover:bg-red-100 transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      Reset Data Draft
+                    </button>
+                  ) : (
+                    <>
+                      <span className="text-xs font-semibold text-red-800">
+                        Yakin? Ini tidak bisa dibatalkan.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleResetDraft}
+                        disabled={isResetting}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-60 transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        {isResetting ? 'Mereset...' : 'Ya, kosongkan sekarang'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setResetArmed(false)}
+                        disabled={isResetting}
+                        className="px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-60"
+                      >
+                        Batal
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {resetError && (
+                <p className="mt-2 text-xs text-red-700">{resetError}</p>
+              )}
+            </div>
           </div>
         </div>
       )}

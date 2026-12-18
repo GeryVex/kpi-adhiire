@@ -749,6 +749,56 @@ test('Migration backfills blank draft assessments when a seeded store has none',
   );
 });
 
+test('HR Master can reset all draft data to blank; non-HR is forbidden', () => {
+  const prevMasterPass = process.env.HR_MASTER_PASSWORD;
+  delete process.env.HR_MASTER_PASSWORD;
+  try {
+    // Fresh store seeds demo data (non-zero assessments, work logs, deals).
+    const store = new KpiServerStore({ persistToDisk: false });
+    const hrSession = store.claimHrMaster({
+      displayName: 'HR Master',
+      username: 'hr',
+      password: 'MasterPass99!',
+    });
+    const hrActor = store.getUserById(hrSession.user.id)!;
+
+    const before = store.getScopedBootstrap(hrActor);
+    assert.ok(before.assessments.length > 0, 'seed should include assessments');
+    assert.ok(
+      before.assessments.some((a) => a.totalScore > 0),
+      'seed assessments should start with non-zero demo scores'
+    );
+
+    // A non-HR account cannot reset.
+    store.updateUserAccount(hrActor, 'usr_emp_relic', { newPassword: 'RelicPass99!' });
+    const relicLogin = store.login('relic', 'RelicPass99!');
+    const relicActor = store.getUserById(relicLogin.user.id)!;
+    assert.throws(
+      () => store.resetDraftData(relicActor),
+      (err: unknown) => err instanceof HttpError && err.statusCode === 403
+    );
+
+    // HR resets: assessments become blank drafts (score 0), transactions cleared,
+    // while framework + employees + accounts are preserved.
+    store.resetDraftData(hrActor);
+    const after = store.getScopedBootstrap(hrActor);
+    assert.ok(after.assessments.length > 0, 'blank assessment skeleton should remain');
+    assert.ok(
+      after.assessments.every((a) => a.status === 'draft' && a.totalScore === 0),
+      'all assessments should be blank drafts with zero score'
+    );
+    assert.equal(after.workLogs.length, 0);
+    assert.equal(after.placementDeals.length, 0);
+    assert.equal(after.priorYearRenewals.length, 0);
+    assert.equal(after.divisions.length, before.divisions.length);
+    assert.equal(after.employees.length, before.employees.length);
+    assert.equal(after.users.length, before.users.length);
+  } finally {
+    if (prevMasterPass === undefined) delete process.env.HR_MASTER_PASSWORD;
+    else process.env.HR_MASTER_PASSWORD = prevMasterPass;
+  }
+});
+
 test('Supabase row mapping round-trips the snapshot without losing fields', () => {
   // Build a minimal but representative snapshot and round-trip it through the
   // row builders and reconstruction to prove no field is dropped.
