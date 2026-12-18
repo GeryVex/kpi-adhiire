@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  buildBlankAssessments,
   buildSeedAssessmentsAndLogs,
   buildSeedPriorYearRenewals,
   DEFAULT_YEAR,
@@ -697,7 +698,9 @@ export class KpiServerStore {
     return {
       divisions: SEED_DIVISIONS,
       employees: SEED_EMPLOYEES,
-      assessments: [],
+      // Kerangka penilaian kosong (draft) per karyawan tiap kuartal agar panel
+      // atasan & karyawan terisi baris siap-isi; tanpa data draft demo lainnya.
+      assessments: buildBlankAssessments(),
       workLogs: [],
       placementDeals: [],
       priorYearRenewals: [],

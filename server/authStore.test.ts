@@ -656,12 +656,25 @@ test('Durable persistence seeds an empty store and hydrates a cold-start instanc
   await storeA.syncFromRemote(true);
   await storeA.flushPersistence();
   assert.ok(persistence.snapshot, 'empty store should be seeded into the backend');
-  // Clean seed: framework + employees + accounts, but no draft transactions.
+  // Clean seed: framework + employees + accounts + kerangka penilaian kosong
+  // (draft, satu per karyawan tiap kuartal) agar panel terisi, tapi tanpa data
+  // transaksi demo (worklog/placement/renewal).
   assert.ok(persistence.snapshot!.divisions.length > 0);
   assert.ok(persistence.snapshot!.employees.length > 0);
   assert.ok(persistence.snapshot!.users.length > 0);
-  assert.equal(persistence.snapshot!.assessments.length, 0);
+  assert.ok(
+    persistence.snapshot!.assessments.length > 0,
+    'clean seed should include blank draft assessments so panels are populated'
+  );
+  assert.ok(
+    persistence.snapshot!.assessments.every(
+      (a) => a.status === 'draft' && a.totalScore === 0
+    ),
+    'seeded assessments should be blank drafts with zero score'
+  );
+  assert.equal(persistence.snapshot!.workLogs.length, 0);
   assert.equal(persistence.snapshot!.placementDeals.length, 0);
+  assert.equal(persistence.snapshot!.priorYearRenewals.length, 0);
 
   // Claiming HR Master must persist to the durable backend.
   storeA.claimHrMaster({
