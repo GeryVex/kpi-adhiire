@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  buildBlankAssessments,
   buildSeedAssessmentsAndLogs,
   buildSeedPriorYearRenewals,
   DEFAULT_YEAR,
@@ -50,6 +51,11 @@ import {
   sanitizeHttpsUrl,
   validateDivisionWeights,
 } from '../src/utils/kpiEngine.ts';
+import {
+  isSupabaseConfigured,
+  loadSnapshotFromSupabase,
+  saveSnapshotToSupabase,
+} from './supabaseBackend.ts';
 
 export interface StoredUserRecord {
   id: string;
@@ -85,49 +91,27 @@ const IS_SERVERLESS_RUNTIME = Boolean(
     process.env.VERCEL_ENV ||
     process.env.AWS_LAMBDA_FUNCTION_NAME
 );
+// Local-dev disk cache only. In serverless (Vercel) persistence is Supabase-only;
+// there is deliberately NO /tmp fallback (it is ephemeral and silently loses data).
 const LOCAL_DATA_DIR = path.resolve(process.cwd(), '.data');
-const TMP_DATA_DIR = path.join('/tmp', 'kpi-pulse-data');
-const PRIMARY_DATA_DIR = IS_SERVERLESS_RUNTIME ? TMP_DATA_DIR : LOCAL_DATA_DIR;
-const REDIS_STATE_KEY = 'kpi-pulse:state:v1';
 
-interface RemoteKvConfig {
-  url: string;
-  token: string;
+/**
+ * Pluggable durable persistence (Supabase by default). Injectable for tests.
+ * `load()` returns null when the store is empty (so the caller seeds it); it
+ * throws on failure, so the caller keeps its current in-memory state rather than
+ * overwriting real data with a seed.
+ */
+export interface PersistenceBackend {
+  isConfigured(): boolean;
+  load(): Promise<ServerStateSnapshot | null>;
+  save(snapshot: ServerStateSnapshot): Promise<void>;
 }
 
-function getRemoteKvConfig(): RemoteKvConfig | null {
-  const rawUrl = (
-    process.env.KV_REST_API_URL ||
-    process.env.UPSTASH_REDIS_REST_URL ||
-    ''
-  )
-    .trim()
-    .replace(/\/+$/, '');
-  const token = (
-    process.env.KV_REST_API_TOKEN ||
-    process.env.UPSTASH_REDIS_REST_TOKEN ||
-    ''
-  ).trim();
-  if (!rawUrl || !token) return null;
-  try {
-    const parsed = new URL(rawUrl);
-    if (parsed.protocol !== 'https:') return null;
-    const host = parsed.hostname.toLowerCase();
-    if (
-      host === 'localhost' ||
-      host === '127.0.0.1' ||
-      host === '::1' ||
-      host.startsWith('10.') ||
-      host.startsWith('192.168.') ||
-      host.startsWith('169.254.')
-    ) {
-      return null;
-    }
-    return { url: rawUrl, token };
-  } catch {
-    return null;
-  }
-}
+const supabasePersistence: PersistenceBackend = {
+  isConfigured: isSupabaseConfigured,
+  load: loadSnapshotFromSupabase,
+  save: saveSnapshotToSupabase,
+};
 
 const EPHEMERAL_SESSION_SECRET = crypto.randomBytes(32);
 
@@ -367,6 +351,7 @@ export class KpiServerStore {
   private state: ServerStateSnapshot;
   private persistToDisk: boolean;
   private customDataDir: string | null;
+  private persistence: PersistenceBackend;
   private remoteWriteQueue: Promise<void> = Promise.resolve();
   private activeRemoteSync: Promise<void> | null = null;
   private lastRemoteSyncMs = 0;
@@ -376,10 +361,12 @@ export class KpiServerStore {
       persistToDisk?: boolean;
       initialState?: ServerStateSnapshot;
       dataDir?: string;
+      persistence?: PersistenceBackend;
     } = {}
   ) {
     this.persistToDisk = options.persistToDisk ?? true;
     this.customDataDir = options.dataDir ?? null;
+    this.persistence = options.persistence ?? supabasePersistence;
     if (options.initialState) {
       this.state = options.initialState;
     } else {
@@ -387,21 +374,20 @@ export class KpiServerStore {
     }
   }
 
+  private resolveStateDir(): string | null {
+    // Disk is a local-dev cache only; serverless uses Supabase (no /tmp fallback).
+    if (this.customDataDir) return this.customDataDir;
+    return IS_SERVERLESS_RUNTIME ? null : LOCAL_DATA_DIR;
+  }
+
   private resolveReadableStateFile(): string | null {
-    const candidates = this.customDataDir
-      ? [path.join(this.customDataDir, 'kpi-server-state.json')]
-      : IS_SERVERLESS_RUNTIME
-        ? [path.join(TMP_DATA_DIR, 'kpi-server-state.json')]
-        : [
-            path.join(LOCAL_DATA_DIR, 'kpi-server-state.json'),
-            path.join(TMP_DATA_DIR, 'kpi-server-state.json'),
-          ];
-    for (const file of candidates) {
-      try {
-        if (fs.existsSync(file)) return file;
-      } catch {
-        // Ignore inaccessible paths
-      }
+    const dir = this.resolveStateDir();
+    if (!dir) return null;
+    const file = path.join(dir, 'kpi-server-state.json');
+    try {
+      if (fs.existsSync(file)) return file;
+    } catch {
+      // Ignore inaccessible paths
     }
     return null;
   }
@@ -703,6 +689,26 @@ export class KpiServerStore {
     }
   }
 
+  /**
+   * A clean starting point used to seed an empty durable store: the KPI framework
+   * (divisions + indicators), the employee directory and login accounts only —
+   * with no draft assessments, work logs, placement deals or renewals.
+   */
+  private buildCleanInitialState(): ServerStateSnapshot {
+    return {
+      divisions: SEED_DIVISIONS,
+      employees: SEED_EMPLOYEES,
+      // Kerangka penilaian kosong (draft) per karyawan tiap kuartal agar panel
+      // atasan & karyawan terisi baris siap-isi; tanpa data draft demo lainnya.
+      assessments: buildBlankAssessments(),
+      workLogs: [],
+      placementDeals: [],
+      priorYearRenewals: [],
+      priorYearRenewalOverrides: {},
+      users: buildInitialDirectoryUsers(),
+    };
+  }
+
   private loadOrSeedState(): ServerStateSnapshot {
     const stateFile = this.persistToDisk ? this.resolveReadableStateFile() : null;
     if (stateFile) {
@@ -742,49 +748,31 @@ export class KpiServerStore {
   }
 
   private writeStateToDiskSafe(serialized: string): void {
-    const dirsToTry = this.customDataDir
-      ? [this.customDataDir]
-      : IS_SERVERLESS_RUNTIME
-        ? [TMP_DATA_DIR]
-        : [PRIMARY_DATA_DIR, TMP_DATA_DIR];
-    for (const dir of dirsToTry) {
-      try {
-        if (!fs.existsSync(dir)) {
-          fs.mkdirSync(dir, { recursive: true });
-        }
-        fs.writeFileSync(path.join(dir, 'kpi-server-state.json'), serialized, 'utf8');
-        return;
-      } catch {
-        // Fallback cleanly to /tmp when project directory is read-only (e.g. Vercel)
+    const dir = this.resolveStateDir();
+    if (!dir) return; // serverless: no disk cache, Supabase is the store of record
+    try {
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
       }
+      fs.writeFileSync(path.join(dir, 'kpi-server-state.json'), serialized, 'utf8');
+    } catch {
+      // Non-fatal: the disk cache is best-effort for local development
     }
   }
 
-  private enqueueRemoteWrite(serialized: string): void {
-    const kv = getRemoteKvConfig();
-    if (!kv || !this.persistToDisk) return;
+  private enqueueRemoteWrite(): void {
+    if (!this.persistToDisk || !this.persistence.isConfigured()) return;
+    const snapshotToWrite = this.state;
     this.remoteWriteQueue = this.remoteWriteQueue
       .catch(() => undefined)
       .then(async () => {
-        const res = await fetch(kv.url, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${kv.token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(['SET', REDIS_STATE_KEY, serialized]),
-        });
-        if (!res.ok) {
-          throw new Error(`Remote KV write failed (${res.status})`);
-        }
+        await this.persistence.save(snapshotToWrite);
         this.lastRemoteSyncMs = Date.now();
       });
   }
 
   public async syncFromRemote(force = false): Promise<void> {
-    if (!this.persistToDisk) return;
-    const kv = getRemoteKvConfig();
-    if (!kv) return;
+    if (!this.persistToDisk || !this.persistence.isConfigured()) return;
 
     await this.remoteWriteQueue.catch(() => undefined);
 
@@ -799,35 +787,29 @@ export class KpiServerStore {
 
     const runSync = async () => {
       try {
-        const res = await fetch(`${kv.url}/get/${encodeURIComponent(REDIS_STATE_KEY)}`, {
-          method: 'GET',
-          headers: {
-            Authorization: `Bearer ${kv.token}`,
-          },
-          cache: 'no-store',
-        });
-        if (!res.ok) return;
-        const json = (await res.json()) as { result?: string | null };
-        if (typeof json.result === 'string' && json.result.length > 0) {
-          const parsed = JSON.parse(json.result) as ServerStateSnapshot;
-          const migrated = this.migrateParsedSnapshot(parsed);
+        const remote = await this.persistence.load();
+        if (remote) {
+          const migrated = this.migrateParsedSnapshot(remote);
           if (migrated) {
             this.state = migrated.snapshot;
-            const serialized = JSON.stringify(this.state);
-            this.writeStateToDiskSafe(serialized);
+            this.writeStateToDiskSafe(JSON.stringify(this.state));
             if (migrated.mutated) {
-              this.enqueueRemoteWrite(serialized);
+              this.enqueueRemoteWrite();
               await this.remoteWriteQueue.catch(() => undefined);
             }
           }
         } else {
-          const serialized = JSON.stringify(this.state);
-          this.enqueueRemoteWrite(serialized);
+          // Empty store: seed it with the clean initial state (KPI framework,
+          // employees and login accounts only — no draft transactions).
+          this.state = this.buildCleanInitialState();
+          this.writeStateToDiskSafe(JSON.stringify(this.state));
+          this.enqueueRemoteWrite();
           await this.remoteWriteQueue.catch(() => undefined);
         }
         this.lastRemoteSyncMs = Date.now();
       } catch {
-        // Keep local fallback if transient network error occurs
+        // Keep current in-memory state on a transient load/connection failure,
+        // so we never overwrite real remote data with a seed.
       }
     };
 
@@ -852,10 +834,9 @@ export class KpiServerStore {
   ): void {
     this.state = nextState;
     if (!this.persistToDisk) return;
-    const serialized = JSON.stringify(this.state, null, 2);
-    this.writeStateToDiskSafe(serialized);
+    this.writeStateToDiskSafe(JSON.stringify(this.state, null, 2));
     if (syncRemote) {
-      this.enqueueRemoteWrite(JSON.stringify(this.state));
+      this.enqueueRemoteWrite();
     }
   }
 

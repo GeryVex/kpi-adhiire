@@ -1640,3 +1640,53 @@ export function buildSeedAssessmentsAndLogs(): {
     priorYearRenewals: enrichedPriorRenewals,
   };
 }
+
+/**
+ * Membangun kerangka penilaian KOSONG: satu QuarterlyAssessment berstatus 'draft'
+ * untuk setiap karyawan di tiap kuartal, dengan indicatorEntries ter-reset (skor 0),
+ * tanpa data demo (tanpa worklog/placement/renewal). Dipakai saat seed bersih agar
+ * panel atasan & karyawan menampilkan baris penilaian yang siap diisi, bukan kosong.
+ */
+export function buildBlankAssessments(): QuarterlyAssessment[] {
+  const assessments: QuarterlyAssessment[] = [];
+  const divisionMap = new Map(SEED_DIVISIONS.map((d) => [d.id, d]));
+
+  for (const emp of SEED_EMPLOYEES) {
+    const division = divisionMap.get(emp.divisionId);
+    if (!division) continue;
+
+    QUARTERS.forEach((quarter: Quarter) => {
+      // Satu entri per indikator, semua ter-reset ke 0 (belum dinilai). Sengaja TIDAK
+      // memakai recalculateAssessment agar skor tetap 0 (default metrik = target bisa
+      // menghasilkan skor penuh, itu bukan yang kita mau untuk kerangka kosong).
+      const entries: IndicatorEntry[] = division.indicators.map((ind) => ({
+        indicatorId: ind.id,
+        actualValue: 0,
+        targetValue:
+          ind.inputMode === 'checklist'
+            ? ind.checklistCriteria?.length || 1
+            : ind.defaultTargetValue,
+        checkedCriteriaIndices: [],
+        objectiveScore: 0,
+        weightedScore: 0,
+        feedbackAtasan: '',
+      }));
+
+      assessments.push({
+        id: `asmt_${emp.id}_${DEFAULT_YEAR}_${quarter}`,
+        employeeId: emp.id,
+        divisionId: division.id,
+        quarter,
+        year: DEFAULT_YEAR,
+        indicatorEntries: entries,
+        totalScore: 0,
+        ratingCategory: 'Cukup (Fair)',
+        managerNote: '',
+        status: 'draft',
+        updatedAtIso: `${DEFAULT_YEAR}-01-01T00:00:00.000Z`,
+      });
+    });
+  }
+
+  return assessments;
+}
