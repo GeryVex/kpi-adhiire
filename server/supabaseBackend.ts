@@ -142,7 +142,7 @@ export function snapshotToTableRows(snapshot: ServerStateSnapshot): TableRows {
     prior_year_renewals: snapshot.priorYearRenewals.map((r) => ({
       id: r.id,
       division_id: r.divisionId,
-      quarter: r.quarter,
+      quarter: r.quarter ?? null,
       year: r.year,
       claimed_by_employee_id: r.claimedByEmployeeId ?? null,
       data: r,

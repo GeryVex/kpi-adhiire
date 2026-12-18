@@ -46,14 +46,17 @@ export const CURRENCY_IDR_REFERENCE_RATES: Record<PlacementCurrency, number> = {
 };
 
 export function getPriorYearBaselineKey(
-  quarter: Quarter,
+  _quarter: Quarter | undefined,
   divisionId = 'div_placement'
 ): string {
-  return `${divisionId}_${quarter}`;
+  // Baseline Renewal kini PER-TAHUN (tahunan), bukan per-kuartal — kunci override
+  // tidak lagi menyertakan kuartal. Parameter kuartal dipertahankan untuk kompatibilitas
+  // pemanggil lama namun diabaikan.
+  return `${divisionId}`;
 }
 
 export function resolvePriorYearRenewalCount(
-  quarter: Quarter,
+  quarter: Quarter | undefined,
   priorYearRenewals: PriorYearRenewalItem[] = [],
   priorYearOverrides: Record<string, number> = {},
   divisionId = 'div_placement'
@@ -63,8 +66,9 @@ export function resolvePriorYearRenewalCount(
   overrideCount: number | null;
   source: 'prior_year_tba_target' | 'prior_year_list' | 'none';
 } {
+  // Pool Renewal bersifat tahunan: hitung seluruh akun divisi tanpa menyaring kuartal.
   const listCount = priorYearRenewals.filter(
-    (item) => item.divisionId === divisionId && item.quarter === quarter
+    (item) => item.divisionId === divisionId
   ).length;
   const key = getPriorYearBaselineKey(quarter, divisionId);
   const rawOverride = priorYearOverrides[key];

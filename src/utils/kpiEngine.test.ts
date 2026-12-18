@@ -569,18 +569,26 @@ test('Placement Indicator #2 calculates 15% + 10% + 8% + 7% = 40% sub-weights di
   assert.equal(newOnlyBreakdown.items[2].actualValue, null);
   assert.equal(newOnlyBreakdown.coveredWeight, 32);
 
-  // Seed data generates placement deals and a single shared division-wide 2025 renewal pool across Q1-Q4
+  // Seed data generates placement deals and a single shared division-wide ANNUAL 2025 renewal pool.
   const seed = buildSeedAssessmentsAndLogs();
+  // Renewal diklaim sekali (Q1) lalu terkunci setahun; Q1 = 1 renewal + 3 new business.
+  const relicQ1Deals = seed.placementDeals.filter(
+    (d) => d.employeeId === 'emp_relic' && d.quarter === 'Q1'
+  );
+  assert.equal(relicQ1Deals.length, 4);
+  assert.equal(relicQ1Deals.filter((d) => d.dealType === 'Renewal').length, 1);
+  // Q4 tidak lagi mengklaim ulang akun renewal yang sama — hanya new business.
   const relicQ4Deals = seed.placementDeals.filter(
     (d) => d.employeeId === 'emp_relic' && d.quarter === 'Q4'
   );
-  assert.equal(relicQ4Deals.length, 4);
-  const q4PoolRenewals = seed.priorYearRenewals.filter(
-    (r) => r.divisionId === 'div_placement' && r.quarter === 'Q4'
-  );
-  assert.equal(q4PoolRenewals.length, 6);
-  assert.equal(q4PoolRenewals.filter((r) => Boolean(r.claimedByEmployeeId)).length, 4);
-  assert.equal(q4PoolRenewals.filter((r) => !r.claimedByEmployeeId).length, 2);
+  assert.equal(relicQ4Deals.length, 3);
+  assert.equal(relicQ4Deals.filter((d) => d.dealType === 'Renewal').length, 0);
+  // Pool Renewal bersifat tahunan: satu baris per akun (bukan diduplikasi per kuartal).
+  const annualPool = seed.priorYearRenewals.filter((r) => r.divisionId === 'div_placement');
+  assert.equal(annualPool.length, 6);
+  assert.equal(annualPool.every((r) => r.quarter === undefined), true);
+  assert.equal(annualPool.filter((r) => Boolean(r.claimedByEmployeeId)).length, 4);
+  assert.equal(annualPool.filter((r) => !r.claimedByEmployeeId).length, 2);
   const oldPlc2Logs = seed.workLogs.filter((l) => l.indicatorId === 'plc_2');
   assert.equal(oldPlc2Logs.length, 0);
 });
@@ -615,11 +623,12 @@ test('Placement prior-year TBA baseline (e.g. 20 / 100), multi-currency USD+IDR 
     createdAtIso: '2025-10-01T00:00:00.000Z',
     updatedAtIso: '2025-10-01T00:00:00.000Z',
   }));
+  // Override baseline kini bersifat tahunan (kunci div_placement, tanpa kuartal).
   assert.equal(
     resolvePriorYearRenewalCount(
       'Q4',
       samplePriorList,
-      { div_placement_Q4: 100 },
+      { div_placement: 100 },
       'div_placement'
     ).baselineCount,
     100

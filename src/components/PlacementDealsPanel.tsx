@@ -47,6 +47,8 @@ export interface PlacementDealFormPayload {
   status: PlacementDealStatus;
   remarks: string;
   priorYearRefId?: string;
+  poiStart?: string;
+  poiEnd?: string;
 }
 
 export interface PriorYearRenewalFormPayload {
@@ -58,6 +60,8 @@ export interface PriorYearRenewalFormPayload {
   placementOwner?: string;
   reinsurancePanel?: string;
   brokerReinsurance?: string;
+  poiStart?: string;
+  poiEnd?: string;
   remarks?: string;
 }
 
@@ -138,6 +142,8 @@ export function PlacementDealsPanel({
   );
   const [status, setStatus] = useState<PlacementDealStatus>('In Progress');
   const [remarks, setRemarks] = useState('');
+  const [poiStart, setPoiStart] = useState('');
+  const [poiEnd, setPoiEnd] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -154,7 +160,10 @@ export function PlacementDealsPanel({
   const [pyBrokerage, setPyBrokerage] = useState('150000000');
   const [pyPanel, setPyPanel] = useState('');
   const [pyBroker, setPyBroker] = useState('PT Adhilintas Reinsurance Brokers');
+  const [pyPoiStart, setPyPoiStart] = useState('');
+  const [pyPoiEnd, setPyPoiEnd] = useState('');
   const [pyRemarks, setPyRemarks] = useState('');
+  const [poolSearch, setPoolSearch] = useState('');
   const [pyError, setPyError] = useState<string | null>(null);
   const [isSavingPrior, setIsSavingPrior] = useState(false);
 
@@ -191,6 +200,21 @@ export function PlacementDealsPanel({
     });
   }, [deals, statusFilter, typeFilter, lobFilter, searchQuery]);
 
+  const visiblePool = useMemo(() => {
+    const q = poolSearch.trim().toLowerCase();
+    if (!q) return priorYearRenewals;
+    return priorYearRenewals.filter(
+      (r) =>
+        r.accountInsured.toLowerCase().includes(q) ||
+        r.cedant.toLowerCase().includes(q) ||
+        (r.lineOfBusiness ?? '').toLowerCase().includes(q) ||
+        (r.reinsurancePanel ?? '').toLowerCase().includes(q) ||
+        (r.brokerReinsurance ?? '').toLowerCase().includes(q) ||
+        (r.claimedByName ?? '').toLowerCase().includes(q) ||
+        (r.remarks ?? '').toLowerCase().includes(q)
+    );
+  }, [priorYearRenewals, poolSearch]);
+
   const priorYearYear = assessment.year - 1;
 
   const openAddModal = () => {
@@ -210,6 +234,8 @@ export function PlacementDealsPanel({
     setBrokerReinsurance('PT Adhilintas Reinsurance Brokers');
     setStatus('In Progress');
     setRemarks('');
+    setPoiStart('');
+    setPoiEnd('');
     setFormError(null);
     setModalOpen(true);
   };
@@ -234,6 +260,9 @@ export function PlacementDealsPanel({
     setBrokerReinsurance(pyItem.brokerReinsurance);
     setStatus('In Progress');
     setRemarks(`Renewal dari pool ${priorYearYear} (${pyItem.accountInsured})`);
+    // Bawa POI dari pool sebagai acuan awal (dapat disesuaikan untuk periode baru).
+    setPoiStart(pyItem.poiStart ?? '');
+    setPoiEnd(pyItem.poiEnd ?? '');
     setFormError(null);
     setModalOpen(true);
   };
@@ -255,6 +284,8 @@ export function PlacementDealsPanel({
     setBrokerReinsurance(deal.brokerReinsurance ?? 'PT Adhilintas Reinsurance Brokers');
     setStatus(deal.status);
     setRemarks(deal.remarks);
+    setPoiStart(deal.poiStart ?? '');
+    setPoiEnd(deal.poiEnd ?? '');
     setFormError(null);
     setModalOpen(true);
   };
@@ -351,6 +382,8 @@ export function PlacementDealsPanel({
       brokerReinsurance: cleanBroker,
       status,
       remarks: remarks.trim(),
+      poiStart: poiStart.trim(),
+      poiEnd: poiEnd.trim(),
       ...(editingPriorYearRefId ? { priorYearRefId: editingPriorYearRefId } : {}),
     };
 
@@ -405,7 +438,7 @@ export function PlacementDealsPanel({
     try {
       await onSetPriorYearBaselineOverride(parsed);
       setPanelNotice(
-        `Baseline TBA Renewal ${priorYearYear} (${selectedQuarter}) diatur ke ${parsed} akun — Renewal Hit Ratio diperbarui otomatis.`
+        `Baseline TBA Renewal ${priorYearYear} (tahunan) diatur ke ${parsed} akun — Renewal Hit Ratio diperbarui otomatis.`
       );
       window.setTimeout(() => setPanelNotice(null), 4000);
     } catch (err) {
@@ -460,11 +493,15 @@ export function PlacementDealsPanel({
         placementOwner: employee.name,
         reinsurancePanel: cleanPanel,
         brokerReinsurance: cleanBroker,
+        poiStart: pyPoiStart.trim(),
+        poiEnd: pyPoiEnd.trim(),
         remarks: pyRemarks.trim(),
       });
       setPyAccount('');
       setPyCedant('');
       setPyPanel('');
+      setPyPoiStart('');
+      setPyPoiEnd('');
       setPyRemarks('');
       setShowPriorForm(false);
       setPanelNotice(`Akun referensi Renewal ${priorYearYear} ditambahkan ke sistem.`);
@@ -908,6 +945,12 @@ export function PlacementDealsPanel({
                   <th className="py-2.5 px-2.5 font-semibold min-w-[150px]">
                     Broker Reinsurance
                   </th>
+                  <th className="py-2.5 px-2 font-semibold text-center whitespace-nowrap">
+                    POI Start
+                  </th>
+                  <th className="py-2.5 px-2 font-semibold text-center whitespace-nowrap">
+                    POI End
+                  </th>
                   <th className="py-2.5 px-2 font-semibold text-center w-24">
                     Status
                   </th>
@@ -922,7 +965,7 @@ export function PlacementDealsPanel({
               <tbody className="divide-y divide-slate-200/70">
                 {filteredDeals.length === 0 ? (
                   <tr>
-                    <td colSpan={15} className="py-10 px-4 text-center text-xs text-slate-500">
+                    <td colSpan={17} className="py-10 px-4 text-center text-xs text-slate-500">
                       {deals.length === 0 ? (
                         <div className="space-y-2">
                           <p>
@@ -947,6 +990,12 @@ export function PlacementDealsPanel({
                 ) : (
                   filteredDeals.map((deal, idx) => {
                     const rowCurrency = deal.currency ?? 'IDR';
+                    // Akun Bound yang sudah diverifikasi atasan terkunci bagi karyawan
+                    // (canVerify hanya true untuk atasan/HR) — hanya atasan yang bisa edit.
+                    const ownerLocked =
+                      !canVerify &&
+                      deal.status === 'Bound' &&
+                      deal.verificationStatus === 'verified';
                     return (
                       <tr
                         key={deal.id}
@@ -988,6 +1037,12 @@ export function PlacementDealsPanel({
                         <td className="py-2.5 px-2.5 text-slate-700 leading-relaxed">
                           {deal.brokerReinsurance || '—'}
                         </td>
+                        <td className="py-2.5 px-2 text-center font-mono text-slate-700 whitespace-nowrap">
+                          {deal.poiStart || '—'}
+                        </td>
+                        <td className="py-2.5 px-2 text-center font-mono text-slate-700 whitespace-nowrap">
+                          {deal.poiEnd || '—'}
+                        </td>
                         <td className="py-2.5 px-2 text-center whitespace-nowrap">
                           <span
                             className={`font-semibold ${
@@ -1016,6 +1071,11 @@ export function PlacementDealsPanel({
                                 <span className="inline-flex items-center gap-1 text-amber-700 font-medium">
                                   <Clock className="w-3 h-3" aria-hidden="true" />
                                   <span>Revisi</span>
+                                </span>
+                              ) : deal.status === 'Bound' ? (
+                                <span className="inline-flex items-center gap-1 text-amber-700 font-semibold">
+                                  <Clock className="w-3 h-3" aria-hidden="true" />
+                                  <span>Perlu Verifikasi</span>
                                 </span>
                               ) : (
                                 <span className="inline-flex items-center gap-1 text-slate-500">
@@ -1055,7 +1115,13 @@ export function PlacementDealsPanel({
                                 </div>
                               )}
 
-                              {canEdit && (
+                              {canEdit && ownerLocked ? (
+                                <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                                  <Lock className="w-3 h-3" aria-hidden="true" />
+                                  <span>Terkunci (hanya atasan)</span>
+                                </span>
+                              ) : null}
+                              {canEdit && !ownerLocked && (
                                 <div className="flex items-center gap-1">
                                   <button
                                     type="button"
@@ -1208,7 +1274,7 @@ export function PlacementDealsPanel({
                         htmlFor="tba-baseline-count"
                         className="block text-[11px] font-medium text-slate-700 mb-1"
                       >
-                        Target Keseluruhan Renewal {priorYearYear} Tim Placement (TBA Override — {selectedQuarter})
+                        Target Keseluruhan Renewal {priorYearYear} Tim Placement (TBA Override — Tahunan)
                       </label>
                       <input
                         id="tba-baseline-count"
@@ -1266,7 +1332,7 @@ export function PlacementDealsPanel({
                   className="bg-white border border-slate-200 rounded-lg p-3.5 space-y-3"
                 >
                   <div className="text-xs font-semibold text-slate-900">
-                    Tambah Referensi Akun Expiring {priorYearYear} ke Pool Tim Placement ({selectedQuarter})
+                    Tambah Referensi Akun Expiring {priorYearYear} ke Pool Tim Placement (tahunan)
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <div>
@@ -1388,6 +1454,32 @@ export function PlacementDealsPanel({
                       />
                     </div>
                   </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label htmlFor="py-poi-start" className="block text-[11px] text-slate-600 mb-1">
+                        POI Start (Mulai Pertanggungan)
+                      </label>
+                      <input
+                        id="py-poi-start"
+                        type="date"
+                        value={pyPoiStart}
+                        onChange={(e) => setPyPoiStart(e.target.value)}
+                        className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="py-poi-end" className="block text-[11px] text-slate-600 mb-1">
+                        POI End (Akhir Pertanggungan)
+                      </label>
+                      <input
+                        id="py-poi-end"
+                        type="date"
+                        value={pyPoiEnd}
+                        onChange={(e) => setPyPoiEnd(e.target.value)}
+                        className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg"
+                      />
+                    </div>
+                  </div>
                   <div className="flex items-center justify-end gap-2">
                     <button
                       type="button"
@@ -1412,6 +1504,24 @@ export function PlacementDealsPanel({
                   {pyError}
                 </p>
               )}
+            </div>
+
+            <div className="relative max-w-sm">
+              <label htmlFor="prior-year-pool-search" className="sr-only">
+                Cari akun pool Renewal
+              </label>
+              <Search
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400"
+                aria-hidden="true"
+              />
+              <input
+                id="prior-year-pool-search"
+                type="search"
+                value={poolSearch}
+                onChange={(e) => setPoolSearch(e.target.value)}
+                placeholder="Cari akun renewal (nama, cedant, panel, pemilik)..."
+                className="w-full pl-8 pr-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+              />
             </div>
 
             <div className="overflow-x-auto border border-slate-200 rounded-xl">
@@ -1440,6 +1550,12 @@ export function PlacementDealsPanel({
                     <th className="py-2.5 px-2.5 font-semibold min-w-[150px]">
                       Broker Reinsurance
                     </th>
+                    <th className="py-2.5 px-2 font-semibold text-center whitespace-nowrap">
+                      POI Start
+                    </th>
+                    <th className="py-2.5 px-2 font-semibold text-center whitespace-nowrap">
+                      POI End
+                    </th>
                     <th className="py-2.5 px-2.5 font-semibold min-w-[160px] whitespace-nowrap">
                       Diambil / Diproses Oleh
                     </th>
@@ -1452,14 +1568,16 @@ export function PlacementDealsPanel({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200/70">
-                  {priorYearRenewals.length === 0 ? (
+                  {visiblePool.length === 0 ? (
                     <tr>
-                      <td colSpan={10} className="py-8 px-4 text-center text-xs text-slate-500">
-                        Daftar pool Renewal {priorYearYear} untuk {selectedQuarter} masih TBA / kosong.
+                      <td colSpan={12} className="py-8 px-4 text-center text-xs text-slate-500">
+                        {poolSearch.trim()
+                          ? `Tidak ada akun pool yang cocok dengan pencarian "${poolSearch.trim()}".`
+                          : `Daftar pool Renewal ${priorYearYear} (tahunan) masih TBA / kosong.`}
                       </td>
                     </tr>
                   ) : (
-                    priorYearRenewals.map((pyItem, idx) => {
+                    visiblePool.map((pyItem, idx) => {
                       const localMatch = matchPriorYearStatus(pyItem);
                       const claimedByEmpId =
                         pyItem.claimedByEmployeeId ?? localMatch?.employeeId ?? null;
@@ -1522,6 +1640,12 @@ export function PlacementDealsPanel({
                           </td>
                           <td className="py-2.5 px-2.5 text-slate-700">
                             {pyItem.brokerReinsurance}
+                          </td>
+                          <td className="py-2.5 px-2 text-center font-mono text-slate-700 whitespace-nowrap">
+                            {pyItem.poiStart || '—'}
+                          </td>
+                          <td className="py-2.5 px-2 text-center font-mono text-slate-700 whitespace-nowrap">
+                            {pyItem.poiEnd || '—'}
                           </td>
                           <td className="py-2.5 px-2.5 whitespace-nowrap">
                             {isClaimed ? (
@@ -1738,6 +1862,39 @@ export function PlacementDealsPanel({
                     <option value="Bound">Bound</option>
                     <option value="Lost">Lost</option>
                   </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label
+                    htmlFor="deal-poi-start"
+                    className="block text-xs font-medium text-slate-700 mb-1"
+                  >
+                    POI Start (Mulai Pertanggungan)
+                  </label>
+                  <input
+                    id="deal-poi-start"
+                    type="date"
+                    value={poiStart}
+                    onChange={(e) => setPoiStart(e.target.value)}
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="deal-poi-end"
+                    className="block text-xs font-medium text-slate-700 mb-1"
+                  >
+                    POI End (Akhir Pertanggungan)
+                  </label>
+                  <input
+                    id="deal-poi-end"
+                    type="date"
+                    value={poiEnd}
+                    onChange={(e) => setPoiEnd(e.target.value)}
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                  />
                 </div>
               </div>
 

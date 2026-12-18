@@ -343,7 +343,7 @@ test('Placement shared 2025 renewal pool, siapa cepat dia dapat 409 lock, releas
     assert.ok(relicBootstrap.placementDeals.length > 0);
     assert.ok(relicBootstrap.placementDeals.every((d) => d.employeeId === 'emp_relic'));
     assert.ok(azmiBootstrap.placementDeals.every((d) => d.employeeId === 'emp_azmi_rizky'));
-    assert.equal(relicBootstrap.priorYearRenewals.length, 24);
+    assert.equal(relicBootstrap.priorYearRenewals.length, 6);
     assert.deepEqual(
       relicBootstrap.priorYearRenewals.map((r) => r.id),
       azmiBootstrap.priorYearRenewals.map((r) => r.id)
@@ -355,9 +355,9 @@ test('Placement shared 2025 renewal pool, siapa cepat dia dapat 409 lock, releas
     assert.equal(dirBootstrap.placementDeals.length, 0);
     assert.equal(dirBootstrap.priorYearRenewals.length, 0);
 
-    // Race test: pyren_pool_Q4_5 is unclaimed; Relic claims it first
+    // Race test: pyren_pool_5 is unclaimed; Relic claims it first
     const unclaimedQ4 = relicBootstrap.priorYearRenewals.find(
-      (r) => r.id === 'pyren_pool_Q4_5'
+      (r) => r.id === 'pyren_pool_5'
     )!;
     assert.equal(unclaimedQ4.claimedByEmployeeId, null);
 
@@ -382,18 +382,18 @@ test('Placement shared 2025 renewal pool, siapa cepat dia dapat 409 lock, releas
       remarks: 'Diambil lebih dulu oleh Relic',
       priorYearRefId: unclaimedQ4.id,
     });
-    assert.equal(relicClaimed.placementDeal.priorYearRefId, 'pyren_pool_Q4_5');
+    assert.equal(relicClaimed.placementDeal.priorYearRefId, 'pyren_pool_5');
 
-    // Azmi's bootstrap now sees pyren_pool_Q4_5 locked by Relic Hadiyan
+    // Azmi's bootstrap now sees pyren_pool_5 locked by Relic Hadiyan
     const azmiAfterRelicClaim = store.getScopedBootstrap(azmiActor);
     const lockedItemForAzmi = azmiAfterRelicClaim.priorYearRenewals.find(
-      (r) => r.id === 'pyren_pool_Q4_5'
+      (r) => r.id === 'pyren_pool_5'
     )!;
     assert.equal(lockedItemForAzmi.claimedByEmployeeId, 'emp_relic');
     assert.equal(lockedItemForAzmi.claimedByName, 'Relic Hadiyan');
     assert.equal(azmiAfterRelicClaim.placementRenewalPoolStatsByQuarter?.Q4?.availablePoolCount, 1);
 
-    // Azmi CANNOT claim pyren_pool_Q4_5 via priorYearRefId -> 409 Conflict
+    // Azmi CANNOT claim pyren_pool_5 via priorYearRefId -> 409 Conflict
     assert.throws(
       () =>
         store.addPlacementDeal(azmiActor, {
@@ -415,7 +415,7 @@ test('Placement shared 2025 renewal pool, siapa cepat dia dapat 409 lock, releas
           brokerReinsurance: 'PT Adhilintas Reinsurance Brokers',
           status: 'In Progress',
           remarks: 'Mencoba rebutan terlambat',
-          priorYearRefId: 'pyren_pool_Q4_5',
+          priorYearRefId: 'pyren_pool_5',
         }),
       (err: unknown) => err instanceof HttpError && err.statusCode === 409
     );
@@ -448,7 +448,7 @@ test('Placement shared 2025 renewal pool, siapa cepat dia dapat 409 lock, releas
 
     // Cannot delete a pool item while it is currently claimed -> 409 Conflict
     assert.throws(
-      () => store.deletePriorYearRenewal(syahActor, 'pyren_pool_Q4_5'),
+      () => store.deletePriorYearRenewal(syahActor, 'pyren_pool_5'),
       (err: unknown) => err instanceof HttpError && err.statusCode === 409
     );
 
@@ -473,7 +473,7 @@ test('Placement shared 2025 renewal pool, siapa cepat dia dapat 409 lock, releas
       brokerReinsurance: unclaimedQ4.brokerReinsurance,
       status: 'Bound',
       remarks: 'Claimed after release',
-      priorYearRefId: 'pyren_pool_Q4_5',
+      priorYearRefId: 'pyren_pool_5',
     });
     assert.equal(azmiClaimAfterRelease.placementDeal.employeeId, 'emp_azmi_rizky');
 
@@ -528,13 +528,13 @@ test('Placement shared 2025 renewal pool, siapa cepat dia dapat 409 lock, releas
       (err: unknown) => err instanceof HttpError && err.statusCode === 403
     );
 
-    // Syah Putra sets division-wide TBA baseline count to 100 for Q4 -> recalculates all 4 Placement staff assessments
+    // Syah Putra sets division-wide ANNUAL TBA baseline to 100 -> recalculates all 4 Placement
+    // staff across all 4 quarters (baseline Renewal kini tahunan): 4 staf × 4 kuartal = 16.
     const tbaRes = store.setPriorYearBaselineOverride(syahActor, {
-      quarter: 'Q4',
       baselineCount: 100,
     });
-    assert.equal(tbaRes.priorYearRenewalOverrides['div_placement_Q4'], 100);
-    assert.equal(tbaRes.updatedDivisionAssessments.length, 4);
+    assert.equal(tbaRes.priorYearRenewalOverrides['div_placement'], 100);
+    assert.equal(tbaRes.updatedDivisionAssessments.length, 16);
 
     // Syah Putra adds an unclaimed 2025 pool account
     const pyAdd = store.addPriorYearRenewal(syahActor, {
@@ -638,6 +638,155 @@ test('Placement shared 2025 renewal pool, siapa cepat dia dapat 409 lock, releas
     const deleted = store.deletePlacementDeal(relicActor, added.placementDeal.id);
     assert.equal(deleted.deletedId, added.placementDeal.id);
     assert.ok(deleted.assessment !== null);
+  } finally {
+    if (prevMasterPass !== undefined) {
+      process.env.HR_MASTER_PASSWORD = prevMasterPass;
+    } else {
+      delete process.env.HR_MASTER_PASSWORD;
+    }
+  }
+});
+
+test('Annual renewal pool: claim locks across ALL quarters, POI persists, and verified Bound deals lock the employee out', () => {
+  const prevMasterPass = process.env.HR_MASTER_PASSWORD;
+  delete process.env.HR_MASTER_PASSWORD;
+  try {
+    const store = new KpiServerStore({ persistToDisk: false });
+    const hrSession = store.claimHrMaster({
+      displayName: 'HR Master',
+      username: 'hr',
+      password: 'MasterPass99!',
+    });
+    const hrActor = store.getUserById(hrSession.user.id)!;
+    store.updateUserAccount(hrActor, 'usr_emp_relic', { newPassword: 'RelicPass99!' });
+    store.updateUserAccount(hrActor, 'usr_mgr_syah', { newPassword: 'SyahPass99!' });
+    const relicActor = store.getUserById(store.login('relic', 'RelicPass99!').user.id)!;
+    const syahActor = store.getUserById(store.login('syah', 'SyahPass99!').user.id)!;
+
+    // Pastikan penilaian Q1 & Q2 Relic berstatus draft agar bisa diinput karyawan.
+    store.saveAssessment(hrActor, 'asmt_emp_relic_2026_Q1', { status: 'draft' });
+    store.saveAssessment(hrActor, 'asmt_emp_relic_2026_Q2', { status: 'draft' });
+
+    const bootstrap = store.getScopedBootstrap(relicActor);
+    const pool = bootstrap.priorYearRenewals.find((r) => !r.claimedByEmployeeId)!;
+    assert.ok(pool, 'ada akun pool yang belum diambil');
+    assert.equal(pool.quarter, undefined); // pool tahunan tidak lagi menyimpan kuartal
+
+    // Relic mengambil akun renewal di Q1 — lengkap dengan POI/Start & POI/End.
+    const q1Claim = store.addPlacementDeal(relicActor, {
+      assessmentId: 'asmt_emp_relic_2026_Q1',
+      employeeId: 'emp_relic',
+      divisionId: 'div_placement',
+      indicatorId: 'plc_2',
+      accountInsured: pool.accountInsured,
+      cedant: pool.cedant,
+      lineOfBusiness: pool.lineOfBusiness,
+      placementOwner: 'Relic',
+      dealType: 'Renewal',
+      currency: pool.currency,
+      targetBrokerageIncome: pool.priorYearBrokerageIncome,
+      actualBrokerageIncome: 0,
+      requestedCapacityPct: 100,
+      placedCapacityPct: 0,
+      reinsurancePanel: pool.reinsurancePanel,
+      brokerReinsurance: pool.brokerReinsurance,
+      status: 'In Progress',
+      remarks: 'Ambil di Q1',
+      priorYearRefId: pool.id,
+      poiStart: '2026-03-01',
+      poiEnd: '2027-03-01',
+    });
+    assert.equal(q1Claim.placementDeal.poiStart, '2026-03-01');
+    assert.equal(q1Claim.placementDeal.poiEnd, '2027-03-01');
+
+    // BUG FIX: akun yang sama TIDAK bisa diambil lagi di Q2 (kunci klaim lintas-kuartal).
+    assert.throws(
+      () =>
+        store.addPlacementDeal(relicActor, {
+          assessmentId: 'asmt_emp_relic_2026_Q2',
+          employeeId: 'emp_relic',
+          divisionId: 'div_placement',
+          indicatorId: 'plc_2',
+          accountInsured: pool.accountInsured,
+          cedant: pool.cedant,
+          lineOfBusiness: pool.lineOfBusiness,
+          placementOwner: 'Relic',
+          dealType: 'Renewal',
+          currency: pool.currency,
+          targetBrokerageIncome: pool.priorYearBrokerageIncome,
+          actualBrokerageIncome: 0,
+          requestedCapacityPct: 100,
+          placedCapacityPct: 0,
+          reinsurancePanel: pool.reinsurancePanel,
+          brokerReinsurance: pool.brokerReinsurance,
+          status: 'In Progress',
+          remarks: 'Coba ambil lagi di Q2',
+          priorYearRefId: pool.id,
+        }),
+      (err: unknown) => err instanceof HttpError && err.statusCode === 409
+    );
+
+    // HR menambah akun pool tahunan baru dengan POI — tersimpan.
+    const poolAdd = store.addPriorYearRenewal(hrActor, {
+      accountInsured: 'PT Contoh POI - Property',
+      cedant: 'PT Asuransi Jasindo',
+      lineOfBusiness: 'PAR',
+      currency: 'IDR',
+      priorYearBrokerageIncome: 120_000_000,
+      poiStart: '2025-06-01',
+      poiEnd: '2026-06-01',
+    });
+    assert.equal(poolAdd.priorYearRenewal.poiStart, '2025-06-01');
+    assert.equal(poolAdd.priorYearRenewal.poiEnd, '2026-06-01');
+    assert.equal(poolAdd.priorYearRenewal.quarter, undefined);
+
+    // Alur verifikasi: Relic mencatat akun New berstatus Bound → verifikasi 'pending'.
+    const boundDeal = store.addPlacementDeal(relicActor, {
+      assessmentId: 'asmt_emp_relic_2026_Q2',
+      employeeId: 'emp_relic',
+      divisionId: 'div_placement',
+      indicatorId: 'plc_2',
+      accountInsured: 'PT Verifikasi Bound - Marine',
+      cedant: 'PT Asuransi Astra Buana',
+      lineOfBusiness: 'MHL',
+      placementOwner: 'Relic',
+      dealType: 'New',
+      currency: 'IDR',
+      targetBrokerageIncome: 100_000_000,
+      actualBrokerageIncome: 100_000_000,
+      requestedCapacityPct: 100,
+      placedCapacityPct: 100,
+      reinsurancePanel: 'Marein (Lead)',
+      brokerReinsurance: 'PT Adhilintas Reinsurance Brokers',
+      status: 'Bound',
+      remarks: 'Closing',
+    });
+    assert.equal(boundDeal.placementDeal.verificationStatus, 'pending');
+
+    // Selama masih 'pending', karyawan masih boleh mengedit.
+    const editedWhilePending = store.updatePlacementDeal(relicActor, boundDeal.placementDeal.id, {
+      remarks: 'Revisi sebelum verifikasi',
+    });
+    assert.equal(editedWhilePending.placementDeal.verificationStatus, 'pending');
+
+    // Atasan (Syah) memverifikasi akun Bound tersebut.
+    const verified = store.verifyPlacementDeal(syahActor, boundDeal.placementDeal.id, 'verified');
+    assert.equal(verified.verificationStatus, 'verified');
+
+    // Setelah diverifikasi, karyawan TIDAK bisa mengedit lagi (terkunci) -> 403.
+    assert.throws(
+      () =>
+        store.updatePlacementDeal(relicActor, boundDeal.placementDeal.id, {
+          remarks: 'Coba edit setelah verifikasi',
+        }),
+      (err: unknown) => err instanceof HttpError && err.statusCode === 403
+    );
+
+    // Atasan tetap bisa mengedit akun yang sudah terverifikasi.
+    const managerEdit = store.updatePlacementDeal(syahActor, boundDeal.placementDeal.id, {
+      remarks: 'Koreksi oleh atasan',
+    });
+    assert.equal(managerEdit.placementDeal.remarks, 'Koreksi oleh atasan');
   } finally {
     if (prevMasterPass !== undefined) {
       process.env.HR_MASTER_PASSWORD = prevMasterPass;
