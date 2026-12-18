@@ -1073,6 +1073,28 @@ test('Per-year KPI: openAssessmentYear creates draft skeletons, grows availableY
       () => store.openAssessmentYear(relicActor, 2028),
       (err: unknown) => err instanceof HttpError && err.statusCode === 403
     );
+
+    // Hapus tahun: hanya HR, tahun dasar dilindungi, dan membuang data tahun itu.
+    assert.throws(
+      () => store.deleteAssessmentYear(relicActor, 2027),
+      (err: unknown) => err instanceof HttpError && err.statusCode === 403
+    );
+    assert.throws(
+      () => store.deleteAssessmentYear(hrActor, 2026),
+      (err: unknown) => err instanceof HttpError && err.statusCode === 400
+    );
+    const removed = store.deleteAssessmentYear(hrActor, 2027);
+    assert.equal(removed.year, 2027);
+    assert.ok(removed.removedAssessments > 0);
+    assert.equal(removed.availableYears.includes(2027), false);
+    const afterDelete = store.getScopedBootstrap(hrActor);
+    assert.equal(afterDelete.assessments.some((a) => a.year === 2027), false);
+    assert.ok(afterDelete.assessments.some((a) => a.year === 2026));
+    // Menghapus tahun tanpa data → 404.
+    assert.throws(
+      () => store.deleteAssessmentYear(hrActor, 2099),
+      (err: unknown) => err instanceof HttpError && err.statusCode === 404
+    );
   } finally {
     if (prevMasterPass !== undefined) {
       process.env.HR_MASTER_PASSWORD = prevMasterPass;

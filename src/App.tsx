@@ -28,6 +28,7 @@ import {
   addWorkLogApi,
   createEmployeeApi,
   createUserAccountApi,
+  deleteAssessmentYearApi,
   deletePlacementDealApi,
   deletePriorYearRenewalApi,
   deleteWorkLogApi,
@@ -793,6 +794,27 @@ function KpiDashboardContent() {
     }
   };
 
+  // HR Master menghapus tahun penilaian terpilih (tahun dasar dilindungi server).
+  const handleDeleteSelectedYear = async () => {
+    if (!session || currentUser?.role !== 'hr') return;
+    if (selectedYear === DEFAULT_YEAR) {
+      notify(`Tahun dasar ${DEFAULT_YEAR} tidak dapat dihapus.`);
+      return;
+    }
+    const confirmed = window.confirm(
+      `Hapus seluruh data penilaian tahun ${selectedYear}? Tindakan ini juga menghapus work log & placement deal tahun tersebut dan tidak dapat dibatalkan.`
+    );
+    if (!confirmed) return;
+    try {
+      await deleteAssessmentYearApi(session.token, selectedYear);
+      setSelectedYear(DEFAULT_YEAR);
+      await refreshScopedBootstrap();
+      notify(`Tahun penilaian ${selectedYear} berhasil dihapus.`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Gagal menghapus tahun penilaian.');
+    }
+  };
+
   const handleCreateEmployee = async (payload: {
     name: string;
     roleTitle: string;
@@ -1026,6 +1048,8 @@ function KpiDashboardContent() {
           onSelectYear={setSelectedYear}
           allowOpenYear={currentUser.role === 'hr'}
           onOpenNextYear={handleOpenNextYear}
+          canDeleteSelectedYear={currentUser.role === 'hr' && selectedYear !== DEFAULT_YEAR}
+          onDeleteSelectedYear={handleDeleteSelectedYear}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           onOpenAddEmployee={() => setShowAddEmployee(true)}

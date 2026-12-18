@@ -1287,6 +1287,44 @@ export class KpiServerStore {
     };
   }
 
+  /**
+   * HR Master menghapus tahun penilaian: membuang seluruh penilaian, work log,
+   * dan placement deal pada tahun itu. Tahun dasar (DEFAULT_YEAR) dilindungi —
+   * tidak dapat dihapus agar panel inti tak pernah kosong.
+   */
+  public deleteAssessmentYear(
+    actor: StoredUserRecord,
+    year: number
+  ): { year: number; availableYears: number[]; removedAssessments: number } {
+    if (actor.role !== 'hr') {
+      throw new HttpError(403, 'Hanya HR (Master) yang dapat menghapus tahun penilaian.');
+    }
+    if (!Number.isInteger(year)) {
+      throw new HttpError(400, 'Tahun tidak valid.');
+    }
+    if (year === DEFAULT_YEAR) {
+      throw new HttpError(
+        400,
+        `Tahun dasar ${DEFAULT_YEAR} tidak dapat dihapus.`
+      );
+    }
+    const removedAssessments = this.state.assessments.filter((a) => a.year === year).length;
+    if (removedAssessments === 0) {
+      throw new HttpError(404, `Tidak ada data penilaian untuk tahun ${year}.`);
+    }
+    this.saveState({
+      ...this.state,
+      assessments: this.state.assessments.filter((a) => a.year !== year),
+      workLogs: this.state.workLogs.filter((l) => l.year !== year),
+      placementDeals: this.state.placementDeals.filter((d) => d.year !== year),
+    });
+    return {
+      year,
+      availableYears: this.computeAvailableYears(),
+      removedAssessments,
+    };
+  }
+
   private getEnrichedPriorYearRenewals(
     priorList: PriorYearRenewalItem[] = this.state.priorYearRenewals,
     deals: PlacementDealItem[] = this.state.placementDeals

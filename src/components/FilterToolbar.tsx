@@ -1,4 +1,4 @@
-import { CalendarPlus, Search, UserPlus } from 'lucide-react';
+import { CalendarPlus, Search, Trash2, UserPlus } from 'lucide-react';
 import type { DivisionTemplate, Quarter } from '../types/kpi';
 import { QUARTERS } from '../utils/kpiEngine';
 
@@ -13,6 +13,8 @@ interface FilterToolbarProps {
   onSelectYear: (year: number) => void;
   allowOpenYear?: boolean;
   onOpenNextYear?: () => void;
+  canDeleteSelectedYear?: boolean;
+  onDeleteSelectedYear?: () => void;
   searchQuery: string;
   onSearchChange: (q: string) => void;
   onOpenAddEmployee: () => void;
@@ -32,6 +34,8 @@ export function FilterToolbar({
   onSelectYear,
   allowOpenYear = false,
   onOpenNextYear,
+  canDeleteSelectedYear = false,
+  onDeleteSelectedYear,
   searchQuery,
   onSearchChange,
   onOpenAddEmployee,
@@ -140,6 +144,17 @@ export function FilterToolbar({
                 >
                   <CalendarPlus className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Buka {nextYear}</span>
+                </button>
+              )}
+              {canDeleteSelectedYear && onDeleteSelectedYear && (
+                <button
+                  type="button"
+                  onClick={onDeleteSelectedYear}
+                  title={`Hapus tahun penilaian ${selectedYear}`}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Hapus {selectedYear}</span>
                 </button>
               )}
             </div>

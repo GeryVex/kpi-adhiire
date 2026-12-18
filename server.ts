@@ -416,6 +416,19 @@ export function createApiApp(): express.Express {
     }
   });
 
+  app.delete('/api/kpi/years/:year', requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const year = parseOptionalYear(req.params.year);
+      if (year === undefined) {
+        throw new HttpError(400, 'Tahun tidak valid.');
+      }
+      const result = store.deleteAssessmentYear(req.authUser!, year);
+      await finishMutation(res, result);
+    } catch (err) {
+      handleRouteError(err, res);
+    }
+  });
+
   app.put('/api/kpi/divisions/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const divBody = req.body ?? {};

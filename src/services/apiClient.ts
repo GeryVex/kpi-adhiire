@@ -171,6 +171,23 @@ export function openAssessmentYearApi(
   );
 }
 
+/**
+ * HR Master menghapus tahun penilaian (beserta work log & placement deal tahun
+ * itu). Tahun dasar dilindungi di server. Mengembalikan daftar tahun terbaru.
+ */
+export function deleteAssessmentYearApi(
+  token: string,
+  year: number
+): Promise<{ year: number; availableYears: number[]; removedAssessments: number }> {
+  return apiFetch<{ year: number; availableYears: number[]; removedAssessments: number }>(
+    `/api/kpi/years/${encodeURIComponent(String(year))}`,
+    token,
+    {
+      method: 'DELETE',
+    }
+  );
+}
+
 export function addWorkLogApi(
   token: string,
   log: WorkLogItem
