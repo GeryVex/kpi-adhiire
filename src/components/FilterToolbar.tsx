@@ -1,4 +1,4 @@
-import { CheckCircle2, Cloud, LogOut, Search, UserPlus } from 'lucide-react';
+import { Search, UserPlus } from 'lucide-react';
 import type { DivisionTemplate, Quarter } from '../types/kpi';
 import { QUARTERS } from '../utils/kpiEngine';
 
@@ -13,12 +13,7 @@ interface FilterToolbarProps {
   onOpenAddEmployee: () => void;
   allowAddEmployee?: boolean;
   allowSearch?: boolean;
-  allowCloudSync?: boolean;
   allDivisionsLabel?: string;
-  userEmail: string | null;
-  isSyncing: boolean;
-  onSignIn: () => void;
-  onSignOut: () => void;
 }
 
 export function FilterToolbar({
@@ -32,15 +27,10 @@ export function FilterToolbar({
   onOpenAddEmployee,
   allowAddEmployee = true,
   allowSearch = true,
-  allowCloudSync = true,
   allDivisionsLabel = 'Semua Divisi',
-  userEmail,
-  isSyncing,
-  onSignIn,
-  onSignOut,
 }: FilterToolbarProps) {
   const hasMultipleDivisions = divisions.length > 1;
-  const showSecondRow = allowSearch || allowAddEmployee || allowCloudSync;
+  const showSecondRow = allowSearch || allowAddEmployee;
 
   return (
     <section
@@ -170,40 +160,6 @@ export function FilterToolbar({
                   <span>Tambah Karyawan</span>
                 </button>
               )}
-
-              {allowCloudSync &&
-                (userEmail ? (
-                  <div className="flex items-center gap-2.5 text-xs text-slate-600">
-                    <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700 whitespace-nowrap">
-                      <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>{isSyncing ? 'Menyinkronkan...' : 'Cloud Real-Time Aktif'}</span>
-                    </span>
-                    <span aria-hidden="true" className="text-slate-300">
-                      ·
-                    </span>
-                    <span className="truncate max-w-[160px]" title={userEmail}>
-                      {userEmail}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={onSignOut}
-                      aria-label="Keluar dari akun Google"
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 border border-slate-200 rounded-md hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
-                    >
-                      <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Keluar Cloud</span>
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={onSignIn}
-                    className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors whitespace-nowrap shrink-0"
-                  >
-                    <Cloud className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Masuk Google (Sync Real-Time)</span>
-                  </button>
-                ))}
             </div>
           </div>
         )}

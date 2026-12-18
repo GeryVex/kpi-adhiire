@@ -1,4 +1,3 @@
-import { onAuthStateChanged, type User } from 'firebase/auth';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AddEmployeeModal } from './components/AddEmployeeModal';
 import { ChartsSection } from './components/ChartsSection';
@@ -19,7 +18,6 @@ import type {
 } from './components/PlacementDealsPanel';
 import { UserAccessManagementView } from './components/UserAccessManagementView';
 import { DEFAULT_YEAR } from './data/seedData';
-import { auth } from './firebase';
 import {
   addPlacementDealApi,
   addPriorYearRenewalApi,
@@ -44,19 +42,6 @@ import {
   verifyPlacementDealApi,
   verifyWorkLogApi,
 } from './services/apiClient';
-import {
-  addWorkLogToCloud,
-  batchSaveAssessmentsToCloud,
-  createEmployeeInCloud,
-  deleteWorkLogFromCloud,
-  ensureUserAndWorkspace,
-  saveAssessmentToCloud,
-  saveDivisionTemplateToCloud,
-  signInWithGoogle,
-  signOutFromApp,
-  subscribeWorkspaceData,
-  updateWorkLogVerificationInCloud,
-} from './services/kpiFirestore';
 import type {
   AttendancePolicyMode,
   AuthSession,
@@ -113,11 +98,6 @@ function KpiDashboardContent() {
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>('');
   const [showAddEmployee, setShowAddEmployee] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  // Optional Firebase Cloud Sync for HR Master
-  const [cloudUser, setCloudUser] = useState<User | null>(null);
-  const [workspaceId, setWorkspaceId] = useState<string | null>(null);
-  const [isSyncing, setIsSyncing] = useState(false);
 
   const notify = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -199,49 +179,6 @@ function KpiDashboardContent() {
     };
   }, [session, notify]);
 
-  // Firebase Auth listener (HR Master cloud sync only)
-  useEffect(() => {
-    const unsubAuth = onAuthStateChanged(auth, async (user) => {
-      setCloudUser(user);
-      if (!user || session?.user.role !== 'hr' || divisions.length === 0) {
-        setWorkspaceId(null);
-        setIsSyncing(false);
-        return;
-      }
-      setIsSyncing(true);
-      try {
-        const res = await ensureUserAndWorkspace(
-          user,
-          divisions,
-          employees,
-          assessments,
-          workLogs
-        );
-        setWorkspaceId(res.workspaceId);
-        if (res.seeded) {
-          notify('Workspace cloud dibuat dan data KPI seluruh divisi tersinkronisasi.');
-        }
-      } catch (err) {
-        notify(err instanceof Error ? err.message : 'Gagal menyinkronkan workspace.');
-      } finally {
-        setIsSyncing(false);
-      }
-    });
-    return unsubAuth;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session?.user.role]);
-
-  useEffect(() => {
-    if (!workspaceId || session?.user.role !== 'hr') return;
-    const unsub = subscribeWorkspaceData(workspaceId, {
-      onDivisions: (divs) => setDivisions(divs),
-      onEmployees: (emps) => setEmployees(emps),
-      onAssessments: (asmts) => setAssessments(asmts),
-      onWorkLogs: (logs) => setWorkLogs(logs),
-    });
-    return unsub;
-  }, [workspaceId, session?.user.role]);
-
   const handleAuthenticated = async (newSession: AuthSession) => {
     setSession(newSession);
     const updatedStatus = await fetchAuthStatus().catch(() => authStatus);
@@ -249,24 +186,8 @@ function KpiDashboardContent() {
   };
 
   const handleLogout = async () => {
-    if (cloudUser) {
-      await signOutFromApp().catch(() => undefined);
-    }
     setSession(null);
     setToastMessage(null);
-  };
-
-  const handleSignInGoogle = async () => {
-    try {
-      await signInWithGoogle();
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Login Google dibatalkan atau gagal.');
-    }
-  };
-
-  const handleSignOutGoogle = async () => {
-    await signOutFromApp();
-    notify('Keluar dari sesi cloud Google.');
   };
 
   const refreshScopedBootstrap = useCallback(async () => {
@@ -474,9 +395,6 @@ function KpiDashboardContent() {
           ? prev.map((a) => (a.id === saved.id ? saved : a))
           : [...prev, saved];
       });
-      if (workspaceId && cloudUser) {
-        await saveAssessmentToCloud(workspaceId, cloudUser.uid, saved);
-      }
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Gagal menyimpan penilaian.');
     }
@@ -496,10 +414,6 @@ function KpiDashboardContent() {
       setAssessments((prev) =>
         prev.map((a) => (a.id === savedAsmt.id ? savedAsmt : a))
       );
-      if (workspaceId && cloudUser) {
-        await addWorkLogToCloud(workspaceId, cloudUser.uid, mergedLog);
-        await saveAssessmentToCloud(workspaceId, cloudUser.uid, savedAsmt);
-      }
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Gagal meng-upload bukti kerja.');
     }
@@ -517,12 +431,6 @@ function KpiDashboardContent() {
         setAssessments((prev) =>
           prev.map((a) => (a.id === savedAsmt.id ? savedAsmt : a))
         );
-      }
-      if (workspaceId && cloudUser) {
-        await deleteWorkLogFromCloud(workspaceId, deletedId);
-        if (savedAsmt) {
-          await saveAssessmentToCloud(workspaceId, cloudUser.uid, savedAsmt);
-        }
       }
       notify('Bukti pekerjaan dihapus dan skor diperbarui.');
     } catch (err) {
@@ -551,9 +459,6 @@ function KpiDashboardContent() {
             : l
         )
       );
-      if (workspaceId) {
-        await updateWorkLogVerificationInCloud(workspaceId, logId, verificationStatus);
-      }
       notify(
         verificationStatus === 'verified'
           ? 'Bukti kerja karyawan ditandai Terverifikasi.'
@@ -578,12 +483,9 @@ function KpiDashboardContent() {
       if (updates.length > 0) {
         const updateMap = new Map(updates.map((a) => [a.id, a]));
         setAssessments((prev) => prev.map((a) => updateMap.get(a.id) ?? a));
-        if (workspaceId && cloudUser) {
-          await batchSaveAssessmentsToCloud(workspaceId, cloudUser.uid, updates);
-        }
       }
     },
-    [workspaceId, cloudUser]
+    []
   );
 
   const handleAddPlacementDeal = async (
@@ -761,9 +663,6 @@ function KpiDashboardContent() {
       setAssessments((prev) =>
         prev.map((a) => (a.id === savedAsmt.id ? savedAsmt : a))
       );
-      if (workspaceId && cloudUser) {
-        await saveAssessmentToCloud(workspaceId, cloudUser.uid, savedAsmt);
-      }
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Gagal memperbarui data absensi.');
     }
@@ -784,9 +683,6 @@ function KpiDashboardContent() {
           ? `Mode Adil aktif untuk ${selectedQuarter}: Sakit resmi & Cuti Tahunan tidak memotong KPI.`
           : `Mode Fisik Murni aktif untuk ${selectedQuarter}: Skor dihitung dari kehadiran fisik.`
       );
-      if (workspaceId && cloudUser && updatedQuarter.length > 0) {
-        await batchSaveAssessmentsToCloud(workspaceId, cloudUser.uid, updatedQuarter);
-      }
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Gagal mengubah mode kebijakan.');
     }
@@ -802,12 +698,6 @@ function KpiDashboardContent() {
       );
       const map = new Map(synced.map((a) => [a.id, a]));
       setAssessments((prev) => prev.map((a) => map.get(a.id) ?? a));
-      if (workspaceId && cloudUser) {
-        const quarterAssessments = synced.filter(
-          (a) => a.quarter === selectedQuarter && a.year === DEFAULT_YEAR
-        );
-        await batchSaveAssessmentsToCloud(workspaceId, cloudUser.uid, quarterAssessments);
-      }
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Gagal menyinkronkan target perusahaan.');
     }
@@ -828,9 +718,6 @@ function KpiDashboardContent() {
       setAssessments((prev) => [...prev, ...newAssessments]);
       setSelectedEmployeeId(newEmp.id);
       notify(`Karyawan ${newEmp.name} ditambahkan ke divisi ${newEmp.divisionName}.`);
-      if (workspaceId && cloudUser) {
-        await createEmployeeInCloud(workspaceId, cloudUser.uid, newEmp, newAssessments);
-      }
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Gagal menambah karyawan.');
     }
@@ -846,9 +733,6 @@ function KpiDashboardContent() {
       );
       const map = new Map(updatedAsmts.map((a) => [a.id, a]));
       setAssessments((prev) => prev.map((a) => map.get(a.id) ?? a));
-      if (workspaceId) {
-        await saveDivisionTemplateToCloud(workspaceId, savedDiv);
-      }
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Gagal menyimpan template divisi.');
     }
@@ -1043,14 +927,9 @@ function KpiDashboardContent() {
           onOpenAddEmployee={() => setShowAddEmployee(true)}
           allowAddEmployee={currentUser.role === 'hr' || currentUser.role === 'manager'}
           allowSearch={currentUser.role !== 'director'}
-          allowCloudSync={currentUser.role === 'hr'}
           allDivisionsLabel={
             currentUser.role === 'manager' ? 'Semua Divisi Saya' : 'Semua Divisi'
           }
-          userEmail={cloudUser?.email ?? null}
-          isSyncing={isSyncing}
-          onSignIn={handleSignInGoogle}
-          onSignOut={handleSignOutGoogle}
         />
       )}
 
