@@ -12,7 +12,7 @@ import type {
 } from '../types/kpi.ts';
 import { QUARTERS, recalculateAssessment } from '../utils/kpiEngine.ts';
 
-export const DEFAULT_YEAR = 2026;
+export const DEFAULT_YEAR = 2027;
 
 export const SEED_DIVISIONS: DivisionTemplate[] = [
   {
@@ -1355,8 +1355,8 @@ function buildPlacementDealsForEmployee(
       poiStart: `${DEFAULT_YEAR}-01-01`,
       poiEnd: `${DEFAULT_YEAR}-12-31`,
       verificationStatus: renStatus === 'Bound' ? 'verified' : 'pending',
-      createdAtIso: `2026-${monthNum}-10T09:00:00.000Z`,
-      updatedAtIso: `2026-${monthNum}-10T09:00:00.000Z`,
+      createdAtIso: `${DEFAULT_YEAR}-${monthNum}-10T09:00:00.000Z`,
+      updatedAtIso: `${DEFAULT_YEAR}-${monthNum}-10T09:00:00.000Z`,
     });
   }
 
@@ -1380,7 +1380,7 @@ function buildPlacementDealsForEmployee(
           ? Math.round(tpl.requestedCap * 0.65)
           : 0;
 
-    const ts = `2026-${monthNum}-${String(14 + nIdx * 3).padStart(2, '0')}T09:00:00.000Z`;
+    const ts = `${DEFAULT_YEAR}-${monthNum}-${String(14 + nIdx * 3).padStart(2, '0')}T09:00:00.000Z`;
     deals.push({
       id: `pdeal_${emp.id}_${quarter}_new_${nIdx + 1}`,
       assessmentId,
@@ -1526,7 +1526,7 @@ export function buildSeedAssessmentsAndLogs(): {
                 attachmentSize: 0,
                 attachmentUrl: '',
                 verificationStatus: qIdx < 3 ? 'verified' : 'pending',
-                createdAtIso: `2026-0${Math.min(9, (qIdx + 1) * 3)}-25T09:0${sIdx}:00.000Z`,
+                createdAtIso: `${DEFAULT_YEAR}-0${Math.min(9, (qIdx + 1) * 3)}-25T09:0${sIdx}:00.000Z`,
               });
             });
           } else if (idx < 2) {
@@ -1559,7 +1559,7 @@ export function buildSeedAssessmentsAndLogs(): {
               attachmentSize: 0,
               attachmentUrl: '',
               verificationStatus: qIdx < 3 ? 'verified' : 'pending',
-              createdAtIso: `2026-0${Math.min(9, (qIdx + 1) * 3)}-25T09:00:00.000Z`,
+              createdAtIso: `${DEFAULT_YEAR}-0${Math.min(9, (qIdx + 1) * 3)}-25T09:00:00.000Z`,
             });
           }
         }
@@ -1589,7 +1589,7 @@ export function buildSeedAssessmentsAndLogs(): {
         ratingCategory: 'Cukup (Fair)',
         managerNote: profile.note,
         status: qIdx < 3 ? 'approved' : 'submitted',
-        updatedAtIso: `2026-0${Math.min(9, (qIdx + 1) * 3)}-28T10:30:00.000Z`,
+        updatedAtIso: `${DEFAULT_YEAR}-0${Math.min(9, (qIdx + 1) * 3)}-28T10:30:00.000Z`,
       };
 
       const assessmentLogs = workLogs.filter((l) => l.assessmentId === assessmentId);

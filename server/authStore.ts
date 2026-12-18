@@ -1229,13 +1229,12 @@ export class KpiServerStore {
 
   /**
    * Daftar tahun yang punya data penilaian / sudah dibuka, urut menaik. Selalu
-   * menyertakan DEFAULT_YEAR dan tahun kalender berjalan agar pemilih tahun tak
-   * pernah kosong. Dipakai untuk fitur "lihat KPI per-tahun".
+   * menyertakan DEFAULT_YEAR (tahun dasar) agar pemilih tahun tak pernah kosong.
+   * Dipakai untuk fitur "lihat KPI per-tahun".
    */
   private computeAvailableYears(): number[] {
     const years = new Set<number>();
     years.add(DEFAULT_YEAR);
-    years.add(new Date().getFullYear());
     for (const a of this.state.assessments) {
       if (Number.isFinite(a.year)) years.add(a.year);
     }

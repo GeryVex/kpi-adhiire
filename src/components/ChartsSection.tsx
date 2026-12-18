@@ -6,6 +6,7 @@ interface ChartsSectionProps {
   quarterTrend: QuarterTrendPoint[];
   selectedDivisionId: string | 'all';
   selectedQuarter: Quarter;
+  year: number;
   onSelectDivision: (divisionId: string | 'all') => void;
   onSelectQuarter: (quarter: Quarter) => void;
 }
@@ -15,6 +16,7 @@ export function ChartsSection({
   quarterTrend,
   selectedDivisionId,
   selectedQuarter,
+  year,
   onSelectDivision,
   onSelectQuarter,
 }: ChartsSectionProps) {
@@ -108,7 +110,7 @@ export function ChartsSection({
             </div>
           ) : (
             <div className="text-right text-xs text-slate-500 font-mono">
-              {selectedQuarter} 2026
+              {selectedQuarter} {year}
             </div>
           )}
         </div>

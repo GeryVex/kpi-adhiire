@@ -6,12 +6,14 @@ interface DirectorSummaryViewProps {
   divisionSummaries: DivisionSummary[];
   selectedDivisionId: string | 'all';
   selectedQuarter: Quarter;
+  year: number;
 }
 
 export function DirectorSummaryView({
   divisionSummaries,
   selectedDivisionId,
   selectedQuarter,
+  year,
 }: DirectorSummaryViewProps) {
   const rows =
     selectedDivisionId === 'all'
@@ -26,7 +28,7 @@ export function DirectorSummaryView({
       <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-slate-900">
-            Ringkasan Performa Lintas Divisi ({selectedQuarter} 2026)
+            Ringkasan Performa Lintas Divisi ({selectedQuarter} {year})
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             Tampilan khusus Direktur — menyajikan ringkasan pencapaian per divisi tanpa detail individu

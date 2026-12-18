@@ -1282,6 +1282,7 @@ function KpiDashboardContent() {
                 quarterTrend={quarterTrend}
                 selectedDivisionId={selectedDivisionId}
                 selectedQuarter={selectedQuarter}
+                year={selectedYear}
                 onSelectDivision={setSelectedDivisionId}
                 onSelectQuarter={setSelectedQuarter}
               />
@@ -1291,11 +1292,13 @@ function KpiDashboardContent() {
                   divisionSummaries={divisionSummaries}
                   selectedDivisionId={selectedDivisionId}
                   selectedQuarter={selectedQuarter}
+                  year={selectedYear}
                 />
               ) : (
                 <EmployeeTable
                   rows={employeeRows}
                   selectedQuarter={selectedQuarter}
+                  year={selectedYear}
                   onInspectEmployee={handleInspectEmployee}
                   onExportEmployeePdf={handleExportEmployeePdfById}
                   onResetFilters={() => {
