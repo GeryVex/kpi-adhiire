@@ -188,14 +188,23 @@ async function replaceTable(
   rows: Array<Record<string, unknown>>,
   keyColumn: string
 ): Promise<void> {
-  if (rows.length > 0) {
-    const { error } = await client.from(table).upsert(rows, { onConflict: keyColumn });
-    if (error) throw new Error(`Supabase upsert ${table} failed: ${error.message}`);
-  }
   const keepKeys = new Set(rows.map((r) => String(r[keyColumn])));
-  const { data: existing, error: selErr } = await client.from(table).select(keyColumn);
-  if (selErr) throw new Error(`Supabase select ${table} failed: ${selErr.message}`);
-  const toDelete = (existing ?? [])
+  // Upsert and the existing-keys select are independent (rows we keep are never
+  // deletion candidates, whether or not the upsert has landed), so run them
+  // concurrently to halve the round trips for this table.
+  const [upsertRes, selectRes] = await Promise.all([
+    rows.length > 0
+      ? client.from(table).upsert(rows, { onConflict: keyColumn })
+      : Promise.resolve(null),
+    client.from(table).select(keyColumn),
+  ]);
+  if (upsertRes?.error) {
+    throw new Error(`Supabase upsert ${table} failed: ${upsertRes.error.message}`);
+  }
+  if (selectRes.error) {
+    throw new Error(`Supabase select ${table} failed: ${selectRes.error.message}`);
+  }
+  const toDelete = (selectRes.data ?? [])
     .map((row) => String((row as unknown as Record<string, unknown>)[keyColumn]))
     .filter((key) => !keepKeys.has(key));
   if (toDelete.length > 0) {
@@ -208,19 +217,24 @@ export async function saveSnapshotToSupabase(snapshot: ServerStateSnapshot): Pro
   const client = getClient();
   if (!client) throw new Error('Supabase is not configured.');
   const rows = snapshotToTableRows(snapshot);
-  await replaceTable(client, 'users', rows.users, 'id');
-  await replaceTable(client, 'divisions', rows.divisions, 'id');
-  await replaceTable(client, 'employees', rows.employees, 'id');
-  await replaceTable(client, 'assessments', rows.assessments, 'id');
-  await replaceTable(client, 'work_logs', rows.work_logs, 'id');
-  await replaceTable(client, 'placement_deals', rows.placement_deals, 'id');
-  await replaceTable(client, 'prior_year_renewals', rows.prior_year_renewals, 'id');
-  await replaceTable(
-    client,
-    'prior_year_renewal_overrides',
-    rows.prior_year_renewal_overrides,
-    'key'
-  );
+  // Each table is independent, so write them all in parallel instead of one
+  // after another. This turns a chain of ~20+ sequential round trips into a few
+  // concurrent ones, which is the main cause of the save lag the user noticed.
+  await Promise.all([
+    replaceTable(client, 'users', rows.users, 'id'),
+    replaceTable(client, 'divisions', rows.divisions, 'id'),
+    replaceTable(client, 'employees', rows.employees, 'id'),
+    replaceTable(client, 'assessments', rows.assessments, 'id'),
+    replaceTable(client, 'work_logs', rows.work_logs, 'id'),
+    replaceTable(client, 'placement_deals', rows.placement_deals, 'id'),
+    replaceTable(client, 'prior_year_renewals', rows.prior_year_renewals, 'id'),
+    replaceTable(
+      client,
+      'prior_year_renewal_overrides',
+      rows.prior_year_renewal_overrides,
+      'key'
+    ),
+  ]);
 }
 
 async function loadTableData<T>(client: SupabaseClient, table: string): Promise<T[]> {

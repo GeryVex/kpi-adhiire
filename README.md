@@ -4,8 +4,10 @@ Aplikasi evaluasi KPI triwulanan berbasis web untuk PT Adhilintas Reinsurance Br
 
 ## Menjalankan Secara Lokal
 
+Gunakan **Bun** untuk memasang dependensi (resolusi peer-dependency npm bisa gagal):
+
 ```bash
-npm install
+bun install
 npm run dev
 ```
 
@@ -15,12 +17,12 @@ Aplikasi berjalan di `http://localhost:3000`.
 
 Proyek ini sudah dikonfigurasi untuk berjalan langsung di Vercel (`vercel.json` + Serverless Function `api/index.ts` yang meneruskan seluruh endpoint `/api/*` ke Express).
 
-1. **Push ke GitHub** melalui panel GitHub di AI Studio (atau `git push`).
+1. **Push ke GitHub** (`git push`).
 2. **Import ke Vercel**:
    - Buka [Vercel Dashboard](https://vercel.com/new) dan pilih repository GitHub ini.
    - Framework preset biarkan **Vite** (atau otomatis membaca `vercel.json`: Build Command `npm run build`, Output Directory `dist`).
 3. **Atur Environment Variables di Vercel** (*Project Settings → Environment Variables*):
-   - `HR_MASTER_PASSWORD` *(disarankan)*: Password akun **HR (Master)** untuk mengaktifkan akun karyawan/atasan dan mengelola absensi. Jika dikosongkan, form aktivasi pertama kali akan muncul di halaman login.
+   - `SUPABASE_URL` & `SUPABASE_SERVICE_ROLE_KEY` *(wajib untuk produksi)*: Agar seluruh data penilaian, akun, dan status rebutan pool Renewal tersimpan permanen di Supabase (Postgres) lintas instance dan deployment. Biasanya di-inject otomatis oleh integrasi Supabase di Vercel. Tanpa ini, serverless jalan tanpa penyimpanan permanen.
    - `SESSION_SECRET` *(sangat disarankan untuk produksi)*: String acak panjang (minimal 32 karakter) agar token login pengguna tetap konsisten antar instance serverless Vercel.
-   - `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN` *(atau `KV_REST_API_URL` & `KV_REST_API_TOKEN` dari Vercel Marketplace Upstash Redis)*: Disarankan agar seluruh data penilaian, akun, dan status rebutan pool Renewal tersimpan permanen lintas instance dan deployment. Tanpa Redis, server fallback ke penyimpanan sementara `/tmp` di container serverless.
+   - `HR_MASTER_PASSWORD` *(opsional)*: Password akun **HR (Master)** untuk mengaktifkan akun karyawan/atasan dan mengelola absensi. Jika dikosongkan, form aktivasi pertama kali akan muncul di halaman login.
 4. Klik **Deploy**.
