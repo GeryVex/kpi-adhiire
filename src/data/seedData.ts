@@ -1647,11 +1647,14 @@ export function buildSeedAssessmentsAndLogs(): {
  * tanpa data demo (tanpa worklog/placement/renewal). Dipakai saat seed bersih agar
  * panel atasan & karyawan menampilkan baris penilaian yang siap diisi, bukan kosong.
  */
-export function buildBlankAssessments(): QuarterlyAssessment[] {
+export function buildBlankAssessments(
+  employees: EmployeeRecord[] = SEED_EMPLOYEES,
+  divisions: DivisionTemplate[] = SEED_DIVISIONS
+): QuarterlyAssessment[] {
   const assessments: QuarterlyAssessment[] = [];
-  const divisionMap = new Map(SEED_DIVISIONS.map((d) => [d.id, d]));
+  const divisionMap = new Map(divisions.map((d) => [d.id, d]));
 
-  for (const emp of SEED_EMPLOYEES) {
+  for (const emp of employees) {
     const division = divisionMap.get(emp.divisionId);
     if (!division) continue;
 

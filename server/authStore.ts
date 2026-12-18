@@ -648,6 +648,24 @@ export class KpiServerStore {
               mutated = true;
             }
 
+            // Self-heal: store yang sudah ter-seed versi lama (framework+karyawan+akun
+            // tapi TANPA penilaian) bikin panel atasan & karyawan kosong. Isi kerangka
+            // penilaian kosong (draft) bila belum ada, memakai divisi & karyawan snapshot.
+            if (
+              nextSnapshot.assessments.length === 0 &&
+              nextSnapshot.employees.length > 0 &&
+              nextSnapshot.divisions.length > 0
+            ) {
+              nextSnapshot = {
+                ...nextSnapshot,
+                assessments: buildBlankAssessments(
+                  nextSnapshot.employees,
+                  nextSnapshot.divisions
+                ),
+              };
+              mutated = true;
+            }
+
             return { snapshot: nextSnapshot, mutated };
           }
 
