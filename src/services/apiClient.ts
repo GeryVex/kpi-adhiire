@@ -209,6 +209,8 @@ export function addPlacementDealApi(
     status: PlacementDealStatus;
     remarks: string;
     priorYearRefId?: string;
+    poiStart?: string;
+    poiEnd?: string;
   }
 ): Promise<{
   placementDeal: PlacementDealItem;
@@ -256,6 +258,8 @@ export function updatePlacementDealApi(
     status: PlacementDealStatus;
     remarks: string;
     priorYearRefId: string;
+    poiStart: string;
+    poiEnd: string;
   }>
 ): Promise<{
   placementDeal: PlacementDealItem;
@@ -332,7 +336,7 @@ export function addPriorYearRenewalApi(
   token: string,
   payload: {
     employeeId?: string;
-    quarter: Quarter;
+    quarter?: Quarter;
     accountInsured: string;
     cedant: string;
     lineOfBusiness: PlacementLineOfBusiness;
@@ -341,6 +345,8 @@ export function addPriorYearRenewalApi(
     placementOwner?: string;
     reinsurancePanel?: string;
     brokerReinsurance?: string;
+    poiStart?: string;
+    poiEnd?: string;
     isTbaPlaceholder?: boolean;
     remarks?: string;
   }

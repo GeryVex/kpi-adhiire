@@ -115,6 +115,72 @@ const supabasePersistence: PersistenceBackend = {
 
 const EPHEMERAL_SESSION_SECRET = crypto.randomBytes(32);
 
+/**
+ * Normalisasi tanggal Period of Insurance (POI). Menerima string tanggal ISO
+ * (yyyy-mm-dd, atau timestamp penuh) dan mengembalikan bagian yyyy-mm-dd saja,
+ * atau undefined bila kosong/tidak valid.
+ */
+function normalizePoiDate(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  const match = trimmed.match(/^(\d{4}-\d{2}-\d{2})/);
+  return match ? match[1] : undefined;
+}
+
+/**
+ * Mengubah pool Renewal lama yang per-kuartal (satu akun terduplikasi di Q1–Q4)
+ * menjadi pool TAHUNAN (satu baris per akun). Referensi priorYearRefId pada deal
+ * dipetakan ulang ke id akun tahunan yang bertahan; klaim ganda lintas-kuartal
+ * (bug lama) dilepas dari pool. Idempoten.
+ */
+function collapsePriorPoolToAnnual(
+  prior: PriorYearRenewalItem[],
+  deals: PlacementDealItem[]
+): { prior: PriorYearRenewalItem[]; deals: PlacementDealItem[]; changed: boolean } {
+  const placement = prior.filter((r) => r.divisionId === 'div_placement');
+  const others = prior.filter((r) => r.divisionId !== 'div_placement');
+  const byAccount = new Map<string, PriorYearRenewalItem>();
+  const idRemap = new Map<string, string>();
+  const annual: PriorYearRenewalItem[] = [];
+  let changed = false;
+
+  for (const item of placement) {
+    const key = `${item.year}::${item.accountInsured.trim().toLowerCase()}`;
+    const existing = byAccount.get(key);
+    if (existing) {
+      idRemap.set(item.id, existing.id);
+      changed = true; // duplikat per-kuartal diciutkan
+      continue;
+    }
+    const { quarter, ...rest } = item as PriorYearRenewalItem & { quarter?: Quarter };
+    if (quarter !== undefined) changed = true; // field kuartal dilepas
+    const annualItem: PriorYearRenewalItem = { ...rest };
+    byAccount.set(key, annualItem);
+    idRemap.set(item.id, annualItem.id);
+    annual.push(annualItem);
+  }
+
+  if (!changed) {
+    return { prior, deals, changed: false };
+  }
+
+  const claimedAnnual = new Set<string>();
+  const nextDeals = deals.map((d) => {
+    if (!d.priorYearRefId) return d;
+    const mapped = idRemap.get(d.priorYearRefId);
+    if (!mapped) return d;
+    if (claimedAnnual.has(mapped)) {
+      // Klaim ganda lintas-kuartal pada akun tahunan yang sama (bug lama) → lepaskan.
+      return { ...d, priorYearRefId: undefined };
+    }
+    claimedAnnual.add(mapped);
+    return d.priorYearRefId === mapped ? d : { ...d, priorYearRefId: mapped };
+  });
+
+  return { prior: [...annual, ...others], deals: nextDeals, changed: true };
+}
+
 function getSessionSecretKey(): Buffer {
   const envSecret = process.env.SESSION_SECRET?.trim();
   if (envSecret && envSecret.length >= 16) {
@@ -542,18 +608,17 @@ export class KpiServerStore {
                   ? nextSnapshot.placementDeals
                   : filteredSeedDeals;
 
-              // Build shared pool: use clean shared seed + any non-legacy custom entries deduplicated by quarter+account
+              // Build shared pool: use clean shared seed + any non-legacy custom entries
+              // deduplicated PER-AKUN (pool Renewal tahunan, bukan per-kuartal).
               let nextPriorRenewals: PriorYearRenewalItem[];
               if (needsPriorYearSeed) {
                 const sharedPool = buildSeedPriorYearRenewals();
                 const seenPoolKeys = new Set(
-                  sharedPool.map(
-                    (r) => `${r.quarter}::${r.accountInsured.trim().toLowerCase()}`
-                  )
+                  sharedPool.map((r) => r.accountInsured.trim().toLowerCase())
                 );
                 for (const oldItem of nextSnapshot.priorYearRenewals) {
                   if (oldItem.id.startsWith('pyren_emp_')) continue;
-                  const k = `${oldItem.quarter}::${oldItem.accountInsured.trim().toLowerCase()}`;
+                  const k = oldItem.accountInsured.trim().toLowerCase();
                   if (seenPoolKeys.has(k)) continue;
                   seenPoolKeys.add(k);
                   const { employeeId: _legacyEmpId, ...rest } = oldItem as PriorYearRenewalItem & {
@@ -561,6 +626,7 @@ export class KpiServerStore {
                   };
                   sharedPool.push({
                     ...rest,
+                    quarter: undefined,
                     divisionId: 'div_placement',
                     placementOwner: rest.placementOwner || 'Pool Tim Placement',
                   });
@@ -576,21 +642,25 @@ export class KpiServerStore {
                 nextSnapshot.priorYearRenewalOverrides ?? {}
               )) {
                 if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) continue;
-                const qMatch = k.match(/(Q[1-4])$/);
-                if (k.startsWith('emp_') && qMatch) {
-                  const divKey = getPriorYearBaselineKey(qMatch[1] as Quarter, 'div_placement');
-                  migratedOverrides[divKey] = Math.max(migratedOverrides[divKey] ?? 0, Math.round(v));
+                // Semua override Renewal kini bermuara ke satu kunci tahunan per divisi
+                // (hilangkan akhiran kuartal pada kunci lama emp_*_Qx maupun div_*_Qx).
+                const annualKey = getPriorYearBaselineKey(undefined, 'div_placement');
+                if (k.startsWith('emp_') || /_Q[1-4]$/.test(k)) {
+                  migratedOverrides[annualKey] = Math.max(
+                    migratedOverrides[annualKey] ?? 0,
+                    Math.round(v)
+                  );
                 } else {
                   migratedOverrides[k] = Math.round(v);
                 }
               }
 
-              const poolLookupByQuarterAndName = new Map<string, PriorYearRenewalItem>();
+              const poolLookupByName = new Map<string, PriorYearRenewalItem>();
               for (const poolItem of nextPriorRenewals) {
-                poolLookupByQuarterAndName.set(
-                  `${poolItem.quarter}::${poolItem.accountInsured.trim().toLowerCase()}`,
-                  poolItem
-                );
+                const nameKey = poolItem.accountInsured.trim().toLowerCase();
+                if (!poolLookupByName.has(nameKey)) {
+                  poolLookupByName.set(nameKey, poolItem);
+                }
               }
               const claimedPoolIdsSeen = new Set<string>();
 
@@ -598,8 +668,8 @@ export class KpiServerStore {
                 const tpl = templateByAccount.get(d.accountInsured);
                 let nextRef = d.priorYearRefId;
                 if (hasLegacyPerEmployeePriorPool || (nextRef && nextRef.startsWith('pyren_emp_'))) {
-                  const matchedPool = poolLookupByQuarterAndName.get(
-                    `${d.quarter}::${d.accountInsured.trim().toLowerCase()}`
+                  const matchedPool = poolLookupByName.get(
+                    d.accountInsured.trim().toLowerCase()
                   );
                   if (matchedPool && !claimedPoolIdsSeen.has(matchedPool.id)) {
                     nextRef = matchedPool.id;
@@ -646,6 +716,39 @@ export class KpiServerStore {
                 assessments: upgradedAssessments,
               };
               mutated = true;
+            }
+
+            // Ciutkan pool Renewal per-kuartal lama → pool TAHUNAN (satu baris per akun),
+            // lalu petakan ulang referensi deal & lepas klaim ganda lintas-kuartal.
+            {
+              const collapsed = collapsePriorPoolToAnnual(
+                nextSnapshot.priorYearRenewals,
+                nextSnapshot.placementDeals
+              );
+              if (collapsed.changed) {
+                const plcDiv = nextSnapshot.divisions.find((d) => d.id === 'div_placement');
+                const recomputedAssessments = plcDiv
+                  ? nextSnapshot.assessments.map((a) =>
+                      a.divisionId === 'div_placement'
+                        ? recalculateAssessment(
+                            plcDiv,
+                            a,
+                            nextSnapshot.workLogs,
+                            collapsed.deals,
+                            collapsed.prior,
+                            nextSnapshot.priorYearRenewalOverrides
+                          )
+                        : a
+                    )
+                  : nextSnapshot.assessments;
+                nextSnapshot = {
+                  ...nextSnapshot,
+                  priorYearRenewals: collapsed.prior,
+                  placementDeals: collapsed.deals,
+                  assessments: recomputedAssessments,
+                };
+                mutated = true;
+              }
             }
 
             // Self-heal: store yang sudah ter-seed versi lama (framework+karyawan+akun
@@ -1150,6 +1253,8 @@ export class KpiServerStore {
   ): Partial<Record<Quarter, PlacementRenewalPoolQuarterStats>> {
     const enriched = this.getEnrichedPriorYearRenewals(priorList, deals);
     const result: Partial<Record<Quarter, PlacementRenewalPoolQuarterStats>> = {};
+    // Pool Renewal bersifat tahunan — dipakai sama untuk setiap kuartal.
+    const annualPool = enriched.filter((r) => r.divisionId === 'div_placement');
     for (const q of QUARTERS) {
       const qDeals = deals.filter(
         (d) =>
@@ -1159,7 +1264,7 @@ export class KpiServerStore {
           d.indicatorId === 'plc_2' &&
           d.dealType === 'Renewal'
       );
-      const qPool = enriched.filter((r) => r.divisionId === 'div_placement' && r.quarter === q);
+      const qPool = annualPool;
       const claimedPoolCount = qPool.filter((r) => Boolean(r.claimedDealId)).length;
       result[q] = {
         teamRenewalBoundCount: qDeals.filter((d) => d.status === 'Bound').length,
@@ -1197,6 +1302,52 @@ export class KpiServerStore {
         a.quarter === quarter &&
         a.year === DEFAULT_YEAR
       ) {
+        const recalc = recalculateAssessment(
+          plcDiv,
+          a,
+          this.state.workLogs,
+          nextDeals,
+          nextPrior,
+          nextOverrides
+        );
+        updatedDivisionAssessments.push(recalc);
+        return recalc;
+      }
+      return a;
+    });
+    const primaryAssessment = preferredAssessmentId
+      ? updatedDivisionAssessments.find((a) => a.id === preferredAssessmentId) ??
+        updatedDivisionAssessments[0] ??
+        null
+      : updatedDivisionAssessments[0] ?? null;
+    return { nextAssessments, primaryAssessment, updatedDivisionAssessments };
+  }
+
+  /**
+   * Recompute SELURUH kuartal Placement. Dipakai saat pool/baseline Renewal berubah,
+   * karena baseline Renewal kini tahunan sehingga memengaruhi skor di semua kuartal.
+   */
+  private recalculateAllPlacementQuarters(
+    nextDeals: PlacementDealItem[],
+    nextPrior: PriorYearRenewalItem[],
+    nextOverrides: Record<string, number>,
+    preferredAssessmentId?: string
+  ): {
+    nextAssessments: QuarterlyAssessment[];
+    primaryAssessment: QuarterlyAssessment | null;
+    updatedDivisionAssessments: QuarterlyAssessment[];
+  } {
+    const plcDiv = this.state.divisions.find((d) => d.id === 'div_placement');
+    if (!plcDiv) {
+      return {
+        nextAssessments: this.state.assessments,
+        primaryAssessment: null,
+        updatedDivisionAssessments: [],
+      };
+    }
+    const updatedDivisionAssessments: QuarterlyAssessment[] = [];
+    const nextAssessments = this.state.assessments.map((a) => {
+      if (a.divisionId === 'div_placement' && a.year === DEFAULT_YEAR) {
         const recalc = recalculateAssessment(
           plcDiv,
           a,
@@ -1549,6 +1700,8 @@ export class KpiServerStore {
       status: PlacementDealStatus;
       remarks?: string;
       priorYearRefId?: string;
+      poiStart?: string;
+      poiEnd?: string;
     }
   ): {
     placementDeal: PlacementDealItem;
@@ -1641,12 +1794,8 @@ export class KpiServerStore {
       if (!poolItem) {
         throw new HttpError(404, 'Akun Renewal tahun lalu tidak ditemukan di pool.');
       }
-      if (poolItem.quarter !== assessment.quarter) {
-        throw new HttpError(
-          400,
-          `Akun Renewal "${poolItem.accountInsured}" terdaftar di ${poolItem.quarter}, bukan ${assessment.quarter}.`
-        );
-      }
+      // Pool Renewal bersifat TAHUNAN: kunci klaim berlaku lintas-kuartal. Sekali diambil
+      // di kuartal mana pun, akun tidak dapat diambil lagi di kuartal lain dalam setahun.
       const existingClaim = this.state.placementDeals.find(
         (d) => d.priorYearRefId === poolItem.id
       );
@@ -1659,16 +1808,14 @@ export class KpiServerStore {
         }
         throw new HttpError(
           409,
-          `Akun renewal "${poolItem.accountInsured}" sudah Anda ambil dan ada di pipeline Anda.`
+          `Akun renewal "${poolItem.accountInsured}" sudah Anda ambil tahun ini (${existingClaim.quarter}) dan ada di pipeline Anda.`
         );
       }
       dealType = 'Renewal';
     } else if (dealType === 'Renewal') {
       const normalizedName = accountInsured.toLowerCase();
       const matchingPool = this.state.priorYearRenewals.find(
-        (r) =>
-          r.quarter === assessment.quarter &&
-          r.accountInsured.trim().toLowerCase() === normalizedName
+        (r) => r.accountInsured.trim().toLowerCase() === normalizedName
       );
       if (matchingPool) {
         const existingClaim = this.state.placementDeals.find(
@@ -1714,6 +1861,8 @@ export class KpiServerStore {
       status,
       remarks: String(payload.remarks || '').trim().slice(0, 500),
       priorYearRefId: resolvedPriorYearRefId,
+      poiStart: normalizePoiDate(payload.poiStart),
+      poiEnd: normalizePoiDate(payload.poiEnd),
       verificationStatus:
         actor.role === 'manager' || actor.role === 'hr' ? 'verified' : 'pending',
       createdAtIso: now,
@@ -1771,6 +1920,8 @@ export class KpiServerStore {
       brokerReinsurance: string;
       status: PlacementDealStatus;
       remarks: string;
+      poiStart: string;
+      poiEnd: string;
     }>
   ): {
     placementDeal: PlacementDealItem;
@@ -1792,8 +1943,24 @@ export class KpiServerStore {
       throw new HttpError(403, 'Anda tidak berwenang mengubah bukti placement ini.');
     }
     const targetAsmt = this.state.assessments.find((a) => a.id === current.assessmentId);
-    if (actor.role === 'employee' && targetAsmt?.status === 'approved') {
+    // Karyawan (termasuk manager yang menilai dirinya sendiri) bertindak sebagai pemilik baris.
+    const isEditorTheOwner =
+      actor.role === 'employee' ||
+      (actor.role === 'manager' && actor.assignedEmployeeId === current.employeeId);
+    if (isEditorTheOwner && targetAsmt?.status === 'approved') {
       throw new HttpError(403, 'Penilaian sudah disetujui atasan dan terkunci.');
+    }
+    // Setelah akun berstatus Bound diverifikasi atasan, karyawan tidak dapat mengedit
+    // kembali — akses edit hanya untuk atasan (manager) atau HR.
+    if (
+      isEditorTheOwner &&
+      current.status === 'Bound' &&
+      current.verificationStatus === 'verified'
+    ) {
+      throw new HttpError(
+        403,
+        'Akun Bound ini sudah diverifikasi atasan dan terkunci. Hanya atasan yang dapat mengubahnya.'
+      );
     }
 
     const accountInsured =
@@ -1860,9 +2027,7 @@ export class KpiServerStore {
     if (nextDealType === 'Renewal' && !nextPriorYearRefId) {
       const normalized = accountInsured.toLowerCase();
       const matchingPool = this.state.priorYearRenewals.find(
-        (r) =>
-          r.quarter === current.quarter &&
-          r.accountInsured.trim().toLowerCase() === normalized
+        (r) => r.accountInsured.trim().toLowerCase() === normalized
       );
       if (matchingPool) {
         const existingClaim = this.state.placementDeals.find(
@@ -1913,8 +2078,17 @@ export class KpiServerStore {
           ? String(payload.remarks).trim().slice(0, 500)
           : current.remarks,
       priorYearRefId: nextPriorYearRefId,
-      verificationStatus:
-        actor.role === 'employee' ? 'pending' : current.verificationStatus ?? 'verified',
+      poiStart:
+        payload.poiStart !== undefined
+          ? normalizePoiDate(payload.poiStart)
+          : current.poiStart,
+      poiEnd:
+        payload.poiEnd !== undefined ? normalizePoiDate(payload.poiEnd) : current.poiEnd,
+      // Edit oleh pemilik baris (karyawan / manager-diri-sendiri) mengembalikan status
+      // verifikasi ke 'pending' → muncul "Perlu Verifikasi" di panel atasan.
+      verificationStatus: isEditorTheOwner
+        ? 'pending'
+        : current.verificationStatus ?? 'verified',
       updatedAtIso: new Date().toISOString(),
     };
 
@@ -2047,7 +2221,7 @@ export class KpiServerStore {
     actor: StoredUserRecord,
     payload: {
       employeeId?: string;
-      quarter: Quarter;
+      quarter?: Quarter;
       accountInsured: string;
       cedant: string;
       lineOfBusiness?: PlacementLineOfBusiness;
@@ -2056,6 +2230,8 @@ export class KpiServerStore {
       placementOwner?: string;
       reinsurancePanel?: string;
       brokerReinsurance?: string;
+      poiStart?: string;
+      poiEnd?: string;
       isTbaPlaceholder?: boolean;
       remarks?: string;
     }
@@ -2076,9 +2252,6 @@ export class KpiServerStore {
     if (actor.role === 'manager' && !actor.assignedDivisionIds.includes('div_placement')) {
       throw new HttpError(403, 'Anda tidak berwenang mengubah data divisi Placement.');
     }
-    if (!QUARTERS.includes(payload.quarter)) {
-      throw new HttpError(400, 'Kuartal tidak valid.');
-    }
 
     const accountInsured = String(payload.accountInsured || '').trim().slice(0, 200);
     const cedant = String(payload.cedant || '').trim().slice(0, 200);
@@ -2090,15 +2263,16 @@ export class KpiServerStore {
       throw new HttpError(400, 'Nilai brokerage income tahun lalu tidak valid.');
     }
 
+    // Pool Renewal bersifat TAHUNAN: satu akun hanya boleh terdaftar sekali per tahun.
     const duplicate = this.state.priorYearRenewals.find(
       (r) =>
-        r.quarter === payload.quarter &&
+        r.divisionId === 'div_placement' &&
         r.accountInsured.trim().toLowerCase() === accountInsured.toLowerCase()
     );
     if (duplicate) {
       throw new HttpError(
         409,
-        `Akun "${accountInsured}" sudah terdaftar di pool Renewal ${DEFAULT_YEAR - 1} (${payload.quarter}).`
+        `Akun "${accountInsured}" sudah terdaftar di pool Renewal ${DEFAULT_YEAR - 1} (pool tahunan).`
       );
     }
 
@@ -2115,10 +2289,9 @@ export class KpiServerStore {
 
     const now = new Date().toISOString();
     const created: PriorYearRenewalItem = {
-      id: `pyren_pool_${payload.quarter}_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`,
+      id: `pyren_pool_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`,
       divisionId: 'div_placement',
       year: DEFAULT_YEAR - 1,
-      quarter: payload.quarter,
       accountInsured,
       cedant,
       lineOfBusiness,
@@ -2133,6 +2306,8 @@ export class KpiServerStore {
         String(payload.brokerReinsurance || 'PT Adhilintas Reinsurance Brokers')
           .trim()
           .slice(0, 200),
+      poiStart: normalizePoiDate(payload.poiStart),
+      poiEnd: normalizePoiDate(payload.poiEnd),
       isTbaPlaceholder: Boolean(payload.isTbaPlaceholder),
       remarks: String(payload.remarks || '').trim().slice(0, 400),
       claimedByEmployeeId: null,
@@ -2149,8 +2324,7 @@ export class KpiServerStore {
       nextAssessments,
       primaryAssessment,
       updatedDivisionAssessments,
-    } = this.recalculatePlacementQuarter(
-      payload.quarter,
+    } = this.recalculateAllPlacementQuarters(
       this.state.placementDeals,
       nextPrior,
       this.state.priorYearRenewalOverrides
@@ -2210,8 +2384,7 @@ export class KpiServerStore {
       nextAssessments,
       primaryAssessment,
       updatedDivisionAssessments,
-    } = this.recalculatePlacementQuarter(
-      target.quarter,
+    } = this.recalculateAllPlacementQuarters(
       this.state.placementDeals,
       nextPrior,
       this.state.priorYearRenewalOverrides
@@ -2238,7 +2411,7 @@ export class KpiServerStore {
     actor: StoredUserRecord,
     payload: {
       employeeId?: string;
-      quarter: Quarter;
+      quarter?: Quarter;
       baselineCount: number | null;
     }
   ): {
@@ -2255,11 +2428,9 @@ export class KpiServerStore {
     if (actor.role === 'manager' && !actor.assignedDivisionIds.includes('div_placement')) {
       throw new HttpError(403, 'Anda tidak berwenang mengatur baseline divisi Placement.');
     }
-    if (!QUARTERS.includes(payload.quarter)) {
-      throw new HttpError(400, 'Kuartal tidak valid.');
-    }
 
-    const key = getPriorYearBaselineKey(payload.quarter, 'div_placement');
+    // Baseline Renewal kini tahunan: kunci override tidak lagi per-kuartal.
+    const key = getPriorYearBaselineKey(undefined, 'div_placement');
     const nextOverrides = { ...(this.state.priorYearRenewalOverrides ?? {}) };
     if (payload.baselineCount === null || payload.baselineCount === 0) {
       delete nextOverrides[key];
@@ -2275,8 +2446,7 @@ export class KpiServerStore {
       nextAssessments,
       primaryAssessment,
       updatedDivisionAssessments,
-    } = this.recalculatePlacementQuarter(
-      payload.quarter,
+    } = this.recalculateAllPlacementQuarters(
       this.state.placementDeals,
       this.state.priorYearRenewals,
       nextOverrides
@@ -2338,8 +2508,9 @@ export class KpiServerStore {
         (!effectiveEmployeeId || d.employeeId === effectiveEmployeeId)
     );
 
+    // Pool Renewal bersifat tahunan → sertakan seluruh akun divisi (tidak disaring per kuartal).
     const priorYearRenewals = this.getEnrichedPriorYearRenewals().filter(
-      (r) => r.divisionId === 'div_placement' && r.quarter === options.quarter
+      (r) => r.divisionId === 'div_placement'
     );
     const poolStats = this.computePlacementPoolStatsByQuarter();
     const teamRenewalBoundCount = poolStats[options.quarter]?.teamRenewalBoundCount ?? 0;

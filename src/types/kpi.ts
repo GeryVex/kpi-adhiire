@@ -166,6 +166,9 @@ export interface PlacementDealItem {
   remarks: string;
   priorYearRefId?: string;
   verificationStatus?: WorkLogVerificationStatus;
+  // Period of Insurance (POI) — tanggal mulai & akhir masa pertanggungan (ISO yyyy-mm-dd)
+  poiStart?: string;
+  poiEnd?: string;
   createdAtIso: string;
   updatedAtIso: string;
 }
@@ -174,7 +177,9 @@ export interface PriorYearRenewalItem {
   id: string;
   divisionId: string;
   year: number;
-  quarter: Quarter;
+  // Pool Renewal dibuat PER-TAHUN (bukan per-kuartal). Field kuartal dipertahankan
+  // opsional hanya untuk kompatibilitas data lama; item tahunan baru tidak mengisinya.
+  quarter?: Quarter;
   accountInsured: string;
   cedant: string;
   lineOfBusiness: PlacementLineOfBusiness;
@@ -183,6 +188,9 @@ export interface PriorYearRenewalItem {
   placementOwner: string;
   reinsurancePanel: string;
   brokerReinsurance: string;
+  // Period of Insurance (POI) — tanggal mulai & akhir masa pertanggungan (ISO yyyy-mm-dd)
+  poiStart?: string;
+  poiEnd?: string;
   isTbaPlaceholder?: boolean;
   remarks: string;
   // Shared-pool first-come-first-served lock metadata (synced server-side from 2026 placementDeals)

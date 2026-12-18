@@ -1263,32 +1263,33 @@ export function buildSeedPriorYearRenewals(): PriorYearRenewalItem[] {
   const priorYear = DEFAULT_YEAR - 1;
   const items: PriorYearRenewalItem[] = [];
 
-  QUARTERS.forEach((quarter, qIdx) => {
-    const monthNum = String(Math.min(12, qIdx * 3 + 2)).padStart(2, '0');
-    const ts = `${priorYear}-${monthNum}-15T09:00:00.000Z`;
-
-    SHARED_PRIOR_YEAR_RENEWAL_POOL.forEach((poolItem, idx) => {
-      items.push({
-        id: `pyren_pool_${quarter}_${idx + 1}`,
-        divisionId: 'div_placement',
-        year: priorYear,
-        quarter,
-        accountInsured: poolItem.accountInsured,
-        cedant: poolItem.cedant,
-        lineOfBusiness: poolItem.lineOfBusiness,
-        currency: poolItem.currency,
-        priorYearBrokerageIncome: poolItem.priorYearBrokerageIncome,
-        placementOwner: 'Pool Tim Placement',
-        reinsurancePanel: poolItem.reinsurancePanel,
-        brokerReinsurance: poolItem.brokerReinsurance,
-        isTbaPlaceholder: true,
-        remarks:
-          idx >= 4
-            ? `Belum diambil tim pada ${DEFAULT_YEAR} (Tersedia untuk direbut · TBA).`
-            : `Buku Renewal ${priorYear} keseluruhan tim (TBA).`,
-        createdAtIso: ts,
-        updatedAtIso: ts,
-      });
+  // Pool Renewal dibuat PER-TAHUN: satu baris per akun (bukan diduplikasi per kuartal).
+  // Sekali diambil (di kuartal mana pun), akun terkunci untuk setahun penuh.
+  const ts = `${priorYear}-02-15T09:00:00.000Z`;
+  SHARED_PRIOR_YEAR_RENEWAL_POOL.forEach((poolItem, idx) => {
+    const monthNum = String((idx % 12) + 1).padStart(2, '0');
+    items.push({
+      id: `pyren_pool_${idx + 1}`,
+      divisionId: 'div_placement',
+      year: priorYear,
+      accountInsured: poolItem.accountInsured,
+      cedant: poolItem.cedant,
+      lineOfBusiness: poolItem.lineOfBusiness,
+      currency: poolItem.currency,
+      priorYearBrokerageIncome: poolItem.priorYearBrokerageIncome,
+      placementOwner: 'Pool Tim Placement',
+      reinsurancePanel: poolItem.reinsurancePanel,
+      brokerReinsurance: poolItem.brokerReinsurance,
+      // Period of Insurance polis yang sedang berjalan (akan jatuh tempo & jadi renewal)
+      poiStart: `${priorYear}-${monthNum}-01`,
+      poiEnd: `${DEFAULT_YEAR}-${monthNum}-01`,
+      isTbaPlaceholder: true,
+      remarks:
+        idx >= 4
+          ? `Belum diambil tim pada ${DEFAULT_YEAR} (Tersedia untuk direbut · TBA).`
+          : `Buku Renewal ${priorYear} keseluruhan tim (TBA).`,
+      createdAtIso: ts,
+      updatedAtIso: ts,
     });
   });
 
@@ -1306,52 +1307,58 @@ function buildPlacementDealsForEmployee(
   const monthNum = String(Math.min(12, qIdx * 3 + 2)).padStart(2, '0');
   const isQ4 = quarter === 'Q4';
 
-  // 1) Each Placement employee claims ONE distinct prior-year shared pool renewal account (first-come-first-served, zero overlap).
-  const claimedPool = SHARED_PRIOR_YEAR_RENEWAL_POOL[empIndex % SHARED_PRIOR_YEAR_RENEWAL_POOL.length];
-  const claimedPoolId = `pyren_pool_${quarter}_${(empIndex % SHARED_PRIOR_YEAR_RENEWAL_POOL.length) + 1}`;
-  const renStatus: PlacementDealItem['status'] =
-    isQ4 && empIndex === 3 ? 'In Progress' : 'Bound';
-  const renActual =
-    renStatus === 'Bound'
-      ? claimedPool.currency === 'IDR'
-        ? Math.round((claimedPool.priorYearBrokerageIncome * 1.03) / 1_000_000) * 1_000_000
-        : Math.round((claimedPool.priorYearBrokerageIncome * 1.03) / 100) * 100
-      : 0;
-  const renPlacedCap =
-    renStatus === 'Bound'
-      ? claimedPool.requestedCap
-      : Math.round(claimedPool.requestedCap * 0.65);
-
-  deals.push({
-    id: `pdeal_${emp.id}_${quarter}_ren_1`,
-    assessmentId,
-    employeeId: emp.id,
-    divisionId: emp.divisionId,
-    indicatorId: 'plc_2',
-    quarter,
-    year: DEFAULT_YEAR,
-    accountInsured: claimedPool.accountInsured,
-    cedant: claimedPool.cedant,
-    lineOfBusiness: claimedPool.lineOfBusiness,
-    placementOwner: emp.name,
-    dealType: 'Renewal',
-    currency: claimedPool.currency,
-    targetBrokerageIncome: claimedPool.priorYearBrokerageIncome,
-    actualBrokerageIncome: renActual,
-    requestedCapacityPct: claimedPool.requestedCap,
-    placedCapacityPct: renPlacedCap,
-    reinsurancePanel: claimedPool.reinsurancePanel,
-    brokerReinsurance: claimedPool.brokerReinsurance,
-    status: renStatus,
-    remarks:
+  // 1) Each Placement employee claims ONE distinct prior-year shared pool renewal account.
+  //    Pool Renewal bersifat TAHUNAN: klaim dilakukan sekali (di Q1) dan terkunci untuk
+  //    setahun penuh — tidak diduplikasi tiap kuartal.
+  if (qIdx === 0) {
+    const claimedPool =
+      SHARED_PRIOR_YEAR_RENEWAL_POOL[empIndex % SHARED_PRIOR_YEAR_RENEWAL_POOL.length];
+    const claimedPoolId = `pyren_pool_${(empIndex % SHARED_PRIOR_YEAR_RENEWAL_POOL.length) + 1}`;
+    const renStatus: PlacementDealItem['status'] = empIndex === 3 ? 'In Progress' : 'Bound';
+    const renActual =
       renStatus === 'Bound'
-        ? `Renewal diambil & closing dikonfirmasi oleh ${emp.name} (${quarter} ${DEFAULT_YEAR}).`
-        : `Sedang diproses ${emp.name}; menunggu konfirmasi kapasitas panel.`,
-    priorYearRefId: claimedPoolId,
-    verificationStatus: qIdx < 3 ? 'verified' : renStatus === 'Bound' ? 'verified' : 'pending',
-    createdAtIso: `2026-${monthNum}-10T09:00:00.000Z`,
-    updatedAtIso: `2026-${monthNum}-10T09:00:00.000Z`,
-  });
+        ? claimedPool.currency === 'IDR'
+          ? Math.round((claimedPool.priorYearBrokerageIncome * 1.03) / 1_000_000) * 1_000_000
+          : Math.round((claimedPool.priorYearBrokerageIncome * 1.03) / 100) * 100
+        : 0;
+    const renPlacedCap =
+      renStatus === 'Bound'
+        ? claimedPool.requestedCap
+        : Math.round(claimedPool.requestedCap * 0.65);
+
+    deals.push({
+      id: `pdeal_${emp.id}_${quarter}_ren_1`,
+      assessmentId,
+      employeeId: emp.id,
+      divisionId: emp.divisionId,
+      indicatorId: 'plc_2',
+      quarter,
+      year: DEFAULT_YEAR,
+      accountInsured: claimedPool.accountInsured,
+      cedant: claimedPool.cedant,
+      lineOfBusiness: claimedPool.lineOfBusiness,
+      placementOwner: emp.name,
+      dealType: 'Renewal',
+      currency: claimedPool.currency,
+      targetBrokerageIncome: claimedPool.priorYearBrokerageIncome,
+      actualBrokerageIncome: renActual,
+      requestedCapacityPct: claimedPool.requestedCap,
+      placedCapacityPct: renPlacedCap,
+      reinsurancePanel: claimedPool.reinsurancePanel,
+      brokerReinsurance: claimedPool.brokerReinsurance,
+      status: renStatus,
+      remarks:
+        renStatus === 'Bound'
+          ? `Renewal diambil & closing dikonfirmasi oleh ${emp.name} (${DEFAULT_YEAR}).`
+          : `Sedang diproses ${emp.name}; menunggu konfirmasi kapasitas panel.`,
+      priorYearRefId: claimedPoolId,
+      poiStart: `${DEFAULT_YEAR}-01-01`,
+      poiEnd: `${DEFAULT_YEAR}-12-31`,
+      verificationStatus: renStatus === 'Bound' ? 'verified' : 'pending',
+      createdAtIso: `2026-${monthNum}-10T09:00:00.000Z`,
+      updatedAtIso: `2026-${monthNum}-10T09:00:00.000Z`,
+    });
+  }
 
   // 2) Add New Business accounts for each Placement employee
   SEED_NEW_BUSINESS_TEMPLATES.forEach((tpl, nIdx) => {
@@ -1401,6 +1408,8 @@ function buildPlacementDealsForEmployee(
           : status === 'In Progress'
             ? 'Follow-up firm order & kapasitas panel luar negeri.'
             : 'Rate pasar kompetitor lebih rendah; evaluasi struktur ulang.',
+      poiStart: `${DEFAULT_YEAR}-${monthNum}-01`,
+      poiEnd: `${DEFAULT_YEAR + 1}-${monthNum}-01`,
       verificationStatus: qIdx < 3 ? 'verified' : status === 'Bound' ? 'verified' : 'pending',
       createdAtIso: ts,
       updatedAtIso: ts,
