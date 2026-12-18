@@ -7,9 +7,33 @@ import ExcelJS from 'exceljs';
 import {
   HttpError,
   KpiServerStore,
+  type PersistenceBackend,
+  type ServerStateSnapshot,
   verifySessionToken,
 } from './authStore.ts';
 import { PLACEMENT_EXCEL_HEADERS } from './placementExcel.ts';
+import { snapshotToTableRows, tableDataToSnapshot } from './supabaseBackend.ts';
+
+/** In-memory PersistenceBackend that behaves like a shared durable store. */
+function createMemoryPersistence(): PersistenceBackend & {
+  snapshot: ServerStateSnapshot | null;
+} {
+  const store: { snapshot: ServerStateSnapshot | null } = { snapshot: null };
+  return {
+    get snapshot() {
+      return store.snapshot;
+    },
+    set snapshot(value: ServerStateSnapshot | null) {
+      store.snapshot = value;
+    },
+    isConfigured: () => true,
+    load: async () =>
+      store.snapshot ? (JSON.parse(JSON.stringify(store.snapshot)) as ServerStateSnapshot) : null,
+    save: async (snapshot: ServerStateSnapshot) => {
+      store.snapshot = JSON.parse(JSON.stringify(snapshot)) as ServerStateSnapshot;
+    },
+  };
+}
 
 test('HR Master first-run claim locks itself and signs verified session tokens', () => {
   const prevMasterPass = process.env.HR_MASTER_PASSWORD;
@@ -623,83 +647,109 @@ test('Placement shared 2025 renewal pool, siapa cepat dia dapat 409 lock, releas
   }
 });
 
-test('Remote KV REST persistence syncs across serverless instances and rejects non-HTTPS or localhost URLs', async () => {
-  const prevUrl = process.env.UPSTASH_REDIS_REST_URL;
-  const prevToken = process.env.UPSTASH_REDIS_REST_TOKEN;
-  const prevFetch = globalThis.fetch;
-  const tmpDirA = fs.mkdtempSync(path.join(os.tmpdir(), 'kpi-kv-a-'));
-  const tmpDirB = fs.mkdtempSync(path.join(os.tmpdir(), 'kpi-kv-b-'));
-  let storedValue: string | null = null;
-  let fetchCalls = 0;
+test('Durable persistence seeds an empty store and hydrates a cold-start instance across instances', async () => {
+  const persistence = createMemoryPersistence();
 
-  try {
-    // 1. Unsafe http://localhost URL must be ignored completely (0 outbound fetch calls)
-    process.env.UPSTASH_REDIS_REST_URL = 'http://127.0.0.1:6379';
-    process.env.UPSTASH_REDIS_REST_TOKEN = 'test-token';
-    globalThis.fetch = (async () => {
-      fetchCalls += 1;
-      return new Response(JSON.stringify({ result: null }), { status: 200 });
-    }) as typeof fetch;
+  // Instance A: empty store -> syncFromRemote seeds the clean initial state and
+  // pushes it to the durable backend.
+  const storeA = new KpiServerStore({ persistToDisk: true, persistence });
+  await storeA.syncFromRemote(true);
+  await storeA.flushPersistence();
+  assert.ok(persistence.snapshot, 'empty store should be seeded into the backend');
+  // Clean seed: framework + employees + accounts, but no draft transactions.
+  assert.ok(persistence.snapshot!.divisions.length > 0);
+  assert.ok(persistence.snapshot!.employees.length > 0);
+  assert.ok(persistence.snapshot!.users.length > 0);
+  assert.equal(persistence.snapshot!.assessments.length, 0);
+  assert.equal(persistence.snapshot!.placementDeals.length, 0);
 
-    const unsafeStore = new KpiServerStore({ persistToDisk: true, dataDir: tmpDirA });
-    await unsafeStore.syncFromRemote(true);
-    assert.equal(fetchCalls, 0);
+  // Claiming HR Master must persist to the durable backend.
+  storeA.claimHrMaster({
+    displayName: 'HR Vercel',
+    username: 'hr_vercel',
+    password: 'VercelPassword99!',
+  });
+  await storeA.flushPersistence();
+  assert.ok(
+    persistence.snapshot!.users.some((u) => u.username === 'hr_vercel'),
+    'claimed HR account should be saved to the backend'
+  );
 
-    // 2. Valid HTTPS Upstash REST endpoint persists claimed HR password & deals across instances
-    process.env.UPSTASH_REDIS_REST_URL = 'https://example-upstash.upstash.io';
-    process.env.UPSTASH_REDIS_REST_TOKEN = 'valid-token';
-    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-      fetchCalls += 1;
-      const urlStr = String(input);
-      if (urlStr.includes('/get/')) {
-        return new Response(JSON.stringify({ result: storedValue }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        });
-      }
-      const cmd = JSON.parse(String(init?.body || '[]')) as string[];
-      if (cmd[0] === 'SET') {
-        storedValue = cmd[2] ?? null;
-        return new Response(JSON.stringify({ result: 'OK' }), { status: 200 });
-      }
-      return new Response(JSON.stringify({ error: 'Unexpected' }), { status: 400 });
-    }) as typeof fetch;
+  // Instance B: cold start, same backend -> hydrates the claimed account.
+  const storeB = new KpiServerStore({ persistToDisk: true, persistence });
+  await storeB.syncFromRemote(true);
+  const loginRes = storeB.login('hr_vercel', 'VercelPassword99!');
+  assert.equal(loginRes.user.username, 'hr_vercel');
+  assert.equal(loginRes.user.role, 'hr');
+});
 
-    const storeA = new KpiServerStore({ persistToDisk: true, dataDir: tmpDirA });
-    await storeA.syncFromRemote(true);
-    assert.ok(fetchCalls >= 1);
+test('A transient backend load failure never overwrites real remote data with a seed', async () => {
+  const persistence = createMemoryPersistence();
+  // Pre-populate the backend with real data.
+  const seedStore = new KpiServerStore({ persistToDisk: true, persistence });
+  await seedStore.syncFromRemote(true);
+  await seedStore.flushPersistence();
+  const realUserCount = persistence.snapshot!.users.length;
 
-    // Wait for flush after HR claim mutation
-    storeA.claimHrMaster({
-      displayName: 'HR Vercel',
-      username: 'hr_vercel',
-      password: 'VercelPassword99!',
-    });
-    await storeA.flushPersistence();
-    assert.ok(storedValue !== null);
-    assert.ok(String(storedValue).includes('hr_vercel'));
+  // Make load throw (simulate a transient connection error) on a fresh instance.
+  const failing: PersistenceBackend = {
+    isConfigured: () => true,
+    load: async () => {
+      throw new Error('connection reset');
+    },
+    save: persistence.save.bind(persistence),
+  };
+  const store = new KpiServerStore({ persistToDisk: true, persistence: failing });
+  await store.syncFromRemote(true);
+  await store.flushPersistence();
 
-    // Cold-start instance B (empty dir) hydrates claimed HR account from remote KV snapshot
-    const storeB = new KpiServerStore({ persistToDisk: true, dataDir: tmpDirB });
-    await storeB.syncFromRemote(true);
-    const loginRes = storeB.login('hr_vercel', 'VercelPassword99!');
-    assert.equal(loginRes.user.username, 'hr_vercel');
-    assert.equal(loginRes.user.role, 'hr');
-  } finally {
-    globalThis.fetch = prevFetch;
-    fs.rmSync(tmpDirA, { recursive: true, force: true });
-    fs.rmSync(tmpDirB, { recursive: true, force: true });
-    if (prevUrl !== undefined) {
-      process.env.UPSTASH_REDIS_REST_URL = prevUrl;
-    } else {
-      delete process.env.UPSTASH_REDIS_REST_URL;
-    }
-    if (prevToken !== undefined) {
-      process.env.UPSTASH_REDIS_REST_TOKEN = prevToken;
-    } else {
-      delete process.env.UPSTASH_REDIS_REST_TOKEN;
-    }
-  }
+  // Backend must still hold the real data, not a re-seed.
+  assert.equal(persistence.snapshot!.users.length, realUserCount);
+});
+
+test('Supabase row mapping round-trips the snapshot without losing fields', () => {
+  // Build a minimal but representative snapshot and round-trip it through the
+  // row builders and reconstruction to prove no field is dropped.
+  const snapshot: ServerStateSnapshot = {
+    divisions: [
+      { id: 'div_x', name: 'X', code: 'X', description: 'd', indicators: [] },
+    ],
+    employees: [
+      { id: 'emp_x', name: 'Emp X', roleTitle: 'Staff', divisionId: 'div_x', divisionName: 'X', status: 'active' },
+    ],
+    assessments: [],
+    workLogs: [],
+    placementDeals: [],
+    priorYearRenewals: [],
+    priorYearRenewalOverrides: { 'baseline:div_x:Q4': 7 },
+    users: [
+      {
+        id: 'usr_x',
+        username: 'x',
+        displayName: 'X',
+        role: 'employee',
+        assignedDivisionIds: ['div_x'],
+        assignedEmployeeId: 'emp_x',
+        isActive: true,
+        passwordHash: 'salt:hash',
+        createdAtIso: '2026-01-01T00:00:00.000Z',
+      },
+    ],
+  };
+
+  const rows = snapshotToTableRows(snapshot);
+  const rebuilt = tableDataToSnapshot({
+    users: rows.users.map((r) => r.data as never),
+    divisions: rows.divisions.map((r) => r.data as never),
+    employees: rows.employees.map((r) => r.data as never),
+    assessments: rows.assessments.map((r) => r.data as never),
+    workLogs: rows.work_logs.map((r) => r.data as never),
+    placementDeals: rows.placement_deals.map((r) => r.data as never),
+    priorYearRenewals: rows.prior_year_renewals.map((r) => r.data as never),
+    overrides: rows.prior_year_renewal_overrides,
+  });
+
+  assert.deepEqual(rebuilt, snapshot);
 });
 
 test('Vercel API index handler normalizes rewritten __route and query parameters accurately', async () => {

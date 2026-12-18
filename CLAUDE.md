@@ -25,13 +25,17 @@ npm run test         # unit test (node:test via tsx)
 
 ## Peta data (penting)
 
-Sumber kebenaran adalah **Express `authStore`**, diakses frontend lewat `src/services/apiClient.ts`. Seluruh state disimpan sebagai satu dokumen JSON, dipersist ke **Upstash Redis / Vercel KV** bila env-nya diisi; bila tidak, jatuh ke `/tmp` (**tidak permanen di Vercel** — lihat catatan di bawah).
+Sumber kebenaran adalah **Express `authStore`**, diakses frontend lewat `src/services/apiClient.ts`. Penyimpanan permanen di **Supabase (Postgres)** — lihat `server/supabaseBackend.ts` dan skema di `supabase/schema.sql`. Setiap entitas punya satu tabel (satu baris per objek) dengan kolom mirror + kolom `data jsonb` (sumber rekonstruksi). authStore memuat seluruh snapshot saat cold-start dan menulis-ulang (write-through) saat ada perubahan.
 
-Ada jalur penyimpanan **kedua** yang masih aktif: **Firebase/Firestore** (`src/firebase.ts`, `src/services/kpiFirestore.ts`) sebagai mirror untuk HR Master. Dua sistem ini bisa saling bentrok dan dijadwalkan untuk disatukan (rencana migrasi ke Supabase).
+- Di **serverless (Vercel)**: penyimpanan **hanya** Supabase. Tidak ada fallback `/tmp` (sengaja dibuang karena ephemeral).
+- Di **dev lokal**: tanpa env Supabase, state di-cache ke `.data/` (file JSON) seperti biasa.
+- Saat store Supabase masih kosong, di-seed otomatis dengan kerangka KPI + 15 karyawan + akun login (tanpa data draft).
+
+Catatan: masih ada jalur **Firebase/Firestore** lama (`src/firebase.ts`, `src/services/kpiFirestore.ts`) sebagai mirror HR — dijadwalkan dihapus di PR lanjutan agar hanya ada satu sumber kebenaran.
 
 ## Environment variables (Vercel)
 
-- `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` (atau `KV_REST_API_URL` / `KV_REST_API_TOKEN`) — **wajib untuk produksi** agar data permanen. Tanpa ini, data jatuh ke `/tmp` yang terhapus antar-permintaan serverless.
+- `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` — **wajib untuk produksi** agar data permanen (biasanya di-inject otomatis oleh integrasi Supabase di Vercel). Tanpa ini, serverless jalan tanpa penyimpanan permanen.
 - `SESSION_SECRET` — string acak ≥32 karakter, agar token sesi konsisten antar instance.
 - `HR_MASTER_PASSWORD` — opsional; bila kosong, password HR Master di-klaim lewat form saat pertama kali.
 
