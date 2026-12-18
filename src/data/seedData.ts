@@ -1658,7 +1658,8 @@ export function buildSeedAssessmentsAndLogs(): {
  */
 export function buildBlankAssessments(
   employees: EmployeeRecord[] = SEED_EMPLOYEES,
-  divisions: DivisionTemplate[] = SEED_DIVISIONS
+  divisions: DivisionTemplate[] = SEED_DIVISIONS,
+  year: number = DEFAULT_YEAR
 ): QuarterlyAssessment[] {
   const assessments: QuarterlyAssessment[] = [];
   const divisionMap = new Map(divisions.map((d) => [d.id, d]));
@@ -1685,17 +1686,17 @@ export function buildBlankAssessments(
       }));
 
       assessments.push({
-        id: `asmt_${emp.id}_${DEFAULT_YEAR}_${quarter}`,
+        id: `asmt_${emp.id}_${year}_${quarter}`,
         employeeId: emp.id,
         divisionId: division.id,
         quarter,
-        year: DEFAULT_YEAR,
+        year,
         indicatorEntries: entries,
         totalScore: 0,
         ratingCategory: 'Cukup (Fair)',
         managerNote: '',
         status: 'draft',
-        updatedAtIso: `${DEFAULT_YEAR}-01-01T00:00:00.000Z`,
+        updatedAtIso: `${year}-01-01T00:00:00.000Z`,
       });
     });
   }

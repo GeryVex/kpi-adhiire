@@ -282,7 +282,11 @@ test('Server enforces strict role isolation and dual-role Head self-assessment g
   assert.equal(dirData.assessments.length, 0);
   assert.equal(dirData.workLogs.length, 0);
   assert.ok(dirData.directorSummary !== null);
-  assert.equal(dirData.directorSummary.quarterSummaries.Q4.length, 7);
+  // Ringkasan direktur kini PER-TAHUN (breakdown YTD): map byYear per tahun tersedia.
+  assert.ok(Array.isArray(dirData.availableYears));
+  assert.ok(dirData.availableYears.includes(2026));
+  assert.ok(dirData.directorSummary.byYear[2026] !== undefined);
+  assert.equal(dirData.directorSummary.byYear[2026].quarterSummaries.Q4.length, 7);
 
   // Direktur cannot mutate assessments or HR attendance
   assert.throws(
@@ -1025,3 +1029,55 @@ test('Vercel API index handler normalizes rewritten __route and query parameters
 
 
 
+
+test('Per-year KPI: openAssessmentYear creates draft skeletons, grows availableYears, and keeps years isolated', () => {
+  const prevMasterPass = process.env.HR_MASTER_PASSWORD;
+  delete process.env.HR_MASTER_PASSWORD;
+  try {
+    const store = new KpiServerStore({ persistToDisk: false });
+    const hrSession = store.claimHrMaster({
+      displayName: 'HR Master',
+      username: 'hr',
+      password: 'MasterPass99!',
+    });
+    const hrActor = store.getUserById(hrSession.user.id)!;
+
+    // Awalnya hanya DEFAULT_YEAR (2026) yang tersedia.
+    const before = store.getScopedBootstrap(hrActor);
+    assert.ok(before.availableYears.includes(2026));
+    assert.equal(before.assessments.some((a) => a.year === 2027), false);
+    const count2026 = before.assessments.filter((a) => a.year === 2026).length;
+    assert.ok(count2026 > 0);
+
+    // HR membuka tahun 2027 → kerangka draft dibuat untuk tiap karyawan/kuartal.
+    const opened = store.openAssessmentYear(hrActor, 2027);
+    assert.equal(opened.year, 2027);
+    assert.ok(opened.availableYears.includes(2027));
+    assert.equal(opened.assessments.length, count2026);
+    assert.ok(opened.assessments.every((a) => a.year === 2027 && a.status === 'draft'));
+
+    // Idempoten: memanggil ulang tidak menduplikasi.
+    const again = store.openAssessmentYear(hrActor, 2027);
+    const after = store.getScopedBootstrap(hrActor);
+    assert.equal(
+      after.assessments.filter((a) => a.year === 2027).length,
+      opened.assessments.length
+    );
+    assert.equal(again.assessments.length, opened.assessments.length);
+    assert.ok(after.availableYears.includes(2026) && after.availableYears.includes(2027));
+
+    // Non-HR tidak boleh membuka tahun.
+    store.updateUserAccount(hrActor, 'usr_emp_relic', { newPassword: 'RelicPass99!' });
+    const relicActor = store.getUserById(store.login('relic', 'RelicPass99!').user.id)!;
+    assert.throws(
+      () => store.openAssessmentYear(relicActor, 2028),
+      (err: unknown) => err instanceof HttpError && err.statusCode === 403
+    );
+  } finally {
+    if (prevMasterPass !== undefined) {
+      process.env.HR_MASTER_PASSWORD = prevMasterPass;
+    } else {
+      delete process.env.HR_MASTER_PASSWORD;
+    }
+  }
+});

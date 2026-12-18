@@ -22,13 +22,20 @@ import type {
   WorkLogVerificationStatus,
 } from '../types/kpi';
 
-export interface DirectorSummaryPayload {
+export interface DirectorYearSummary {
   quarterSummaries: Record<Quarter, DivisionSummary[]>;
   quarterTrendsByDiv: Record<string, QuarterTrendPoint[]>;
   workLogCountsByQuarterAndDiv: Record<string, Record<string, number>>;
 }
 
+export interface DirectorSummaryPayload {
+  // Ringkasan direktur per-tahun. Kunci map = tahun (mis. 2026, 2027).
+  byYear: Record<number, DirectorYearSummary>;
+}
+
 export interface BootstrapPayload {
+  // Tahun-tahun yang memiliki data / sudah dibuka (urut menaik), untuk pemilih tahun.
+  availableYears: number[];
   user: UserAccountPublic;
   divisions: DivisionTemplate[];
   employees: EmployeeRecord[];
@@ -133,14 +140,33 @@ export function saveAssessmentApi(
 export function syncCompanyAchievementApi(
   token: string,
   quarter: Quarter,
-  companyActualPct: number
+  companyActualPct: number,
+  year?: number
 ): Promise<{ assessments: QuarterlyAssessment[] }> {
   return apiFetch<{ assessments: QuarterlyAssessment[] }>(
     '/api/kpi/company-achievement',
     token,
     {
       method: 'POST',
-      body: JSON.stringify({ quarter, companyActualPct }),
+      body: JSON.stringify({ quarter, companyActualPct, year }),
+    }
+  );
+}
+
+/**
+ * HR Master membuka tahun penilaian baru: membuat kerangka penilaian kosong
+ * (draft) untuk seluruh karyawan di tahun tersebut bila belum ada. Idempoten.
+ */
+export function openAssessmentYearApi(
+  token: string,
+  year: number
+): Promise<{ year: number; availableYears: number[]; assessments: QuarterlyAssessment[] }> {
+  return apiFetch<{ year: number; availableYears: number[]; assessments: QuarterlyAssessment[] }>(
+    '/api/kpi/open-year',
+    token,
+    {
+      method: 'POST',
+      body: JSON.stringify({ year }),
     }
   );
 }
@@ -423,11 +449,15 @@ export function setPriorYearBaselineOverrideApi(
 export async function downloadPlacementExcelApi(
   token: string,
   quarter: Quarter,
-  employeeId?: string
+  employeeId?: string,
+  year?: number
 ): Promise<string> {
   const params = new URLSearchParams({ quarter });
   if (employeeId) {
     params.set('employeeId', employeeId);
+  }
+  if (typeof year === 'number') {
+    params.set('year', String(year));
   }
   const res = await fetch(`/api/kpi/placement-deals/export-xlsx?${params.toString()}`, {
     headers: {
@@ -466,14 +496,15 @@ export function updateAttendanceDetailApi(
   token: string,
   employeeId: string,
   quarter: Quarter,
-  detail: QuarterlyAttendanceRecord
+  detail: QuarterlyAttendanceRecord,
+  year?: number
 ): Promise<{ assessment: QuarterlyAssessment }> {
   return apiFetch<{ assessment: QuarterlyAssessment }>(
     `/api/kpi/attendance/${encodeURIComponent(employeeId)}`,
     token,
     {
       method: 'PUT',
-      body: JSON.stringify({ quarter, detail }),
+      body: JSON.stringify({ quarter, detail, year }),
     }
   );
 }
@@ -481,14 +512,15 @@ export function updateAttendanceDetailApi(
 export function updateQuarterPolicyModeApi(
   token: string,
   quarter: Quarter,
-  policyMode: AttendancePolicyMode
+  policyMode: AttendancePolicyMode,
+  year?: number
 ): Promise<{ assessments: QuarterlyAssessment[] }> {
   return apiFetch<{ assessments: QuarterlyAssessment[] }>(
     '/api/kpi/attendance/policy',
     token,
     {
       method: 'POST',
-      body: JSON.stringify({ quarter, policyMode }),
+      body: JSON.stringify({ quarter, policyMode, year }),
     }
   );
 }
