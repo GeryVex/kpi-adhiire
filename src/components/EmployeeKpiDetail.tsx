@@ -28,6 +28,7 @@ import type {
 import {
   calculateObjectiveScoreFromRatio,
   calculateWeightedScore,
+  computeCumulativeBrokerageIdr,
   evaluatePlacementDealBreakdown,
   evaluateSubIndicatorBreakdown,
   formatFileSize,
@@ -85,6 +86,7 @@ interface EmployeeKpiDetailProps {
     quarter: Quarter,
     baselineCount: number | null
   ) => Promise<void> | void;
+  onSetBrokerageAnnualTarget?: (target: number | null) => Promise<void> | void;
   onDownloadPlacementExcel?: (scope: 'employee' | 'team') => Promise<void> | void;
   onRefreshPool?: () => Promise<void> | void;
   onExportPdf: () => void;
@@ -118,6 +120,7 @@ export function EmployeeKpiDetail({
   onAddPriorYearRenewal,
   onDeletePriorYearRenewal,
   onSetPriorYearBaselineOverride,
+  onSetBrokerageAnnualTarget,
   onDownloadPlacementExcel,
   onRefreshPool,
   onExportPdf,
@@ -169,6 +172,26 @@ export function EmployeeKpiDetail({
   const plc2Deals = plc2Indicator
     ? assessmentDeals.filter((d) => d.indicatorId === plc2Indicator.id)
     : [];
+
+  // Model A — Target Brokerage Income TAHUNAN (per tahun) + akumulasi income YTD
+  // (seluruh deal tim divisi s/d kuartal terpilih). Dipakai kartu realisasi & skor.
+  const brokerageAnnualTarget =
+    division.id === 'div_placement'
+      ? Math.max(
+          0,
+          Number(division.brokerageAnnualTargets?.[String(assessment.year)]) || 0
+        )
+      : 0;
+  const brokerageCumulativeActualIdr =
+    plc2Indicator && brokerageAnnualTarget > 0
+      ? computeCumulativeBrokerageIdr(
+          placementDeals,
+          division.id,
+          plc2Indicator.id,
+          assessment.year,
+          selectedQuarter
+        )
+      : 0;
   const entryMap = new Map(draft.indicatorEntries.map((e) => [e.indicatorId, e]));
 
   const updateEntryAndRecalculate = (
@@ -818,9 +841,17 @@ export function EmployeeKpiDetail({
             priorYearRenewals={quarterPriorRenewals}
             priorYearBaselineOverride={divisionPriorBaselineOverride}
             teamRenewalBoundCount={computedTeamRenewalBoundCount}
+            brokerageAnnualTarget={brokerageAnnualTarget}
+            brokerageCumulativeActualIdr={brokerageCumulativeActualIdr}
             selectedQuarter={selectedQuarter}
             canEdit={!isViewingSelfAsManager && Boolean(onAddPlacementDeal)}
             canVerify={!isViewingSelfAsManager && Boolean(onVerifyPlacementDeal)}
+            canManageBrokerageTarget={
+              !isViewingSelfAsManager && Boolean(onSetBrokerageAnnualTarget)
+            }
+            onSetBrokerageAnnualTarget={(target) =>
+              onSetBrokerageAnnualTarget?.(target)
+            }
             canManagePriorYear={
               !isViewingSelfAsManager &&
               Boolean(onSetPriorYearBaselineOverride)

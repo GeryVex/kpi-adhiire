@@ -393,6 +393,10 @@ export interface PlacementDealBreakdownResult {
     | 'none';
   totalTargetBrokerage: number;
   totalActualBrokerage: number;
+  // Model A: nominal target tahunan (IDR) & akumulasi income YTD (IDR). 0 bila
+  // target tahunan belum di-set (brokerage memakai perilaku lama per-deal).
+  brokerageAnnualTarget: number;
+  brokerageCumulativeActualIdr: number;
   primaryCurrency: PlacementCurrency;
   hasMixedCurrencies: boolean;
   currencyBreakdown: CurrencySubtotal[];
@@ -439,6 +443,34 @@ export function formatRupiah(amount: number, compact = false): string {
 }
 
 /**
+ * Model A — akumulasi Brokerage Income (YTD) dalam ekuivalen IDR: menjumlahkan
+ * `actualBrokerageIncome` seluruh deal divisi untuk satu tahun, dari Q1 s/d kuartal
+ * yang diminta (inklusif), dikonversi ke IDR memakai kurs acuan. Dipakai server (skor)
+ * maupun UI (kartu realisasi) agar hasilnya selalu konsisten.
+ */
+export function computeCumulativeBrokerageIdr(
+  deals: PlacementDealItem[],
+  divisionId: string,
+  indicatorId: string,
+  year: number,
+  uptoQuarter: Quarter
+): number {
+  const uptoIdx = QUARTERS.indexOf(uptoQuarter);
+  return deals.reduce((sum, deal) => {
+    if (
+      deal.divisionId !== divisionId ||
+      deal.indicatorId !== indicatorId ||
+      deal.year !== year ||
+      QUARTERS.indexOf(deal.quarter) > uptoIdx
+    ) {
+      return sum;
+    }
+    const rate = CURRENCY_IDR_REFERENCE_RATES[deal.currency ?? 'IDR'] ?? 1;
+    return sum + Math.max(0, Number(deal.actualBrokerageIncome) || 0) * rate;
+  }, 0);
+}
+
+/**
  * Evaluates Placement Indikator #2 (Brokerage Income Realization, Placement Hit Ratio,
  * Renewal Hit Ratio vs Prior-Year Baseline, Capacity Fulfillment) from Placement Deal rows.
  */
@@ -450,6 +482,12 @@ export function evaluatePlacementDealBreakdown(
     priorYearDeals?: PriorYearRenewalItem[];
     priorYearOverrideCount?: number | null;
     teamRenewalBoundCount?: number;
+    // Model A (kumulatif/YTD): bila target tahunan di-set (> 0), Brokerage Income
+    // Realization dihitung dari akumulasi income (YTD s/d kuartal berjalan) ÷ target
+    // tahunan — bukan lagi penjumlahan target per-deal. Nominal dalam ekuivalen IDR.
+    brokerageAnnualTarget?: number;
+    cumulativeActualBrokerageIdr?: number;
+    brokerageCumulativeLabel?: string;
   } = {}
 ): PlacementDealBreakdownResult {
   const specs = indicator.subIndicatorSpecs ?? [];
@@ -562,10 +600,24 @@ export function evaluatePlacementDealBreakdown(
       ? Math.max(0, priorYearRenewalBaseline - teamRenewalBoundAccounts)
       : Math.max(0, renewalAccounts - renewalBoundAccounts);
 
+  // Model A (kumulatif/YTD): target tahunan aktif bila di-set > 0.
+  const brokerageAnnualTarget =
+    typeof options.brokerageAnnualTarget === 'number' &&
+    Number.isFinite(options.brokerageAnnualTarget) &&
+    options.brokerageAnnualTarget > 0
+      ? options.brokerageAnnualTarget
+      : 0;
+  const cumulativeActualBrokerageIdr =
+    brokerageAnnualTarget > 0
+      ? Math.max(0, Number(options.cumulativeActualBrokerageIdr) || 0)
+      : 0;
+
   const brokerageActual =
-    totalTargetBrokerage > 0
-      ? roundTo((totalActualBrokerage / totalTargetBrokerage) * 100, 1)
-      : null;
+    brokerageAnnualTarget > 0
+      ? roundTo((cumulativeActualBrokerageIdr / brokerageAnnualTarget) * 100, 1)
+      : totalTargetBrokerage > 0
+        ? roundTo((totalActualBrokerage / totalTargetBrokerage) * 100, 1)
+        : null;
   const placementHitActual =
     totalAccounts > 0 ? roundTo((boundAccounts / totalAccounts) * 100, 1) : null;
   const renewalHitActual =
@@ -579,12 +631,17 @@ export function evaluatePlacementDealBreakdown(
       ? roundTo((totalPlacedCapacity / totalRequestedCapacity) * 100, 1)
       : null;
 
+  const ytdSuffix = options.brokerageCumulativeLabel
+    ? ` (${options.brokerageCumulativeLabel})`
+    : '';
   const brokerageNumeratorLabel =
-    totalTargetBrokerage <= 0
-      ? 'Belum ada target brokerage'
-      : hasMixedCurrencies
-        ? `Eq. ${formatCurrencyAmount(totalActualBrokerage, 'IDR', true)} / ${formatCurrencyAmount(totalTargetBrokerage, 'IDR', true)}`
-        : `${formatCurrencyAmount(totalActualBrokerage, primaryCurrency, true)} / ${formatCurrencyAmount(totalTargetBrokerage, primaryCurrency, true)}`;
+    brokerageAnnualTarget > 0
+      ? `${formatCurrencyAmount(cumulativeActualBrokerageIdr, 'IDR', true)} / ${formatCurrencyAmount(brokerageAnnualTarget, 'IDR', true)}${ytdSuffix}`
+      : totalTargetBrokerage <= 0
+        ? 'Belum ada target brokerage'
+        : hasMixedCurrencies
+          ? `Eq. ${formatCurrencyAmount(totalActualBrokerage, 'IDR', true)} / ${formatCurrencyAmount(totalTargetBrokerage, 'IDR', true)}`
+          : `${formatCurrencyAmount(totalActualBrokerage, primaryCurrency, true)} / ${formatCurrencyAmount(totalTargetBrokerage, primaryCurrency, true)}`;
 
   const renewalFormulaSummary =
     priorYearRenewalBaseline > 0
@@ -613,9 +670,12 @@ export function evaluatePlacementDealBreakdown(
       weight: wBrokerage,
       targetValue: tBrokerage,
       actualValue: brokerageActual,
-      formulaSummary: hasMixedCurrencies
-        ? 'Actual ÷ Target Brokerage Income (dikonversi ekuivalen IDR)'
-        : 'Total Actual Brokerage Income ÷ Total Target Brokerage Income',
+      formulaSummary:
+        brokerageAnnualTarget > 0
+          ? 'Akumulasi Brokerage Income (YTD) ÷ Target Brokerage Income Tahunan'
+          : hasMixedCurrencies
+            ? 'Actual ÷ Target Brokerage Income (dikonversi ekuivalen IDR)'
+            : 'Total Actual Brokerage Income ÷ Total Target Brokerage Income',
       numeratorLabel: brokerageNumeratorLabel,
     },
     {
@@ -714,6 +774,8 @@ export function evaluatePlacementDealBreakdown(
     renewalBaselineSource,
     totalTargetBrokerage,
     totalActualBrokerage,
+    brokerageAnnualTarget,
+    brokerageCumulativeActualIdr: cumulativeActualBrokerageIdr,
     primaryCurrency,
     hasMixedCurrencies,
     currencyBreakdown,
@@ -737,7 +799,12 @@ export function evaluateIndicatorEntry(
   indicatorLogs: WorkLogItem[] = [],
   indicatorPlacementDeals: PlacementDealItem[] = [],
   priorYearRenewalCount?: number,
-  teamRenewalBoundCount?: number
+  teamRenewalBoundCount?: number,
+  placementOptions: {
+    brokerageAnnualTarget?: number;
+    cumulativeActualBrokerageIdr?: number;
+    brokerageCumulativeLabel?: string;
+  } = {}
 ): IndicatorEntry {
   let actual = entry.actualValue;
   let target = entry.targetValue > 0 ? entry.targetValue : indicator.defaultTargetValue;
@@ -765,7 +832,9 @@ export function evaluateIndicatorEntry(
   // Placement Indicator #2 derives weighted realization directly from Placement deals & shared prior-year renewal baseline
   if (
     indicator.id === 'plc_2' &&
-    (indicatorPlacementDeals.length > 0 || (priorYearRenewalCount ?? 0) > 0)
+    (indicatorPlacementDeals.length > 0 ||
+      (priorYearRenewalCount ?? 0) > 0 ||
+      (placementOptions.brokerageAnnualTarget ?? 0) > 0)
   ) {
     const placementBreakdown = evaluatePlacementDealBreakdown(
       indicator,
@@ -773,6 +842,9 @@ export function evaluateIndicatorEntry(
       {
         priorYearRenewalCount,
         teamRenewalBoundCount,
+        brokerageAnnualTarget: placementOptions.brokerageAnnualTarget,
+        cumulativeActualBrokerageIdr: placementOptions.cumulativeActualBrokerageIdr,
+        brokerageCumulativeLabel: placementOptions.brokerageCumulativeLabel,
       }
     );
     return {
@@ -866,6 +938,28 @@ export function recalculateAssessment(
           ).length
         : undefined;
 
+  // Model A — Brokerage Income Realization: target TAHUNAN (per tahun, di-set Atasan),
+  // realisasi = akumulasi income YTD (seluruh deal divisi s/d kuartal berjalan, dalam
+  // ekuivalen IDR) ÷ target tahunan. Dihitung sekali per assessment (sama untuk seluruh
+  // staf Placement pada tahun & kuartal yang sama) agar mencerminkan target perusahaan.
+  const brokerageAnnualTarget =
+    division.id === 'div_placement'
+      ? Math.max(0, Number(division.brokerageAnnualTargets?.[String(assessment.year)]) || 0)
+      : 0;
+  const currentQuarterIndex = QUARTERS.indexOf(assessment.quarter);
+  const cumulativeActualBrokerageIdr =
+    brokerageAnnualTarget > 0
+      ? computeCumulativeBrokerageIdr(
+          placementDeals,
+          assessment.divisionId,
+          'plc_2',
+          assessment.year,
+          assessment.quarter
+        )
+      : 0;
+  const brokerageCumulativeLabel =
+    currentQuarterIndex <= 0 ? assessment.quarter : `YTD s/d ${assessment.quarter}`;
+
   const nextEntries: IndicatorEntry[] = division.indicators.map((ind) => {
     const existing = entryMap.get(ind.id) ?? {
       indicatorId: ind.id,
@@ -905,7 +999,14 @@ export function recalculateAssessment(
       logsForIndicator,
       dealsForIndicator,
       ind.id === 'plc_2' && priorYearBaseline > 0 ? priorYearBaseline : undefined,
-      ind.id === 'plc_2' ? teamRenewalBoundCount : undefined
+      ind.id === 'plc_2' ? teamRenewalBoundCount : undefined,
+      ind.id === 'plc_2'
+        ? {
+            brokerageAnnualTarget,
+            cumulativeActualBrokerageIdr,
+            brokerageCumulativeLabel,
+          }
+        : {}
     );
   });
 

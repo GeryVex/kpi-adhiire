@@ -347,6 +347,19 @@ export function createApiApp(): express.Express {
   );
 
   app.put(
+    '/api/kpi/placement/brokerage-annual-target',
+    requireAuth,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const result = store.setBrokerageAnnualTarget(req.authUser!, req.body ?? {});
+        await finishMutation(res, result);
+      } catch (err) {
+        handleRouteError(err, res);
+      }
+    }
+  );
+
+  app.put(
     '/api/kpi/attendance/:employeeId',
     requireAuth,
     async (req: AuthenticatedRequest, res) => {

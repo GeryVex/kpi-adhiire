@@ -1103,3 +1103,64 @@ test('Per-year KPI: openAssessmentYear creates draft skeletons, grows availableY
     }
   }
 });
+
+test('Target Brokerage Income tahunan: hanya Atasan/HR yang bisa set, disimpan per divisi+tahun, dan Karyawan 403', () => {
+  const prevMasterPass = process.env.HR_MASTER_PASSWORD;
+  delete process.env.HR_MASTER_PASSWORD;
+  try {
+    const store = new KpiServerStore({ persistToDisk: false });
+    const hrSession = store.claimHrMaster({
+      displayName: 'HR Master',
+      username: 'hr',
+      password: 'MasterPass99!',
+    });
+    const hrActor = store.getUserById(hrSession.user.id)!;
+    store.updateUserAccount(hrActor, 'usr_emp_relic', { newPassword: 'RelicPass99!' });
+    store.updateUserAccount(hrActor, 'usr_mgr_syah', { newPassword: 'SyahPass99!' });
+    store.updateUserAccount(hrActor, 'usr_mgr_erica', { newPassword: 'EricaPass99!' });
+
+    const relicActor = store.getUserById(store.login('relic', 'RelicPass99!').user.id)!;
+    const syahActor = store.getUserById(store.login('syah', 'SyahPass99!').user.id)!;
+    const ericaActor = store.getUserById(store.login('erica', 'EricaPass99!').user.id)!;
+
+    // Karyawan tidak boleh mengatur target tahunan
+    assert.throws(
+      () => store.setBrokerageAnnualTarget(relicActor, { year: 2027, target: 38_000_000_000 }),
+      /Atasan Placement atau HR/
+    );
+    // Atasan divisi LAIN (Erica, bukan Placement) juga ditolak
+    assert.throws(
+      () => store.setBrokerageAnnualTarget(ericaActor, { year: 2027, target: 38_000_000_000 }),
+      /divisi Placement/
+    );
+
+    // Atasan Placement (Syah) berhasil menetapkan target tahunan
+    const res = store.setBrokerageAnnualTarget(syahActor, {
+      year: 2027,
+      target: 38_000_000_000,
+    });
+    assert.equal(res.brokerageAnnualTargets['2027'], 38_000_000_000);
+    assert.equal(res.year, 2027);
+
+    // Target tersimpan di objek divisi & ikut terkirim ke bootstrap
+    const syahBootstrap = store.getScopedBootstrap(syahActor);
+    const plcDiv = syahBootstrap.divisions.find((d) => d.id === 'div_placement')!;
+    assert.equal(plcDiv.brokerageAnnualTargets?.['2027'], 38_000_000_000);
+
+    // Menghapus target (null) mengembalikan ke perilaku per-deal
+    const cleared = store.setBrokerageAnnualTarget(syahActor, { year: 2027, target: null });
+    assert.equal(cleared.brokerageAnnualTargets['2027'], undefined);
+
+    // Nilai negatif ditolak
+    assert.throws(
+      () => store.setBrokerageAnnualTarget(hrActor, { year: 2027, target: -5 }),
+      /angka >= 0/
+    );
+  } finally {
+    if (prevMasterPass === undefined) {
+      delete process.env.HR_MASTER_PASSWORD;
+    } else {
+      process.env.HR_MASTER_PASSWORD = prevMasterPass;
+    }
+  }
+});
