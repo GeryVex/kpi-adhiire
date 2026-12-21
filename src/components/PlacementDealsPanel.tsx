@@ -73,10 +73,13 @@ interface PlacementDealsPanelProps {
   priorYearRenewals?: PriorYearRenewalItem[];
   priorYearBaselineOverride?: number | null;
   teamRenewalBoundCount?: number;
+  brokerageAnnualTarget?: number;
+  brokerageCumulativeActualIdr?: number;
   selectedQuarter: Quarter;
   canEdit: boolean;
   canVerify: boolean;
   canManagePriorYear?: boolean;
+  canManageBrokerageTarget?: boolean;
   allowTeamExcelExport?: boolean;
   onAddDeal: (payload: PlacementDealFormPayload) => Promise<void> | void;
   onUpdateDeal: (dealId: string, payload: PlacementDealFormPayload) => Promise<void> | void;
@@ -85,6 +88,7 @@ interface PlacementDealsPanelProps {
   onAddPriorYearRenewal?: (payload: PriorYearRenewalFormPayload) => Promise<void> | void;
   onDeletePriorYearRenewal?: (itemId: string) => Promise<void> | void;
   onSetPriorYearBaselineOverride?: (baselineCount: number | null) => Promise<void> | void;
+  onSetBrokerageAnnualTarget?: (target: number | null) => Promise<void> | void;
   onDownloadExcel: (scope: 'employee' | 'team') => Promise<void> | void;
   onRefreshPool?: () => Promise<void> | void;
 }
@@ -97,10 +101,13 @@ export function PlacementDealsPanel({
   priorYearRenewals = [],
   priorYearBaselineOverride = null,
   teamRenewalBoundCount,
+  brokerageAnnualTarget = 0,
+  brokerageCumulativeActualIdr = 0,
   selectedQuarter,
   canEdit,
   canVerify,
   canManagePriorYear = false,
+  canManageBrokerageTarget = false,
   allowTeamExcelExport = false,
   onAddDeal,
   onUpdateDeal,
@@ -109,6 +116,7 @@ export function PlacementDealsPanel({
   onAddPriorYearRenewal,
   onDeletePriorYearRenewal,
   onSetPriorYearBaselineOverride,
+  onSetBrokerageAnnualTarget,
   onDownloadExcel,
   onRefreshPool,
 }: PlacementDealsPanelProps) {
@@ -152,6 +160,12 @@ export function PlacementDealsPanel({
     priorYearBaselineOverride ? String(priorYearBaselineOverride) : ''
   );
   const [isSavingBaseline, setIsSavingBaseline] = useState(false);
+  // Target Brokerage Income TAHUNAN (Model A)
+  const [brokerageTargetInput, setBrokerageTargetInput] = useState(
+    brokerageAnnualTarget > 0 ? String(brokerageAnnualTarget) : ''
+  );
+  const [isSavingBrokerageTarget, setIsSavingBrokerageTarget] = useState(false);
+  const [brokerageTargetError, setBrokerageTargetError] = useState<string | null>(null);
   const [showPriorForm, setShowPriorForm] = useState(false);
   const [pyAccount, setPyAccount] = useState('');
   const [pyCedant, setPyCedant] = useState('');
@@ -171,14 +185,33 @@ export function PlacementDealsPanel({
     setTbaTargetInput(priorYearBaselineOverride ? String(priorYearBaselineOverride) : '');
   }, [priorYearBaselineOverride, selectedQuarter]);
 
+  useEffect(() => {
+    setBrokerageTargetInput(brokerageAnnualTarget > 0 ? String(brokerageAnnualTarget) : '');
+    setBrokerageTargetError(null);
+  }, [brokerageAnnualTarget, assessment.year]);
+
+  const brokerageCumulativeLabel =
+    selectedQuarter === 'Q1' ? 'Q1' : `YTD s/d ${selectedQuarter}`;
   const breakdown = useMemo(
     () =>
       evaluatePlacementDealBreakdown(indicator, deals, {
         priorYearDeals: priorYearRenewals,
         priorYearOverrideCount: priorYearBaselineOverride,
         teamRenewalBoundCount,
+        brokerageAnnualTarget,
+        cumulativeActualBrokerageIdr: brokerageCumulativeActualIdr,
+        brokerageCumulativeLabel,
       }),
-    [indicator, deals, priorYearRenewals, priorYearBaselineOverride, teamRenewalBoundCount]
+    [
+      indicator,
+      deals,
+      priorYearRenewals,
+      priorYearBaselineOverride,
+      teamRenewalBoundCount,
+      brokerageAnnualTarget,
+      brokerageCumulativeActualIdr,
+      brokerageCumulativeLabel,
+    ]
   );
 
   const filteredDeals = useMemo(() => {
@@ -408,6 +441,75 @@ export function PlacementDealsPanel({
     }
   };
 
+  const handleApplyBrokerageTarget = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onSetBrokerageAnnualTarget) return;
+    const raw = brokerageTargetInput.trim();
+    setBrokerageTargetError(null);
+    if (!raw) {
+      setIsSavingBrokerageTarget(true);
+      try {
+        await onSetBrokerageAnnualTarget(null);
+        setPanelNotice(
+          `Target Brokerage Income tahunan ${assessment.year} dihapus — Brokerage Income Realization kembali memakai target per-deal.`
+        );
+        window.setTimeout(() => setPanelNotice(null), 4000);
+      } catch (err) {
+        setBrokerageTargetError(
+          err instanceof Error ? err.message : 'Gagal menghapus target.'
+        );
+      } finally {
+        setIsSavingBrokerageTarget(false);
+      }
+      return;
+    }
+
+    const parsed = Math.round(Number(raw));
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      setBrokerageTargetError('Target Brokerage Income tahunan harus angka lebih dari 0.');
+      return;
+    }
+    setIsSavingBrokerageTarget(true);
+    try {
+      await onSetBrokerageAnnualTarget(parsed);
+      setPanelNotice(
+        `Target Brokerage Income tahunan ${assessment.year} diatur ke ${formatRupiah(parsed, true)} — realisasi kumulatif (YTD) diperbarui otomatis.`
+      );
+      window.setTimeout(() => setPanelNotice(null), 4000);
+    } catch (err) {
+      setBrokerageTargetError(
+        err instanceof Error ? err.message : 'Gagal menyimpan target Brokerage Income.'
+      );
+    } finally {
+      setIsSavingBrokerageTarget(false);
+    }
+  };
+
+  const handleClearBrokerageTarget = async () => {
+    if (!onSetBrokerageAnnualTarget) return;
+    setBrokerageTargetError(null);
+    setIsSavingBrokerageTarget(true);
+    try {
+      await onSetBrokerageAnnualTarget(null);
+      setBrokerageTargetInput('');
+      setPanelNotice(
+        `Target Brokerage Income tahunan ${assessment.year} dihapus — kembali memakai target per-deal.`
+      );
+      window.setTimeout(() => setPanelNotice(null), 4000);
+    } catch (err) {
+      setBrokerageTargetError(
+        err instanceof Error ? err.message : 'Gagal menghapus target.'
+      );
+    } finally {
+      setIsSavingBrokerageTarget(false);
+    }
+  };
+
+  const brokerageProgressPct =
+    brokerageAnnualTarget > 0
+      ? Math.round((brokerageCumulativeActualIdr / brokerageAnnualTarget) * 1000) / 10
+      : 0;
+
   const handleApplyBaselineOverride = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!onSetPriorYearBaselineOverride) return;
@@ -584,6 +686,105 @@ export function PlacementDealsPanel({
               </div>
             </div>
           </div>
+        </div>
+
+        {/* 2.1 Brokerage Income Realization — Target TAHUNAN (Model A: kumulatif/YTD) */}
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-4 space-y-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-0.5">
+              <div className="text-[11px] font-mono font-semibold text-emerald-700">
+                2.1 BROKERAGE INCOME REALIZATION · TARGET TAHUNAN
+              </div>
+              <h3 className="text-sm font-bold text-slate-900">
+                Target Brokerage Income {assessment.year} (akumulasi YTD)
+              </h3>
+              <p className="text-[11px] text-slate-600 max-w-xl">
+                Target di-set <strong>per tahun</strong> (hanya Atasan/HR). Persentase tiap
+                triwulan bersifat <strong>kumulatif</strong>: total income yang terkumpul sejak
+                Q1 sampai triwulan berjalan dibagi target tahunan.
+              </p>
+            </div>
+            {brokerageAnnualTarget > 0 && (
+              <div className="text-right shrink-0">
+                <div className="text-[11px] text-slate-500">
+                  Realisasi {brokerageCumulativeLabel}
+                </div>
+                <div className="text-xl font-bold font-mono tabular-nums text-emerald-700">
+                  {brokerageProgressPct.toFixed(1)}%
+                </div>
+              </div>
+            )}
+          </div>
+
+          {brokerageAnnualTarget > 0 ? (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] text-slate-600">
+                <span>
+                  Terkumpul: <strong>{formatRupiah(brokerageCumulativeActualIdr, true)}</strong>
+                </span>
+                <span>
+                  Target tahunan: <strong>{formatRupiah(brokerageAnnualTarget, true)}</strong>
+                </span>
+              </div>
+              <div className="h-2.5 w-full rounded-full bg-emerald-100 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-emerald-500 transition-all"
+                  style={{ width: `${Math.min(100, Math.max(0, brokerageProgressPct))}%` }}
+                />
+              </div>
+            </div>
+          ) : (
+            <p className="text-[11px] text-slate-500 italic">
+              Belum ada target tahunan. Brokerage Income Realization sementara memakai
+              penjumlahan target per-deal.{' '}
+              {canManageBrokerageTarget
+                ? 'Isi target di bawah untuk beralih ke model kumulatif.'
+                : ''}
+            </p>
+          )}
+
+          {canManageBrokerageTarget && onSetBrokerageAnnualTarget && (
+            <form
+              onSubmit={handleApplyBrokerageTarget}
+              className="flex flex-wrap items-end gap-2 pt-1"
+            >
+              <div className="flex-1 min-w-[180px]">
+                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                  Target Brokerage Income {assessment.year} (Rp)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step={1000000}
+                  inputMode="numeric"
+                  value={brokerageTargetInput}
+                  onChange={(e) => setBrokerageTargetInput(e.target.value)}
+                  placeholder="mis. 38000000000"
+                  className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm tabular-nums focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={isSavingBrokerageTarget}
+                className="rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+              >
+                {isSavingBrokerageTarget ? 'Menyimpan…' : 'Simpan Target'}
+              </button>
+              {brokerageAnnualTarget > 0 && (
+                <button
+                  type="button"
+                  disabled={isSavingBrokerageTarget}
+                  onClick={() => void handleClearBrokerageTarget()}
+                  className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-60"
+                >
+                  Hapus
+                </button>
+              )}
+              {brokerageTargetError && (
+                <p className="w-full text-[11px] text-rose-600">{brokerageTargetError}</p>
+              )}
+            </form>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">

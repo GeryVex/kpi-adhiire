@@ -1405,13 +1405,22 @@ export class KpiServerStore {
         updatedDivisionAssessments: [],
       };
     }
+    // Model A — bila Target Brokerage Income tahunan aktif, Brokerage Income Realization
+    // bersifat kumulatif (YTD). Maka perubahan deal di kuartal Qn turut memengaruhi
+    // Qn..Q4 (penyebut target tahunan, pembilang akumulasi). Recalc kuartal tsb & semua
+    // kuartal sesudahnya pada tahun berjalan. Tanpa target tahunan: hanya kuartal itu.
+    const annualTargetActive =
+      (plcDiv.brokerageAnnualTargets?.[String(DEFAULT_YEAR)] ?? 0) > 0;
+    const fromQuarterIdx = QUARTERS.indexOf(quarter);
     const updatedDivisionAssessments: QuarterlyAssessment[] = [];
     const nextAssessments = this.state.assessments.map((a) => {
-      if (
+      const inScope =
         a.divisionId === 'div_placement' &&
-        a.quarter === quarter &&
-        a.year === DEFAULT_YEAR
-      ) {
+        a.year === DEFAULT_YEAR &&
+        (annualTargetActive
+          ? QUARTERS.indexOf(a.quarter) >= fromQuarterIdx
+          : a.quarter === quarter);
+      if (inScope) {
         const recalc = recalculateAssessment(
           plcDiv,
           a,
@@ -2570,6 +2579,96 @@ export class KpiServerStore {
     return {
       priorYearRenewalOverrides: nextOverrides,
       assessment: primaryAssessment,
+      updatedDivisionAssessments,
+    };
+  }
+
+  /**
+   * Model A — menetapkan Target Brokerage Income TAHUNAN divisi Placement (per tahun).
+   * Hanya Atasan Placement / HR. Target disimpan di objek divisi (data jsonb, tanpa
+   * migrasi skema). Setelah di-set, seluruh penilaian Placement tahun tsb di-recalc
+   * agar skor Brokerage Income Realization memakai akumulasi YTD ÷ target tahunan.
+   */
+  public setBrokerageAnnualTarget(
+    actor: StoredUserRecord,
+    payload: { year?: number; target: number | null }
+  ): {
+    brokerageAnnualTargets: Record<string, number>;
+    divisionId: string;
+    year: number;
+    assessment: QuarterlyAssessment | null;
+    updatedDivisionAssessments: QuarterlyAssessment[];
+  } {
+    if (actor.role !== 'hr' && actor.role !== 'manager') {
+      throw new HttpError(
+        403,
+        'Hanya Atasan Placement atau HR yang dapat mengatur Target Brokerage Income tahunan.'
+      );
+    }
+    if (actor.role === 'manager' && !actor.assignedDivisionIds.includes('div_placement')) {
+      throw new HttpError(403, 'Anda tidak berwenang mengatur target divisi Placement.');
+    }
+
+    const year = Number.isFinite(Number(payload.year))
+      ? Math.round(Number(payload.year))
+      : DEFAULT_YEAR;
+    if (year < 2000 || year > 2200) {
+      throw new HttpError(400, 'Tahun target tidak valid.');
+    }
+
+    const plcDiv = this.state.divisions.find((d) => d.id === 'div_placement');
+    if (!plcDiv) {
+      throw new HttpError(404, 'Divisi Placement tidak ditemukan.');
+    }
+
+    const yearKey = String(year);
+    const nextTargets: Record<string, number> = { ...(plcDiv.brokerageAnnualTargets ?? {}) };
+    if (payload.target === null || Number(payload.target) === 0) {
+      delete nextTargets[yearKey];
+    } else {
+      const parsed = Math.round(Number(payload.target));
+      if (!Number.isFinite(parsed) || parsed < 0 || parsed > 1_000_000_000_000_000) {
+        throw new HttpError(
+          400,
+          'Nilai Target Brokerage Income tahunan harus angka >= 0 dan wajar.'
+        );
+      }
+      nextTargets[yearKey] = parsed;
+    }
+
+    const nextDivisions = this.state.divisions.map((d) =>
+      d.id === 'div_placement' ? { ...d, brokerageAnnualTargets: nextTargets } : d
+    );
+    const nextPlcDiv = nextDivisions.find((d) => d.id === 'div_placement')!;
+
+    const updatedDivisionAssessments: QuarterlyAssessment[] = [];
+    const nextAssessments = this.state.assessments.map((a) => {
+      if (a.divisionId === 'div_placement' && a.year === year) {
+        const recalc = recalculateAssessment(
+          nextPlcDiv,
+          a,
+          this.state.workLogs,
+          this.state.placementDeals,
+          this.state.priorYearRenewals,
+          this.state.priorYearRenewalOverrides
+        );
+        updatedDivisionAssessments.push(recalc);
+        return recalc;
+      }
+      return a;
+    });
+
+    this.saveState({
+      ...this.state,
+      divisions: nextDivisions,
+      assessments: nextAssessments,
+    });
+
+    return {
+      brokerageAnnualTargets: nextTargets,
+      divisionId: 'div_placement',
+      year,
+      assessment: updatedDivisionAssessments[0] ?? null,
       updatedDivisionAssessments,
     };
   }

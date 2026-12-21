@@ -10,6 +10,7 @@ import {
   canPortalEditIndicator,
   canUserAccessEmployee,
   canUserMutateWorkLog,
+  computeCumulativeBrokerageIdr,
   computeDivisionSummaries,
   computeQuarterlyTrend,
   evaluateIndicatorEntry,
@@ -688,3 +689,92 @@ test('Placement prior-year TBA baseline (e.g. 20 / 100), multi-currency USD+IDR 
 
 
 
+
+test('Model A — Brokerage Income Realization memakai target TAHUNAN & akumulasi kumulatif (YTD)', () => {
+  const divPlc = SEED_DIVISIONS.find((d) => d.id === 'div_placement')!;
+  const plc2 = divPlc.indicators.find((i) => i.id === 'plc_2')!;
+
+  const mkDeal = (id: string, quarter: 'Q1' | 'Q2', actual: number) => ({
+    id,
+    assessmentId: `asmt_${quarter}`,
+    employeeId: 'emp_relic',
+    divisionId: 'div_placement',
+    indicatorId: 'plc_2',
+    quarter,
+    year: 2027,
+    accountInsured: `Akun ${id}`,
+    cedant: 'PT Asuransi X',
+    lineOfBusiness: 'PAR' as const,
+    placementOwner: 'Relic',
+    dealType: 'New' as const,
+    currency: 'IDR' as const,
+    targetBrokerageIncome: actual,
+    actualBrokerageIncome: actual,
+    requestedCapacityPct: 100,
+    placedCapacityPct: 100,
+    reinsurancePanel: 'Panel',
+    brokerReinsurance: 'PT Adhilintas Reinsurance Brokers',
+    status: 'Bound' as const,
+    remarks: '',
+    createdAtIso: '2027-01-01T00:00:00.000Z',
+    updatedAtIso: '2027-01-01T00:00:00.000Z',
+  });
+
+  const q1Deal = mkDeal('b1', 'Q1', 3_000_000_000);
+  const q2Deal = mkDeal('b2', 'Q2', 3_000_000_000);
+  const allDeals = [q1Deal, q2Deal];
+  const annualTarget = 38_000_000_000;
+
+  // Akumulasi YTD: Q1 = 3M, Q2 = Q1+Q2 = 6M
+  assert.equal(
+    computeCumulativeBrokerageIdr(allDeals, 'div_placement', 'plc_2', 2027, 'Q1'),
+    3_000_000_000
+  );
+  assert.equal(
+    computeCumulativeBrokerageIdr(allDeals, 'div_placement', 'plc_2', 2027, 'Q2'),
+    6_000_000_000
+  );
+
+  // Q1: 3M / 38M = 7,9%
+  const q1 = evaluatePlacementDealBreakdown(plc2, [q1Deal], {
+    brokerageAnnualTarget: annualTarget,
+    cumulativeActualBrokerageIdr: 3_000_000_000,
+  });
+  assert.equal(q1.items[0].key, 'brokerage');
+  assert.equal(q1.items[0].actualValue, 7.9);
+  assert.equal(q1.brokerageAnnualTarget, annualTarget);
+
+  // Q2 kumulatif: 6M / 38M = 15,8%
+  const q2 = evaluatePlacementDealBreakdown(plc2, [q2Deal], {
+    brokerageAnnualTarget: annualTarget,
+    cumulativeActualBrokerageIdr: 6_000_000_000,
+  });
+  assert.equal(q2.items[0].actualValue, 15.8);
+
+  // Tanpa target tahunan → perilaku lama per-deal (actual/target = 100%)
+  const legacy = evaluatePlacementDealBreakdown(plc2, [q1Deal]);
+  assert.equal(legacy.items[0].actualValue, 100);
+  assert.equal(legacy.brokerageAnnualTarget, 0);
+
+  // recalculateAssessment membaca target dari objek divisi & akumulasi lintas kuartal
+  const divWithTarget = { ...divPlc, brokerageAnnualTargets: { '2027': annualTarget } };
+  const mkAssessment = (quarter: 'Q1' | 'Q2') => ({
+    id: `asmt_${quarter}`,
+    employeeId: 'emp_relic',
+    divisionId: 'div_placement',
+    quarter,
+    year: 2027,
+    indicatorEntries: [],
+    totalScore: 0,
+    ratingCategory: 'Tidak Memuaskan (Poor)' as const,
+    managerNote: '',
+    status: 'draft' as const,
+    updatedAtIso: '2027-01-01T00:00:00.000Z',
+  });
+  const recalcQ1 = recalculateAssessment(divWithTarget, mkAssessment('Q1'), [], allDeals);
+  const recalcQ2 = recalculateAssessment(divWithTarget, mkAssessment('Q2'), [], allDeals);
+  const q1Entry = recalcQ1.indicatorEntries.find((e) => e.indicatorId === 'plc_2')!;
+  const q2Entry = recalcQ2.indicatorEntries.find((e) => e.indicatorId === 'plc_2')!;
+  // Akumulasi Q2 > Q1 → skor objektif Q2 lebih tinggi (progress menuju target tahunan)
+  assert.ok(q2Entry.objectiveScore > q1Entry.objectiveScore);
+});

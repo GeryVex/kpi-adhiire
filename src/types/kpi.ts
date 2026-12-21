@@ -73,6 +73,10 @@ export interface DivisionTemplate {
   code: string;
   description: string;
   indicators: KpiIndicator[];
+  // Target Brokerage Income TAHUNAN (per tahun → nominal IDR), hanya relevan untuk
+  // divisi Placement. Kunci = tahun sebagai string (mis. "2027"). Hanya Atasan/HR
+  // yang boleh mengatur. Disimpan di `data jsonb` divisi (tanpa migrasi skema).
+  brokerageAnnualTargets?: Record<string, number>;
 }
 
 export interface EmployeeRecord {

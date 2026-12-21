@@ -463,6 +463,31 @@ export function setPriorYearBaselineOverrideApi(
   });
 }
 
+export function setBrokerageAnnualTargetApi(
+  token: string,
+  payload: {
+    year: number;
+    target: number | null;
+  }
+): Promise<{
+  brokerageAnnualTargets: Record<string, number>;
+  divisionId: string;
+  year: number;
+  assessment: QuarterlyAssessment | null;
+  updatedDivisionAssessments?: QuarterlyAssessment[];
+}> {
+  return apiFetch<{
+    brokerageAnnualTargets: Record<string, number>;
+    divisionId: string;
+    year: number;
+    assessment: QuarterlyAssessment | null;
+    updatedDivisionAssessments?: QuarterlyAssessment[];
+  }>('/api/kpi/placement/brokerage-annual-target', token, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function downloadPlacementExcelApi(
   token: string,
   quarter: Quarter,

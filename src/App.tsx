@@ -41,6 +41,7 @@ import {
   saveAssessmentApi,
   saveDivisionTemplateApi,
   setPriorYearBaselineOverrideApi,
+  setBrokerageAnnualTargetApi,
   syncCompanyAchievementApi,
   updateAttendanceDetailApi,
   updatePlacementDealApi,
@@ -703,6 +704,25 @@ function KpiDashboardContent() {
     await mergeAssessmentUpdates(savedAsmt, updatedDivisionAssessments);
   };
 
+  const handleSetBrokerageAnnualTarget = async (target: number | null) => {
+    if (!session) return;
+    const {
+      brokerageAnnualTargets,
+      divisionId,
+      assessment: savedAsmt,
+      updatedDivisionAssessments,
+    } = await setBrokerageAnnualTargetApi(session.token, {
+      year: selectedYear,
+      target,
+    });
+    setDivisions((prev) =>
+      prev.map((d) =>
+        d.id === divisionId ? { ...d, brokerageAnnualTargets } : d
+      )
+    );
+    await mergeAssessmentUpdates(savedAsmt, updatedDivisionAssessments);
+  };
+
   const handleDownloadPlacementExcel = async (
     scope: 'employee' | 'team',
     employeeId?: string
@@ -1350,6 +1370,7 @@ function KpiDashboardContent() {
               onAddPriorYearRenewal={handleAddPriorYearRenewal}
               onDeletePriorYearRenewal={handleDeletePriorYearRenewal}
               onSetPriorYearBaselineOverride={handleSetPriorYearBaselineOverride}
+              onSetBrokerageAnnualTarget={handleSetBrokerageAnnualTarget}
               onDownloadPlacementExcel={(scope) =>
                 handleDownloadPlacementExcel(scope, activeEmployee.id)
               }
