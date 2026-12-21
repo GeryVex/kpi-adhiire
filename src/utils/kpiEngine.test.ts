@@ -27,6 +27,7 @@ import {
   PLACEMENT_CURRENCIES,
   PLACEMENT_LINES_OF_BUSINESS,
   recalculateAssessment,
+  resolvePlacementIdrRate,
   resolvePriorYearRenewalCount,
   sanitizeHttpsUrl,
   validateDivisionWeights,
@@ -684,6 +685,75 @@ test('Placement prior-year TBA baseline (e.g. 20 / 100), multi-currency USD+IDR 
   assert.equal(tbaBreakdown.priorYearRenewalGap, 80);
   assert.equal(tbaBreakdown.items[2].actualValue, 20);
   assert.match(tbaBreakdown.items[2].numeratorLabel, /20 \/ 100 akun 2025 \(sisa 80\)/);
+});
+
+test('Manual per-deal idrRate overrides the default reference rate for multi-currency IDR equivalent', () => {
+  // resolvePlacementIdrRate: IDR selalu 1; manual rate dipakai bila > 0; selain itu fallback ke tabel.
+  assert.equal(resolvePlacementIdrRate({ currency: 'IDR', idrRate: 99999 }), 1);
+  assert.equal(resolvePlacementIdrRate({ currency: 'USD', idrRate: 17250 }), 17250);
+  assert.equal(resolvePlacementIdrRate({ currency: 'USD' }), 16000); // fallback tabel
+  assert.equal(resolvePlacementIdrRate({ currency: 'USD', idrRate: 0 }), 16000);
+  assert.equal(resolvePlacementIdrRate({ currency: 'USD', idrRate: -5 }), 16000);
+
+  const divPlc = SEED_DIVISIONS.find((d) => d.id === 'div_placement')!;
+  const plc2 = divPlc.indicators.find((i) => i.id === 'plc_2')!;
+
+  const baseDeal = {
+    assessmentId: 'asmt_rate',
+    employeeId: 'emp_rate',
+    divisionId: 'div_placement',
+    indicatorId: 'plc_2',
+    quarter: 'Q4' as const,
+    year: 2026,
+    cedant: 'PT Asuransi Tugu',
+    lineOfBusiness: 'PAR' as const,
+    placementOwner: 'Rate Tester',
+    requestedCapacityPct: 100,
+    placedCapacityPct: 100,
+    reinsurancePanel: 'Marein',
+    brokerReinsurance: 'PT Adhilintas Reinsurance Brokers',
+    status: 'Bound' as const,
+    remarks: '',
+    verificationStatus: 'verified' as const,
+    createdAtIso: '2026-10-01T09:00:00.000Z',
+    updatedAtIso: '2026-10-01T09:00:00.000Z',
+  };
+
+  // 1 IDR deal (Rp 10jt) + 1 USD deal (USD 10.000). Kurs manual 20.000 -> USD setara Rp 200jt.
+  const dealsManual = [
+    {
+      ...baseDeal,
+      id: 'rate_idr',
+      accountInsured: 'Akun IDR',
+      dealType: 'New' as const,
+      currency: 'IDR' as const,
+      targetBrokerageIncome: 10_000_000,
+      actualBrokerageIncome: 10_000_000,
+    },
+    {
+      ...baseDeal,
+      id: 'rate_usd',
+      accountInsured: 'Akun USD',
+      dealType: 'New' as const,
+      currency: 'USD' as const,
+      idrRate: 20_000,
+      targetBrokerageIncome: 10_000,
+      actualBrokerageIncome: 10_000,
+    },
+  ];
+
+  const withManual = evaluatePlacementDealBreakdown(plc2, dealsManual);
+  assert.equal(withManual.hasMixedCurrencies, true);
+  // 10jt IDR + (10.000 * 20.000) = 10jt + 200jt = 210jt
+  assert.equal(withManual.totalActualBrokerage, 210_000_000);
+  assert.equal(withManual.totalTargetBrokerage, 210_000_000);
+
+  // Tanpa kurs manual, USD jatuh ke kurs acuan default 16.000 -> 160jt, total 170jt.
+  const dealsDefault = dealsManual.map((d) =>
+    d.id === 'rate_usd' ? { ...d, idrRate: undefined } : d
+  );
+  const withDefault = evaluatePlacementDealBreakdown(plc2, dealsDefault);
+  assert.equal(withDefault.totalActualBrokerage, 170_000_000);
 });
 
 

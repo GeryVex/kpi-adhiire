@@ -156,6 +156,10 @@ export interface PlacementDealItem {
   placementOwner: string;
   dealType: PlacementDealType;
   currency: PlacementCurrency;
+  // Kurs manual ke IDR untuk mata uang non-IDR (1 unit mata uang = idrRate rupiah),
+  // diinput karyawan saat menambah/mengubah deal. Opsional; bila kosong sistem memakai
+  // kurs acuan default (CURRENCY_IDR_REFERENCE_RATES). Untuk IDR diabaikan (selalu 1).
+  idrRate?: number;
   targetBrokerageIncome: number;
   actualBrokerageIncome: number;
   requestedCapacityPct: number;

@@ -130,6 +130,22 @@ function normalizePoiDate(value: unknown): string | undefined {
 }
 
 /**
+ * Menormalkan kurs manual ke IDR untuk sebuah deal. IDR tidak pernah menyimpan kurs
+ * (selalu 1 secara efektif) sehingga mengembalikan undefined. Untuk mata uang lain,
+ * angka > 0 dibulatkan ke 2 desimal; nilai tak valid menghasilkan undefined agar sistem
+ * jatuh ke kurs acuan default saat konversi.
+ */
+function normalizeIdrRate(
+  currency: PlacementCurrency,
+  value: unknown
+): number | undefined {
+  if (currency === 'IDR') return undefined;
+  const rate = Number(value);
+  if (!Number.isFinite(rate) || rate <= 0) return undefined;
+  return Math.round(rate * 100) / 100;
+}
+
+/**
  * Mengubah pool Renewal lama yang per-kuartal (satu akun terduplikasi di Q1–Q4)
  * menjadi pool TAHUNAN (satu baris per akun). Referensi priorYearRefId pada deal
  * dipetakan ulang ke id akun tahunan yang bertahan; klaim ganda lintas-kuartal
@@ -1801,6 +1817,7 @@ export class KpiServerStore {
       placementOwner: string;
       dealType: PlacementDealType;
       currency?: PlacementCurrency;
+      idrRate?: number;
       targetBrokerageIncome: number;
       actualBrokerageIncome: number;
       requestedCapacityPct: number;
@@ -1860,6 +1877,7 @@ export class KpiServerStore {
     )
       ? (payload.currency as PlacementCurrency)
       : 'IDR';
+    const idrRate = normalizeIdrRate(currency, payload.idrRate);
     const status: PlacementDealStatus =
       payload.status === 'Bound' || payload.status === 'Lost' ? payload.status : 'In Progress';
     const targetBrokerageIncome = Number(payload.targetBrokerageIncome);
@@ -1962,6 +1980,7 @@ export class KpiServerStore {
       placementOwner: placementOwner || employee.name,
       dealType,
       currency,
+      ...(idrRate !== undefined ? { idrRate } : {}),
       targetBrokerageIncome: Math.round(targetBrokerageIncome),
       actualBrokerageIncome: Math.round(actualBrokerageIncome),
       requestedCapacityPct: roundTo(requestedCapacityPct, 1),
@@ -2022,6 +2041,7 @@ export class KpiServerStore {
       placementOwner: string;
       dealType: PlacementDealType;
       currency: PlacementCurrency;
+      idrRate: number;
       targetBrokerageIncome: number;
       actualBrokerageIncome: number;
       requestedCapacityPct: number;
@@ -2153,6 +2173,19 @@ export class KpiServerStore {
       }
     }
 
+    const nextCurrency: PlacementCurrency =
+      payload.currency && PLACEMENT_CURRENCIES.includes(payload.currency)
+        ? payload.currency
+        : current.currency ?? 'IDR';
+    // Kurs manual: untuk IDR selalu dilepas; untuk mata uang lain, pakai input baru bila ada,
+    // selain itu pertahankan kurs yang tersimpan.
+    const nextIdrRate =
+      nextCurrency === 'IDR'
+        ? undefined
+        : payload.idrRate !== undefined
+          ? normalizeIdrRate(nextCurrency, payload.idrRate)
+          : normalizeIdrRate(nextCurrency, current.idrRate);
+
     const updatedDeal: PlacementDealItem = {
       ...current,
       accountInsured,
@@ -2167,10 +2200,8 @@ export class KpiServerStore {
           ? String(payload.placementOwner).trim().slice(0, 120) || current.placementOwner
           : current.placementOwner,
       dealType: nextDealType,
-      currency:
-        payload.currency && PLACEMENT_CURRENCIES.includes(payload.currency)
-          ? payload.currency
-          : current.currency ?? 'IDR',
+      currency: nextCurrency,
+      idrRate: nextIdrRate,
       targetBrokerageIncome: Math.round(targetBrokerageIncome),
       actualBrokerageIncome: Math.round(actualBrokerageIncome),
       requestedCapacityPct: roundTo(requestedCapacityPct, 1),
