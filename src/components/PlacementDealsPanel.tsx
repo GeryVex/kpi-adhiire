@@ -24,6 +24,7 @@ import type {
   WorkLogVerificationStatus,
 } from '../types/kpi';
 import {
+  CURRENCY_IDR_REFERENCE_RATES,
   evaluatePlacementDealBreakdown,
   formatCurrencyAmount,
   formatRupiah,
@@ -38,6 +39,7 @@ export interface PlacementDealFormPayload {
   placementOwner: string;
   dealType: PlacementDealType;
   currency: PlacementCurrency;
+  idrRate?: number;
   targetBrokerageIncome: number;
   actualBrokerageIncome: number;
   requestedCapacityPct: number;
@@ -132,6 +134,7 @@ export function PlacementDealsPanel({
   const [placementOwner, setPlacementOwner] = useState(employee.name);
   const [dealType, setDealType] = useState<PlacementDealType>('Renewal');
   const [currency, setCurrency] = useState<PlacementCurrency>('IDR');
+  const [idrRate, setIdrRate] = useState('');
   const [targetBrokerage, setTargetBrokerage] = useState('200000000');
   const [actualBrokerage, setActualBrokerage] = useState('0');
   const [requestedCap, setRequestedCap] = useState('100');
@@ -226,6 +229,7 @@ export function PlacementDealsPanel({
     setPlacementOwner(employee.name);
     setDealType('Renewal');
     setCurrency('IDR');
+    setIdrRate('');
     setTargetBrokerage('200000000');
     setActualBrokerage('0');
     setRequestedCap('100');
@@ -240,6 +244,9 @@ export function PlacementDealsPanel({
     setModalOpen(true);
   };
 
+  const defaultRateFor = (cur: PlacementCurrency): string =>
+    cur === 'IDR' ? '' : String(CURRENCY_IDR_REFERENCE_RATES[cur] ?? '');
+
   const openRenewalFromPriorYear = (pyItem: PriorYearRenewalItem) => {
     if (pyItem.claimedByEmployeeId) {
       return;
@@ -252,6 +259,7 @@ export function PlacementDealsPanel({
     setPlacementOwner(employee.name);
     setDealType('Renewal');
     setCurrency(pyItem.currency);
+    setIdrRate(defaultRateFor(pyItem.currency));
     setTargetBrokerage(String(pyItem.priorYearBrokerageIncome));
     setActualBrokerage('0');
     setRequestedCap('100');
@@ -276,6 +284,13 @@ export function PlacementDealsPanel({
     setPlacementOwner(deal.placementOwner);
     setDealType(deal.dealType);
     setCurrency(deal.currency ?? 'IDR');
+    setIdrRate(
+      (deal.currency ?? 'IDR') === 'IDR'
+        ? ''
+        : deal.idrRate && deal.idrRate > 0
+          ? String(deal.idrRate)
+          : defaultRateFor(deal.currency ?? 'IDR')
+    );
     setTargetBrokerage(String(deal.targetBrokerageIncome));
     setActualBrokerage(String(deal.actualBrokerageIncome));
     setRequestedCap(String(deal.requestedCapacityPct));
@@ -307,6 +322,7 @@ export function PlacementDealsPanel({
 
   const handleCurrencyPresetChange = (nextCurrency: PlacementCurrency) => {
     setCurrency(nextCurrency);
+    setIdrRate(defaultRateFor(nextCurrency));
     if (!editingDealId && !editingPriorYearRefId) {
       if (nextCurrency === 'IDR' && targetBrokerage === '15000') {
         setTargetBrokerage('200000000');
@@ -362,6 +378,13 @@ export function PlacementDealsPanel({
       setFormError('Requested Capacity (%) dan Placed Capacity (%) harus berupa angka >= 0.');
       return;
     }
+    const idrRateNum = Number(idrRate);
+    if (currency !== 'IDR' && (!Number.isFinite(idrRateNum) || idrRateNum <= 0)) {
+      setFormError(
+        `Isi Kurs ke IDR untuk ${currency} dengan angka lebih dari 0 (contoh: 16000).`
+      );
+      return;
+    }
     if (status === 'Lost' && remarks.trim().length < 3) {
       setFormError('Untuk status Lost, mohon isi alasan pada kolom Reason if Lost / Remarks.');
       return;
@@ -374,6 +397,7 @@ export function PlacementDealsPanel({
       placementOwner: cleanOwner,
       dealType,
       currency,
+      ...(currency !== 'IDR' ? { idrRate: idrRateNum } : {}),
       targetBrokerageIncome: Math.round(targetBrokNum),
       actualBrokerageIncome: Math.round(actualBrokNum),
       requestedCapacityPct: reqCapNum,
@@ -1992,6 +2016,43 @@ export function PlacementDealsPanel({
                   />
                 </div>
               </div>
+
+              {currency !== 'IDR' && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3.5">
+                  <label
+                    htmlFor="deal-idr-rate"
+                    className="block text-xs font-medium text-amber-900 mb-1"
+                  >
+                    Kurs ke IDR — 1 {currency} = ... Rupiah
+                  </label>
+                  <input
+                    id="deal-idr-rate"
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={idrRate}
+                    onChange={(e) => setIdrRate(e.target.value)}
+                    placeholder={String(CURRENCY_IDR_REFERENCE_RATES[currency] ?? '')}
+                    className="w-full px-3 py-2 text-xs font-mono tabular-nums bg-white border border-amber-300 rounded-lg focus:outline-none focus:border-amber-600"
+                    required
+                  />
+                  <p className="mt-1.5 text-[11px] leading-snug text-amber-800">
+                    Kurs diisi manual saat input deal. Dipakai untuk menyetarakan brokerage ke
+                    IDR saat satu divisi mencampur beberapa mata uang.
+                    {Number(idrRate) > 0 && Number(actualBrokerage) > 0 && (
+                      <>
+                        {' '}
+                        Setara ±{' '}
+                        {formatRupiah(
+                          Math.round(Number(actualBrokerage) * Number(idrRate)),
+                          true
+                        )}{' '}
+                        (actual).
+                      </>
+                    )}
+                  </p>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>

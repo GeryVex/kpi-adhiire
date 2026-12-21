@@ -243,6 +243,7 @@ export function addPlacementDealApi(
     placementOwner: string;
     dealType: PlacementDealType;
     currency: PlacementCurrency;
+    idrRate?: number;
     targetBrokerageIncome: number;
     actualBrokerageIncome: number;
     requestedCapacityPct: number;
@@ -292,6 +293,7 @@ export function updatePlacementDealApi(
     placementOwner: string;
     dealType: PlacementDealType;
     currency: PlacementCurrency;
+    idrRate: number;
     targetBrokerageIncome: number;
     actualBrokerageIncome: number;
     requestedCapacityPct: number;

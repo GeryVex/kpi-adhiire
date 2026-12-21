@@ -45,6 +45,22 @@ export const CURRENCY_IDR_REFERENCE_RATES: Record<PlacementCurrency, number> = {
   EUR: 17500,
 };
 
+/**
+ * Kurs efektif sebuah deal ke IDR untuk penyetaraan multi–mata uang.
+ * Prioritas: kurs manual yang diinput karyawan (idrRate) → kurs acuan default → 1.
+ * IDR selalu bernilai 1 apa pun isinya.
+ */
+export function resolvePlacementIdrRate(deal: {
+  currency?: PlacementCurrency;
+  idrRate?: number;
+}): number {
+  const currency = deal.currency ?? 'IDR';
+  if (currency === 'IDR') return 1;
+  const manual = Number(deal.idrRate);
+  if (Number.isFinite(manual) && manual > 0) return manual;
+  return CURRENCY_IDR_REFERENCE_RATES[currency] ?? 1;
+}
+
 export function getPriorYearBaselineKey(
   _quarter: Quarter | undefined,
   divisionId = 'div_placement'
@@ -486,8 +502,7 @@ export function evaluatePlacementDealBreakdown(
     ? deals.reduce(
         (s, d) =>
           s +
-          Math.max(0, Number(d.targetBrokerageIncome) || 0) *
-            (CURRENCY_IDR_REFERENCE_RATES[d.currency ?? 'IDR'] ?? 1),
+          Math.max(0, Number(d.targetBrokerageIncome) || 0) * resolvePlacementIdrRate(d),
         0
       )
     : deals.reduce((s, d) => s + Math.max(0, Number(d.targetBrokerageIncome) || 0), 0);
@@ -496,8 +511,7 @@ export function evaluatePlacementDealBreakdown(
     ? deals.reduce(
         (s, d) =>
           s +
-          Math.max(0, Number(d.actualBrokerageIncome) || 0) *
-            (CURRENCY_IDR_REFERENCE_RATES[d.currency ?? 'IDR'] ?? 1),
+          Math.max(0, Number(d.actualBrokerageIncome) || 0) * resolvePlacementIdrRate(d),
         0
       )
     : deals.reduce((s, d) => s + Math.max(0, Number(d.actualBrokerageIncome) || 0), 0);
