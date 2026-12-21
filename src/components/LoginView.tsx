@@ -341,7 +341,7 @@ export function LoginView({
                       type="text"
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
-                      placeholder="Contoh: hr, direktur, erica"
+                      placeholder="Masukkan username"
                       autoComplete="username"
                       required
                       className={inputBase}
