@@ -392,14 +392,14 @@ export function EmployeeKpiDetail({
           <button
             type="button"
             onClick={onBackToOverview}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Kembali ke Ringkasan</span>
           </button>
 
           <div className="flex items-center gap-2">
-            <label htmlFor="detail-employee-select" className="text-xs font-medium text-slate-600">
+            <label htmlFor="detail-employee-select" className="text-sm font-medium text-slate-600">
               Karyawan:
             </label>
             <select
@@ -419,7 +419,7 @@ export function EmployeeKpiDetail({
 
         <div className="flex flex-wrap items-center gap-2.5">
           {saveNotice && (
-            <span role="status" className="text-xs font-medium text-emerald-700">
+            <span role="status" className="text-sm font-medium text-emerald-700">
               {saveNotice}
             </span>
           )}
@@ -428,7 +428,7 @@ export function EmployeeKpiDetail({
               <button
                 type="button"
                 onClick={() => handleSave()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-800 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
               >
                 <Save className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Simpan Penilaian</span>
@@ -436,7 +436,7 @@ export function EmployeeKpiDetail({
               <button
                 type="button"
                 onClick={() => handleSave('approved')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 transition-colors"
               >
                 <span>Setujui Atasan</span>
               </button>
@@ -445,7 +445,7 @@ export function EmployeeKpiDetail({
           <button
             type="button"
             onClick={onExportPdf}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors"
           >
             <FileDown className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Export PDF Karyawan</span>
@@ -456,7 +456,7 @@ export function EmployeeKpiDetail({
       {isViewingSelfAsManager && (
         <div
           role="status"
-          className="bg-amber-50 border border-amber-200 text-amber-900 text-xs px-4 py-3 rounded-xl flex items-center gap-2"
+          className="bg-amber-50 border border-amber-200 text-amber-900 text-sm px-4 py-3 rounded-xl flex items-center gap-2"
         >
           <Lock className="w-4 h-4 text-amber-700 shrink-0" aria-hidden="true" />
           <span>
@@ -469,7 +469,7 @@ export function EmployeeKpiDetail({
       {/* Employee Header Card (Excel Identity + Live Score) */}
       <section className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-1.5">
-          <div className="text-xs font-medium text-blue-700">
+          <div className="text-sm font-medium text-blue-700">
             Panel Atasan · Key Performance Indicator (KPI) · {selectedQuarter} {draft.year}
           </div>
           <h1 className="text-xl font-bold text-slate-900">{selectedEmployee.name}</h1>
@@ -478,7 +478,7 @@ export function EmployeeKpiDetail({
             <span aria-hidden="true">·</span>
             <span>Divisi {division.name}</span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono text-xs text-slate-500">
+            <span className="font-mono text-sm text-slate-500">
               Status:{' '}
               {draft.status === 'approved'
                 ? 'Disetujui Atasan'
@@ -491,13 +491,13 @@ export function EmployeeKpiDetail({
 
         <div className="flex items-center gap-6 shrink-0 border-t md:border-t-0 md:border-l border-slate-200 pt-4 md:pt-0 md:pl-6">
           <div>
-            <div className="text-xs text-slate-500">Total Skor Bobot Otomatis</div>
+            <div className="text-sm text-slate-500">Total Skor Bobot Otomatis</div>
             <div className="text-3xl font-bold font-mono tabular-nums text-slate-900 mt-0.5">
               {draft.totalScore.toFixed(2)}
             </div>
           </div>
           <div>
-            <div className="text-xs text-slate-500 mb-1">Kategori Penilaian</div>
+            <div className="text-sm text-slate-500 mb-1">Kategori Penilaian</div>
             <RatingLabel category={draft.ratingCategory} />
           </div>
         </div>
@@ -510,7 +510,7 @@ export function EmployeeKpiDetail({
             <h2 className="text-sm font-semibold text-slate-900">
               Matriks Indikator Kinerja & Pemisahan Peran (HR · Karyawan · Atasan)
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-sm text-slate-500 mt-0.5">
               Indikator #1 diisi HR, Indikator #2 & turunannya di-upload Karyawan, dan Indikator #3–#7 dinilai objektif oleh Atasan
             </p>
           </div>
@@ -519,7 +519,7 @@ export function EmployeeKpiDetail({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+              <tr className="bg-slate-50 border-b border-slate-200 text-sm font-semibold text-slate-600">
                 <th className="py-3 px-3 w-10 text-center">No</th>
                 <th className="py-3 px-4 min-w-[240px]">Indikator Kinerja & Sumber Data</th>
                 <th className="py-3 px-3 w-20 text-center">Bobot</th>
@@ -530,7 +530,7 @@ export function EmployeeKpiDetail({
                 <th className="py-3 px-4 min-w-[200px]">Feedback Atasan</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-xs">
+            <tbody className="divide-y divide-slate-100 text-sm">
               {division.indicators.map((ind) => {
                 const entry = entryMap.get(ind.id);
                 const logsForInd = indicatorLogs.filter((l) => l.indicatorId === ind.id);
@@ -613,7 +613,7 @@ export function EmployeeKpiDetail({
                                 type="button"
                                 disabled={isViewingSelfAsManager}
                                 onClick={() => handleToggleCriterion(ind.id, cIdx)}
-                                className="w-full flex items-start gap-2 text-left text-xs text-slate-700 hover:text-slate-900 disabled:opacity-60 disabled:cursor-not-allowed"
+                                className="w-full flex items-start gap-2 text-left text-sm text-slate-700 hover:text-slate-900 disabled:opacity-60 disabled:cursor-not-allowed"
                               >
                                 {checked ? (
                                   <CheckSquare
@@ -733,7 +733,7 @@ export function EmployeeKpiDetail({
                                 disabled={isHrLocked || isViewingSelfAsManager}
                                 value={entry?.actualValue ?? 0}
                                 onChange={(e) => handleMetricChange(ind.id, e.target.value)}
-                                className="w-20 px-2 py-1 text-xs font-mono tabular-nums bg-white border border-slate-200 rounded focus:outline-none focus:border-blue-600 disabled:bg-slate-100 disabled:text-slate-500"
+                                className="w-20 px-2 py-1 text-sm font-mono tabular-nums bg-white border border-slate-200 rounded focus:outline-none focus:border-blue-600 disabled:bg-slate-100 disabled:text-slate-500"
                               />
                               <span className="text-[11px] text-slate-500">{ind.unit}</span>
                             </div>
@@ -804,7 +804,7 @@ export function EmployeeKpiDetail({
                         value={entry?.feedbackAtasan ?? ''}
                         onChange={(e) => handleFeedbackChange(ind.id, e.target.value)}
                         placeholder="Catatan objektif atasan..."
-                        className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md text-slate-800 focus:bg-white focus:outline-none focus:border-blue-600 disabled:opacity-70"
+                        className="w-full px-2.5 py-1.5 text-sm bg-slate-50 border border-slate-200 rounded-md text-slate-800 focus:bg-white focus:outline-none focus:border-blue-600 disabled:opacity-70"
                       />
                     </td>
                   </tr>
@@ -812,7 +812,7 @@ export function EmployeeKpiDetail({
               })}
             </tbody>
             <tfoot>
-              <tr className="bg-slate-50 border-t border-slate-200 text-xs font-bold text-slate-900">
+              <tr className="bg-slate-50 border-t border-slate-200 text-sm font-bold text-slate-900">
                 <td className="py-3 px-3" />
                 <td className="py-3 px-4">TOTAL BOBOT & NILAI AKHIR</td>
                 <td className="py-3 px-3 text-center font-mono tabular-nums">100%</td>
@@ -882,17 +882,17 @@ export function EmployeeKpiDetail({
               <h2 className="text-sm font-semibold text-slate-900">
                 Bukti Kerja & Upload Karyawan ({selectedQuarter} {draft.year})
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-sm text-slate-500 mt-0.5">
                 Verifikasi hasil pekerjaan yang di-upload karyawan pada Indikator #2 serta rekap absensi HR
               </p>
             </div>
-            <span className="text-xs font-mono text-slate-500 tabular-nums">
+            <span className="text-sm font-mono text-slate-500 tabular-nums">
               {indicatorLogs.length} catatan
             </span>
           </div>
 
           {indicatorLogs.length === 0 ? (
-            <div className="py-8 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-lg">
+            <div className="py-8 text-center text-sm text-slate-500 border border-dashed border-slate-200 rounded-lg">
               Belum ada bukti kerja yang di-upload untuk triwulan ini.
             </div>
           ) : (
@@ -903,7 +903,7 @@ export function EmployeeKpiDetail({
                   <div key={log.id} className="py-3.5 flex items-start justify-between gap-4">
                     <div className="space-y-1.5 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-semibold text-slate-900">{log.title}</span>
+                        <span className="text-sm font-semibold text-slate-900">{log.title}</span>
                         {log.verificationStatus === 'verified' ? (
                           <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
                             <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -996,7 +996,7 @@ export function EmployeeKpiDetail({
                       )}
                     </div>
 
-                    <div className="text-right shrink-0 font-mono tabular-nums text-xs">
+                    <div className="text-right shrink-0 font-mono tabular-nums text-sm">
                       <div className="font-semibold text-slate-900">
                         {log.metricActual} {log.unit}
                       </div>
@@ -1016,7 +1016,7 @@ export function EmployeeKpiDetail({
             <h2 className="text-sm font-semibold text-slate-900 mb-3">
               Skala Penilaian Kinerja (Standar Excel)
             </h2>
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-slate-500">
                   <th className="py-2 font-semibold">Skor</th>
@@ -1043,7 +1043,7 @@ export function EmployeeKpiDetail({
           <div>
             <label
               htmlFor="manager-overall-note"
-              className="block text-xs font-semibold text-slate-900 mb-1.5"
+              className="block text-sm font-semibold text-slate-900 mb-1.5"
             >
               Ringkasan Evaluasi & Arahan Atasan
             </label>
@@ -1054,7 +1054,7 @@ export function EmployeeKpiDetail({
               value={draft.managerNote}
               onChange={(e) => setDraft({ ...draft, managerNote: e.target.value })}
               placeholder="Tuliskan kesimpulan performa kuartalan dan rencana pengembangan..."
-              className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:border-blue-600 disabled:opacity-70"
+              className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:border-blue-600 disabled:opacity-70"
             />
           </div>
         </section>
@@ -1073,7 +1073,7 @@ export function EmployeeKpiDetail({
               <h3 id="worklog-modal-title" className="text-base font-semibold text-slate-900">
                 Catat Aktivitas Triwulan ({selectedQuarter})
               </h3>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-sm text-slate-500 mt-1">
                 Indikator #{activeModalIndicator.no}: {activeModalIndicator.name}
               </p>
             </div>
@@ -1084,7 +1084,7 @@ export function EmployeeKpiDetail({
                   <div>
                     <label
                       htmlFor="worklog-sub"
-                      className="block text-xs font-medium text-slate-700 mb-1"
+                      className="block text-sm font-medium text-slate-700 mb-1"
                     >
                       Turunan Indikator
                     </label>
@@ -1092,7 +1092,7 @@ export function EmployeeKpiDetail({
                       id="worklog-sub"
                       value={logSubIndicator}
                       onChange={(e) => handleLogSubIndicatorChange(e.target.value)}
-                      className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-blue-600"
+                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-blue-600"
                     >
                       {activeModalIndicator.subIndicators.map((sub) => {
                         const sp = activeModalIndicator.subIndicatorSpecs?.find(
@@ -1111,7 +1111,7 @@ export function EmployeeKpiDetail({
               <div>
                 <label
                   htmlFor="worklog-title"
-                  className="block text-xs font-medium text-slate-700 mb-1"
+                  className="block text-sm font-medium text-slate-700 mb-1"
                 >
                   Nama Aktivitas / Deliverable
                 </label>
@@ -1130,7 +1130,7 @@ export function EmployeeKpiDetail({
                 <div>
                   <label
                     htmlFor="worklog-actual"
-                    className="block text-xs font-medium text-slate-700 mb-1"
+                    className="block text-sm font-medium text-slate-700 mb-1"
                   >
                     Realisasi ({activeModalUnit})
                   </label>
@@ -1148,7 +1148,7 @@ export function EmployeeKpiDetail({
                 <div>
                   <label
                     htmlFor="worklog-target"
-                    className="block text-xs font-medium text-slate-700 mb-1"
+                    className="block text-sm font-medium text-slate-700 mb-1"
                   >
                     Target ({activeModalUnit})
                   </label>
@@ -1168,7 +1168,7 @@ export function EmployeeKpiDetail({
               <div>
                 <label
                   htmlFor="worklog-note"
-                  className="block text-xs font-medium text-slate-700 mb-1"
+                  className="block text-sm font-medium text-slate-700 mb-1"
                 >
                   Catatan Bukti / Nomor Dokumen
                 </label>
@@ -1183,7 +1183,7 @@ export function EmployeeKpiDetail({
               </div>
 
               {logError && (
-                <p role="alert" className="text-xs text-red-600 font-medium">
+                <p role="alert" className="text-sm text-red-600 font-medium">
                   {logError}
                 </p>
               )}
@@ -1192,13 +1192,13 @@ export function EmployeeKpiDetail({
                 <button
                   type="button"
                   onClick={() => setLogModalIndicatorId(null)}
-                  className="px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
+                  className="px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-xs font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800"
+                  className="px-4 py-2 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800"
                 >
                   Simpan & Hitung Skor
                 </button>

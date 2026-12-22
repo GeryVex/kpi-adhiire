@@ -254,7 +254,7 @@ export function HrAttendanceView({
     <div className="space-y-5 min-w-0">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="text-xs font-mono font-semibold text-blue-700">
+          <div className="text-sm font-mono font-semibold text-blue-700">
             PANEL HR (MASTER) · INDIKATOR #1 (KEHADIRAN & KEPATUHAN JAM KERJA)
           </div>
           <h1 className="text-xl font-bold text-slate-900 mt-1">
@@ -267,14 +267,14 @@ export function HrAttendanceView({
 
         <div className="flex flex-wrap items-center gap-3">
           {savedNotice && (
-            <span role="status" className="text-xs font-medium text-emerald-700">
+            <span role="status" className="text-sm font-medium text-emerald-700">
               {savedNotice}
             </span>
           )}
           <button
             type="button"
             onClick={handleSaveNotify}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors"
           >
             <Save className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Konfirmasi Sinkronisasi HR</span>
@@ -294,10 +294,10 @@ export function HrAttendanceView({
               aria-hidden="true"
             />
             <div>
-              <h2 className="text-xs font-semibold text-slate-900">
+              <h2 className="text-sm font-semibold text-slate-900">
                 Kebijakan Penilaian Objektif Sakit & Cuti Tahunan
               </h2>
-              <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+              <p className="text-sm text-slate-600 mt-0.5 leading-relaxed">
                 {activePolicyMode === 'fair_excused' ? (
                   <>
                     <strong>Mode Adil aktif:</strong> Sakit (Surat Dokter) & Cuti Tahunan adalah{' '}
@@ -330,7 +330,7 @@ export function HrAttendanceView({
               type="button"
               onClick={() => onUpdateQuarterPolicyMode('fair_excused')}
               aria-pressed={activePolicyMode === 'fair_excused'}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+              className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors whitespace-nowrap ${
                 activePolicyMode === 'fair_excused'
                   ? 'bg-white text-emerald-700 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -342,7 +342,7 @@ export function HrAttendanceView({
               type="button"
               onClick={() => onUpdateQuarterPolicyMode('physical_strict')}
               aria-pressed={activePolicyMode === 'physical_strict'}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+              className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors whitespace-nowrap ${
                 activePolicyMode === 'physical_strict'
                   ? 'bg-white text-blue-700 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -358,14 +358,14 @@ export function HrAttendanceView({
       <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
-            <label htmlFor="hr-div-filter" className="text-xs font-medium text-slate-600">
+            <label htmlFor="hr-div-filter" className="text-sm font-medium text-slate-600">
               Divisi:
             </label>
             <select
               id="hr-div-filter"
               value={divisionFilter}
               onChange={(e) => setDivisionFilter(e.target.value)}
-              className="text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 focus:bg-white focus:outline-none focus:border-blue-600"
+              className="text-sm font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 focus:bg-white focus:outline-none focus:border-blue-600"
             >
               <option value="all">Semua Divisi</option>
               {divisions.map((div) => (
@@ -385,7 +385,7 @@ export function HrAttendanceView({
                   key={q}
                   type="button"
                   onClick={() => onSelectQuarter(q)}
-                  className={`px-2.5 py-1 text-xs font-mono font-medium rounded-md transition-colors ${
+                  className={`px-2.5 py-1 text-sm font-mono font-medium rounded-md transition-colors ${
                     selectedQuarter === q
                       ? 'bg-white text-blue-700 shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
@@ -397,7 +397,7 @@ export function HrAttendanceView({
             </div>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+          <div className="inline-flex items-center gap-1.5 text-sm text-slate-500">
             <Info className="w-3.5 h-3.5 text-blue-600" aria-hidden="true" />
             <span>Alpha otomatis = Hari Kerja − (Hadir + Sakit Surat + Sakit TK + Cuti)</span>
           </div>
@@ -419,7 +419,7 @@ export function HrAttendanceView({
                   role="tab"
                   aria-selected={selected}
                   onClick={() => setMonthTab(idx as 0 | 1 | 2)}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
+                  className={`px-3 py-1.5 text-sm font-medium rounded-lg border transition-colors ${
                     selected
                       ? 'bg-blue-700 text-white border-blue-700'
                       : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -434,7 +434,7 @@ export function HrAttendanceView({
               role="tab"
               aria-selected={monthTab === 'summary'}
               onClick={() => setMonthTab('summary')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
+              className={`px-3 py-1.5 text-sm font-medium rounded-lg border transition-colors ${
                 monthTab === 'summary'
                   ? 'bg-slate-900 text-white border-slate-900'
                   : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -448,7 +448,7 @@ export function HrAttendanceView({
             <div className="flex items-center gap-2">
               <label
                 htmlFor="hr-month-working-days"
-                className="text-xs font-medium text-slate-700"
+                className="text-sm font-medium text-slate-700"
               >
                 Total Hari Kerja {activeMonthName}:
               </label>
@@ -459,9 +459,9 @@ export function HrAttendanceView({
                 max={31}
                 value={activeMonthWorkingDays}
                 onChange={(e) => handleWorkingDaysChangeAll(Number(e.target.value))}
-                className="w-16 px-2.5 py-1 text-xs font-mono tabular-nums font-semibold text-slate-900 bg-white border border-slate-300 rounded-md focus:outline-none focus:border-blue-600"
+                className="w-16 px-2.5 py-1 text-sm font-mono tabular-nums font-semibold text-slate-900 bg-white border border-slate-300 rounded-md focus:outline-none focus:border-blue-600"
               />
-              <span className="text-xs text-slate-500">hari</span>
+              <span className="text-sm text-slate-500">hari</span>
             </div>
           )}
         </div>
@@ -471,7 +471,7 @@ export function HrAttendanceView({
       <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           {monthTab !== 'summary' ? (
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
                   <th className="py-3 px-4 min-w-[180px]">Karyawan & Divisi</th>
@@ -670,7 +670,7 @@ export function HrAttendanceView({
               </tbody>
             </table>
           ) : (
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
                   <th className="py-3 px-4">Karyawan & Divisi</th>

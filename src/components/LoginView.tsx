@@ -160,7 +160,7 @@ export function LoginView({
                 className="rounded-xl border border-white/15 bg-white/10 p-3 backdrop-blur"
               >
                 <Icon className="h-5 w-5 text-white" aria-hidden="true" />
-                <div className="mt-2 text-xs font-semibold text-white">{title}</div>
+                <div className="mt-2 text-sm font-semibold text-white">{title}</div>
                 <div className="mt-0.5 text-[11px] text-indigo-200">{subtitle}</div>
               </div>
             ))}
@@ -191,12 +191,12 @@ export function LoginView({
           {needsMasterClaim ? (
             <form onSubmit={handleClaimSubmit} className="space-y-4">
               <div className="space-y-1.5">
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600">
+                <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600">
                   <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Aktivasi Pertama Kali</span>
                 </div>
                 <h2 className="text-2xl font-bold text-slate-900">Buat Password HR (Master)</h2>
-                <p className="text-xs leading-relaxed text-slate-500">
+                <p className="text-sm leading-relaxed text-slate-500">
                   Belum ada password HR Master. Tentukan password awal untuk membuka sistem,
                   mengelola absensi, dan mengaktifkan login Direktur, Atasan Divisi, serta
                   Karyawan.
@@ -207,7 +207,7 @@ export function LoginView({
                 <div>
                   <label
                     htmlFor="claim-display-name"
-                    className="mb-1.5 block text-xs font-medium text-slate-700"
+                    className="mb-1.5 block text-sm font-medium text-slate-700"
                   >
                     Nama Tampilan HR
                   </label>
@@ -230,7 +230,7 @@ export function LoginView({
                 <div>
                   <label
                     htmlFor="claim-username"
-                    className="mb-1.5 block text-xs font-medium text-slate-700"
+                    className="mb-1.5 block text-sm font-medium text-slate-700"
                   >
                     Username HR Master
                   </label>
@@ -254,7 +254,7 @@ export function LoginView({
                 <div>
                   <label
                     htmlFor="claim-password"
-                    className="mb-1.5 block text-xs font-medium text-slate-700"
+                    className="mb-1.5 block text-sm font-medium text-slate-700"
                   >
                     Password Baru (min. 6 karakter)
                   </label>
@@ -279,7 +279,7 @@ export function LoginView({
                 <div>
                   <label
                     htmlFor="claim-confirm"
-                    className="mb-1.5 block text-xs font-medium text-slate-700"
+                    className="mb-1.5 block text-sm font-medium text-slate-700"
                   >
                     Konfirmasi Password
                   </label>
@@ -303,7 +303,7 @@ export function LoginView({
               </div>
 
               {errorMsg && (
-                <p role="alert" className="text-xs font-medium text-red-600">
+                <p role="alert" className="text-sm font-medium text-red-600">
                   {errorMsg}
                 </p>
               )}
@@ -327,7 +327,7 @@ export function LoginView({
                 <div>
                   <label
                     htmlFor="login-username"
-                    className="mb-1.5 block text-xs font-medium text-slate-700"
+                    className="mb-1.5 block text-sm font-medium text-slate-700"
                   >
                     Username
                   </label>
@@ -352,7 +352,7 @@ export function LoginView({
                 <div>
                   <label
                     htmlFor="login-password"
-                    className="mb-1.5 block text-xs font-medium text-slate-700"
+                    className="mb-1.5 block text-sm font-medium text-slate-700"
                   >
                     Kata Sandi
                   </label>
@@ -388,7 +388,7 @@ export function LoginView({
               </div>
 
               <div className="flex items-center justify-between">
-                <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-600">
+                <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600">
                   <input
                     type="checkbox"
                     checked={rememberMe}
@@ -404,19 +404,19 @@ export function LoginView({
                       'Hubungi HR Master untuk mengatur ulang password akun Anda di tab Akun & Akses.',
                     )
                   }
-                  className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
+                  className="text-sm font-medium text-indigo-600 hover:text-indigo-700"
                 >
                   Lupa kata sandi?
                 </button>
               </div>
 
               {errorMsg && (
-                <p role="alert" className="text-xs font-medium text-red-600">
+                <p role="alert" className="text-sm font-medium text-red-600">
                   {errorMsg}
                 </p>
               )}
               {infoMsg && !errorMsg && (
-                <p className="rounded-lg bg-indigo-50 px-3 py-2 text-xs text-indigo-800">
+                <p className="rounded-lg bg-indigo-50 px-3 py-2 text-sm text-indigo-800">
                   {infoMsg}
                 </p>
               )}
@@ -440,7 +440,7 @@ export function LoginView({
                 </div>
               )}
 
-              <p className="pt-1 text-center text-xs text-slate-500">
+              <p className="pt-1 text-center text-sm text-slate-500">
                 Belum punya akun?{' '}
                 <span className="font-medium text-slate-700">Hubungi HR Master</span>
               </p>

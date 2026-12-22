@@ -124,7 +124,7 @@ export function YearBreakdownPanel({
             })}
           </div>
           <div className="mt-3 flex items-center justify-between rounded-lg bg-slate-900 px-3 py-2">
-            <span className="text-xs font-medium text-slate-200">
+            <span className="text-sm font-medium text-slate-200">
               Rata-rata Tahunan {selectedYear} (YTD)
             </span>
             <span className="text-lg font-bold font-mono tabular-nums text-white">

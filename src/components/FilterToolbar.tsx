@@ -65,7 +65,7 @@ export function FilterToolbar({
                   id="mobile-division-filter"
                   value={selectedDivisionId}
                   onChange={(e) => onSelectDivision(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-blue-600"
+                  className="w-full px-3 py-2 text-sm font-medium bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-blue-600"
                 >
                   <option value="all">{allDivisionsLabel}</option>
                   {divisions.map((div) => (
@@ -85,7 +85,7 @@ export function FilterToolbar({
                 <button
                   type="button"
                   onClick={() => onSelectDivision('all')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                  className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     selectedDivisionId === 'all'
                       ? 'bg-white text-slate-900 shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
@@ -98,7 +98,7 @@ export function FilterToolbar({
                     key={div.id}
                     type="button"
                     onClick={() => onSelectDivision(div.id)}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                    className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                       selectedDivisionId === div.id
                         ? 'bg-white text-slate-900 shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
@@ -110,7 +110,7 @@ export function FilterToolbar({
               </div>
             </>
           ) : (
-            <div className="text-xs font-semibold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-lg">
+            <div className="text-sm font-semibold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-lg">
               Divisi Binaan: {divisions[0]?.name ?? '—'}
             </div>
           )}
@@ -126,7 +126,7 @@ export function FilterToolbar({
                 id="year-filter"
                 value={selectedYear}
                 onChange={(e) => onSelectYear(Number(e.target.value))}
-                className="px-2.5 py-1.5 text-xs font-mono font-semibold bg-slate-100 border border-transparent rounded-lg text-slate-900 focus:outline-none focus:border-blue-600"
+                className="px-2.5 py-1.5 text-sm font-mono font-semibold bg-slate-100 border border-transparent rounded-lg text-slate-900 focus:outline-none focus:border-blue-600"
                 aria-label="Tahun penilaian"
               >
                 {availableYears.map((year) => (
@@ -140,7 +140,7 @@ export function FilterToolbar({
                   type="button"
                   onClick={onOpenNextYear}
                   title={`Buka tahun penilaian ${nextYear}`}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-sm font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors whitespace-nowrap shrink-0"
                 >
                   <CalendarPlus className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Buka {nextYear}</span>
@@ -151,7 +151,7 @@ export function FilterToolbar({
                   type="button"
                   onClick={onDeleteSelectedYear}
                   title={`Hapus tahun penilaian ${selectedYear}`}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-sm font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition-colors whitespace-nowrap shrink-0"
                 >
                   <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Hapus {selectedYear}</span>
@@ -169,7 +169,7 @@ export function FilterToolbar({
                   key={q}
                   type="button"
                   onClick={() => onSelectQuarter(q)}
-                  className={`px-3 py-1.5 text-xs font-mono font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                  className={`px-3 py-1.5 text-sm font-mono font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     selectedQuarter === q
                       ? 'bg-white text-blue-700 shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
@@ -211,7 +211,7 @@ export function FilterToolbar({
                 <button
                   type="button"
                   onClick={onOpenAddEmployee}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
                 >
                   <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Tambah Karyawan</span>

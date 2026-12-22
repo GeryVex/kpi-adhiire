@@ -994,11 +994,11 @@ function KpiDashboardContent() {
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
         <div className="bg-white border border-rose-200 rounded-xl p-6 max-w-md w-full space-y-3 text-center">
           <h1 className="text-base font-bold text-slate-900">Server Tidak Terjangkau</h1>
-          <p className="text-xs text-slate-600">{bootError}</p>
+          <p className="text-sm text-slate-600">{bootError}</p>
           <button
             type="button"
             onClick={() => void loadInitialAuthStatus()}
-            className="inline-flex items-center justify-center px-4 py-2 text-xs font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors"
+            className="inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors"
           >
             Coba Hubungkan Ulang
           </button>
@@ -1086,12 +1086,12 @@ function KpiDashboardContent() {
           role="status"
           className="no-print max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-4"
         >
-          <div className="bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-lg flex items-center justify-between gap-4">
+          <div className="bg-slate-900 text-white text-sm font-medium px-4 py-2.5 rounded-lg flex items-center justify-between gap-4">
             <span>{toastMessage}</span>
             <button
               type="button"
               onClick={() => setToastMessage(null)}
-              className="text-slate-300 hover:text-white text-xs"
+              className="text-slate-300 hover:text-white text-sm"
             >
               Tutup
             </button>
@@ -1255,21 +1255,21 @@ function KpiDashboardContent() {
                 className="grid grid-cols-2 lg:grid-cols-4 gap-4"
               >
                 <div className="bg-white border border-slate-200 rounded-xl p-4">
-                  <div className="text-xs text-slate-500">
+                  <div className="text-sm text-slate-500">
                     Rata-rata Skor KPI ({selectedQuarter} {selectedYear})
                   </div>
                   <div className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1">
                     {overallStats.avgScore.toFixed(2)}
                   </div>
-                  <div className="text-xs text-slate-500 mt-1">Target Baik: 81.00 – 90.00</div>
+                  <div className="text-sm text-slate-500 mt-1">Target Baik: 81.00 – 90.00</div>
                 </div>
 
                 <div className="bg-white border border-slate-200 rounded-xl p-4">
-                  <div className="text-xs text-slate-500">Karyawan Kategori Baik</div>
+                  <div className="text-sm text-slate-500">Karyawan Kategori Baik</div>
                   <div className="text-2xl font-bold font-mono tabular-nums text-emerald-700 mt-1">
                     {overallStats.baikCount} / {overallStats.totalEmployees}
                   </div>
-                  <div className="text-xs text-slate-500 mt-1">
+                  <div className="text-sm text-slate-500 mt-1">
                     {overallStats.totalEmployees > 0
                       ? `${Math.round((overallStats.baikCount / overallStats.totalEmployees) * 100)}% mencapai target tinggi`
                       : 'Belum ada data'}
@@ -1277,21 +1277,21 @@ function KpiDashboardContent() {
                 </div>
 
                 <div className="bg-white border border-slate-200 rounded-xl p-4">
-                  <div className="text-xs text-slate-500">Bukti Kerja Triwulan Tercatat</div>
+                  <div className="text-sm text-slate-500">Bukti Kerja Triwulan Tercatat</div>
                   <div className="text-2xl font-bold font-mono tabular-nums text-blue-700 mt-1">
                     {overallStats.totalLogs}
                   </div>
-                  <div className="text-xs text-slate-500 mt-1">
+                  <div className="text-sm text-slate-500 mt-1">
                     Aktivitas objektif terverifikasi
                   </div>
                 </div>
 
                 <div className="bg-white border border-slate-200 rounded-xl p-4">
-                  <div className="text-xs text-slate-500">Cakupan Divisi Aktif</div>
+                  <div className="text-sm text-slate-500">Cakupan Divisi Aktif</div>
                   <div className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1">
                     {scopedDivisions.length} Divisi
                   </div>
-                  <div className="text-xs text-slate-500 mt-1">
+                  <div className="text-sm text-slate-500 mt-1">
                     Total bobot masing-masing 100%
                   </div>
                 </div>

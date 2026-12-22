@@ -45,7 +45,7 @@ export function KpiWorkflowGuide({
             <button
               type="button"
               onClick={onOpenEmployeePortal}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-slate-800 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
             >
               <span>Buka Panel Karyawan</span>
             </button>
@@ -54,7 +54,7 @@ export function KpiWorkflowGuide({
             <button
               type="button"
               onClick={onStartTracking}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors"
             >
               <span>Buka Panel Atasan</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -66,40 +66,40 @@ export function KpiWorkflowGuide({
       {/* 3-Role Separation Flow */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
         <div className="bg-white border border-blue-200 rounded-xl p-5 space-y-2.5">
-          <div className="flex items-center gap-2 text-xs font-mono font-semibold text-blue-700">
+          <div className="flex items-center gap-2 text-sm font-mono font-semibold text-blue-700">
             <Lock className="w-3.5 h-3.5" aria-hidden="true" />
             <span>01. PANEL HR (MASTER) — INDIKATOR #1</span>
           </div>
           <h2 className="text-base font-semibold text-slate-900">
             Master Portal & Input Absensi Bulanan
           </h2>
-          <p className="text-xs text-slate-600 leading-relaxed">
+          <p className="text-sm text-slate-600 leading-relaxed">
             HR adalah Master dari seluruh panel (dapat memantau Panel Atasan, Panel Karyawan, dan Master Divisi) serta memegang kendali tunggal Indikator #1 melalui input manual bulanan per triwulan.
           </p>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-2.5">
-          <div className="flex items-center gap-2 text-xs font-mono font-semibold text-slate-700">
+          <div className="flex items-center gap-2 text-sm font-mono font-semibold text-slate-700">
             <Users className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />
             <span>02. PANEL KARYAWAN — INDIKATOR #2</span>
           </div>
           <h2 className="text-base font-semibold text-slate-900">
             Upload Bukti Kerja & Turunan Indikator
           </h2>
-          <p className="text-xs text-slate-600 leading-relaxed">
+          <p className="text-sm text-slate-600 leading-relaxed">
             Karyawan fokus mengerjakan dan meng-upload realisasi beserta file/tautan bukti pada Indikator #2 (misalnya Brokerage Income, Hit Ratio, Offering/Closing Slip, atau SLA Klaim) sesuai turunan indikator divisinya.
           </p>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-2.5">
-          <div className="flex items-center gap-2 text-xs font-mono font-semibold text-emerald-700">
+          <div className="flex items-center gap-2 text-sm font-mono font-semibold text-emerald-700">
             <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
             <span>03. PANEL ATASAN — INDIKATOR #3–#7</span>
           </div>
           <h2 className="text-base font-semibold text-slate-900">
             Verifikasi Bukti & Penilaian Terstruktur
           </h2>
-          <p className="text-xs text-slate-600 leading-relaxed">
+          <p className="text-sm text-slate-600 leading-relaxed">
             Atasan memverifikasi upload bukti kerja Karyawan, mengisi Pencapaian Perusahaan (#3) untuk semua karyawan dalam 1 klik, serta menilai aspek #4–#7 menggunakan kriteria checklist objektif sebelum menyetujui KPI.
           </p>
         </div>
@@ -111,11 +111,11 @@ export function KpiWorkflowGuide({
           <h2 className="text-base font-semibold text-slate-900">
             Mengapa Sakit & Cuti Tahunan Tidak Boleh Memotong KPI Kehadiran (#1)?
           </h2>
-          <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+          <p className="text-sm text-slate-600 mt-1 leading-relaxed">
             Sakit (dengan surat/izin resmi) dan Cuti Tahunan adalah <strong>hak normatif karyawan</strong>, dan sakit tidak dapat diprediksi. Memotong nilai KPI karena sakit atau cuti berisiko mendorong karyawan tetap masuk saat sakit atau takut mengambil hak cutinya. Karena itu sistem menyediakan 2 mode yang bisa dipilih HR:
           </p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
           <div className="bg-emerald-50/60 border border-emerald-200 rounded-lg p-4 space-y-1.5">
             <div className="font-semibold text-emerald-900">
               1. Mode Adil — Hak Sakit & Cuti Dilindungi (Direkomendasikan)
@@ -143,20 +143,20 @@ export function KpiWorkflowGuide({
           <h2 className="text-base font-semibold text-slate-900">
             Saran Praktis: Mengubah Indikator Subjektif (#4, #5, & #7) Menjadi Objektif
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-sm text-slate-500 mt-0.5">
             Agar Atasan tidak menilai berdasarkan perasaan atau ingatan semata, gunakan metode berbasis bukti dan checklist Ya/Tidak berikut:
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-2">
-            <div className="text-xs font-semibold text-slate-900">
+            <div className="text-sm font-semibold text-slate-900">
               Indikator #5: Kemampuan Bekerja Sama (Teamwork)
             </div>
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="text-sm text-slate-600 leading-relaxed">
               Jangan beri angka kira-kira. Ubah menjadi <strong>4 kriteria bukti lintas divisi</strong>:
             </p>
-            <ul className="space-y-1.5 text-xs text-slate-700">
+            <ul className="space-y-1.5 text-sm text-slate-700">
               <li className="flex items-start gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>SLA respon koordinasi antar divisi ≤ 1 hari kerja.</span>
@@ -177,13 +177,13 @@ export function KpiWorkflowGuide({
           </div>
 
           <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-2">
-            <div className="text-xs font-semibold text-slate-900">
+            <div className="text-sm font-semibold text-slate-900">
               Indikator #4: Prosedur & Etika Profesional
             </div>
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="text-sm text-slate-600 leading-relaxed">
               Gunakan prinsip <strong>Zero-Defect / Pengurangan Berbasis Insiden</strong>:
             </p>
-            <ul className="space-y-1.5 text-xs text-slate-700">
+            <ul className="space-y-1.5 text-sm text-slate-700">
               <li className="flex items-start gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>Nilai awal 100% jika seluruh berkas placement/administrasi lengkap sebelum deadline.</span>
@@ -200,13 +200,13 @@ export function KpiWorkflowGuide({
           </div>
 
           <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-2">
-            <div className="text-xs font-semibold text-slate-900">
+            <div className="text-sm font-semibold text-slate-900">
               Indikator #7: Komunikasi & Koordinasi Antar Pihak
             </div>
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="text-sm text-slate-600 leading-relaxed">
               Ukur melalui <strong>jejak komunikasi eksternal & internal</strong>, bukan kesan pribadi:
             </p>
-            <ul className="space-y-1.5 text-xs text-slate-700">
+            <ul className="space-y-1.5 text-sm text-slate-700">
               <li className="flex items-start gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>Jumlah pertemuan/kunjungan rutin dengan ceding company & reinsurer tercapai.</span>
@@ -231,14 +231,14 @@ export function KpiWorkflowGuide({
             <h2 className="text-sm font-semibold text-slate-900">
               Simulasi Rumus Objektif (Coba Ubah Angka)
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-sm text-slate-500 mt-0.5">
               Lihat bagaimana capaian nyata langsung dikonversi ke Skor dan Nilai Akhir (Bobot × Skor)
             </p>
           </div>
 
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label htmlFor="sim-actual" className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="sim-actual" className="block text-sm font-medium text-slate-700 mb-1">
                 Realisasi
               </label>
               <input
@@ -250,7 +250,7 @@ export function KpiWorkflowGuide({
               />
             </div>
             <div>
-              <label htmlFor="sim-target" className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="sim-target" className="block text-sm font-medium text-slate-700 mb-1">
                 Target
               </label>
               <input
@@ -263,7 +263,7 @@ export function KpiWorkflowGuide({
               />
             </div>
             <div>
-              <label htmlFor="sim-weight" className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="sim-weight" className="block text-sm font-medium text-slate-700 mb-1">
                 Bobot (%)
               </label>
               <input
@@ -304,7 +304,7 @@ export function KpiWorkflowGuide({
           <h2 className="text-sm font-semibold text-slate-900 mb-3">
             Standar Skala Penilaian Kinerja Perusahaan
           </h2>
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-slate-500">
                 <th className="py-2 font-semibold">Rentang Skor</th>

@@ -681,13 +681,13 @@ export function PlacementDealsPanel({
       <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
-            <div className="text-xs font-mono font-semibold text-blue-700">
+            <div className="text-sm font-mono font-semibold text-blue-700">
               INDIKATOR #2 · BOBOT {indicator.weight}% · PERHITUNGAN OTOMATIS DARI BUKTI PIPELINE
             </div>
             <h2 className="text-base font-bold text-slate-900">
               Acuan Bobot Kuartalan: Brokerage Income, Hit Ratio, &amp; Capacity Fulfillment ({selectedQuarter} {assessment.year})
             </h2>
-            <p className="text-xs text-slate-600">
+            <p className="text-sm text-slate-600">
               Renewal Hit Ratio dihitung otomatis dari realisasi Renewal Bound {assessment.year} terhadap baseline akun Renewal tahun lalu ({priorYearYear}).
             </p>
           </div>
@@ -703,7 +703,7 @@ export function PlacementDealsPanel({
               <div className="text-[11px] text-slate-500">Nilai Akhir (Bobot 40%)</div>
               <div className="text-2xl font-bold font-mono tabular-nums text-blue-700">
                 {breakdown.totalWeightedScore.toFixed(2)}
-                <span className="text-xs font-normal text-slate-500">
+                <span className="text-sm font-normal text-slate-500">
                   {' '}
                   / {(indicator.weight * 0.9).toFixed(2)}
                 </span>
@@ -822,10 +822,10 @@ export function PlacementDealsPanel({
               >
                 <div className="space-y-1">
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-900">
+                    <span className="text-sm font-semibold text-slate-900">
                       2.{idx + 1} {item.name}
                     </span>
-                    <span className="font-mono text-xs font-bold text-blue-700 shrink-0">
+                    <span className="font-mono text-sm font-bold text-blue-700 shrink-0">
                       {item.weight}%
                     </span>
                   </div>
@@ -880,7 +880,7 @@ export function PlacementDealsPanel({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs text-slate-600">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-sm text-slate-600">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium text-slate-800">
               Ringkasan Pipeline {selectedQuarter}:
@@ -930,7 +930,7 @@ export function PlacementDealsPanel({
       {panelNotice && (
         <div
           role="status"
-          className="bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-medium px-4 py-2.5 rounded-lg"
+          className="bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-medium px-4 py-2.5 rounded-lg"
         >
           {panelNotice}
         </div>
@@ -944,7 +944,7 @@ export function PlacementDealsPanel({
               <h3 className="text-sm font-semibold text-slate-900">
                 Tabel Bukti Pengerjaan Placement — Format Rapat Mingguan ({selectedQuarter} {assessment.year})
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-sm text-slate-500 mt-0.5">
                 Mencakup Land of Business (PAR, CAR, MB, MHL, MOP, CGL, TS, CPM), Currency, Reinsurance Panel, Broker Reinsurance, serta referensi Renewal {priorYearYear}.
               </p>
             </div>
@@ -954,7 +954,7 @@ export function PlacementDealsPanel({
                 <button
                   type="button"
                   onClick={openAddModal}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Tambah Akun Placement</span>
@@ -965,7 +965,7 @@ export function PlacementDealsPanel({
                 type="button"
                 disabled={isExporting !== null}
                 onClick={() => handleDownload('employee')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>
@@ -980,7 +980,7 @@ export function PlacementDealsPanel({
                   type="button"
                   disabled={isExporting !== null}
                   onClick={() => handleDownload('team')}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>
@@ -1005,7 +1005,7 @@ export function PlacementDealsPanel({
                 role="tab"
                 aria-selected={activeSubTab === 'pipeline'}
                 onClick={() => setActiveSubTab('pipeline')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors whitespace-nowrap ${
                   activeSubTab === 'pipeline'
                     ? 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -1018,7 +1018,7 @@ export function PlacementDealsPanel({
                 role="tab"
                 aria-selected={activeSubTab === 'prior_year'}
                 onClick={() => setActiveSubTab('prior_year')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md transition-colors whitespace-nowrap ${
                   activeSubTab === 'prior_year'
                     ? 'bg-white text-blue-800 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -1055,7 +1055,7 @@ export function PlacementDealsPanel({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Cari Account / Cedant / Panel / Broker..."
-                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-blue-600"
+                  className="w-full pl-8 pr-3 py-1.5 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-blue-600"
                 />
               </div>
 
@@ -1132,7 +1132,7 @@ export function PlacementDealsPanel({
           <div className="overflow-x-auto">
             <table
               data-testid="placement-deals-table"
-              className="w-full text-left border-collapse text-xs"
+              className="w-full text-left border-collapse text-sm"
             >
               <thead>
                 <tr className="bg-[#1B365D] text-white border-b border-[#0F2342] text-[11px] leading-tight">
@@ -1190,7 +1190,7 @@ export function PlacementDealsPanel({
               <tbody className="divide-y divide-slate-200/70">
                 {filteredDeals.length === 0 ? (
                   <tr>
-                    <td colSpan={17} className="py-10 px-4 text-center text-xs text-slate-500">
+                    <td colSpan={17} className="py-10 px-4 text-center text-sm text-slate-500">
                       {deals.length === 0 ? (
                         <div className="space-y-2">
                           <p>
@@ -1200,7 +1200,7 @@ export function PlacementDealsPanel({
                             <button
                               type="button"
                               onClick={openAddModal}
-                              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800"
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800"
                             >
                               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>Input Akun Placement Pertama</span>
@@ -1419,7 +1419,7 @@ export function PlacementDealsPanel({
                     <td className="py-2.5 px-2 text-center font-mono text-emerald-700 whitespace-nowrap">
                       {breakdown.boundAccounts} Bound
                     </td>
-                    <td className="py-2.5 px-2.5 text-xs font-medium text-slate-600" colSpan={2}>
+                    <td className="py-2.5 px-2.5 text-sm font-medium text-slate-600" colSpan={2}>
                       Brokerage: {breakdown.items[0]?.actualValue ?? 0}% · Placement Hit:{' '}
                       {breakdown.items[1]?.actualValue ?? 0}% · Renewal Hit:{' '}
                       {breakdown.items[2]?.actualValue ?? 0}% · Capacity:{' '}
@@ -1436,10 +1436,10 @@ export function PlacementDealsPanel({
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="space-y-1 max-w-2xl">
-                  <div className="text-xs font-mono font-semibold text-blue-700">
+                  <div className="text-sm font-mono font-semibold text-blue-700">
                     POOL RENEWAL TIM PLACEMENT ({priorYearYear}) · REBUTAN SIAPA CEPAT DIA DAPAT
                   </div>
-                  <p className="text-xs text-slate-700 leading-relaxed">
+                  <p className="text-sm text-slate-700 leading-relaxed">
                     Daftar akun Renewal {priorYearYear} merupakan{' '}
                     <strong>pool bersama seluruh tim Placement</strong> (bukan per individu).
                     Staf Placement berebut memproses akun yang masih tersedia — akun yang sudah
@@ -1449,7 +1449,7 @@ export function PlacementDealsPanel({
                   </p>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs shrink-0">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm shrink-0">
                   <div className="bg-white border border-slate-200 rounded-lg px-3 py-2">
                     <div className="text-[11px] text-slate-500">Tersedia Direbut</div>
                     <div className="font-mono font-bold text-sm text-blue-700 tabular-nums">
@@ -1509,13 +1509,13 @@ export function PlacementDealsPanel({
                         value={tbaTargetInput}
                         onChange={(e) => setTbaTargetInput(e.target.value)}
                         placeholder={`Contoh: 100 (pool: ${priorYearRenewals.length} akun)`}
-                        className="w-64 px-3 py-1.5 text-xs font-mono tabular-nums bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                        className="w-64 px-3 py-1.5 text-sm font-mono tabular-nums bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                       />
                     </div>
                     <button
                       type="submit"
                       disabled={isSavingBaseline}
-                      className="px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 disabled:opacity-60"
+                      className="px-3.5 py-1.5 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 disabled:opacity-60"
                     >
                       {isSavingBaseline ? 'Menyimpan...' : 'Terapkan Baseline TBA'}
                     </button>
@@ -1524,7 +1524,7 @@ export function PlacementDealsPanel({
                         type="button"
                         disabled={isSavingBaseline}
                         onClick={handleResetBaselineOverride}
-                        className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100"
+                        className="px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100"
                       >
                         Gunakan Jumlah Pool ({priorYearRenewals.length})
                       </button>
@@ -1538,7 +1538,7 @@ export function PlacementDealsPanel({
                         setShowPriorForm((prev) => !prev);
                         setPyError(null);
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-800 bg-white border border-slate-200 rounded-lg hover:bg-slate-100"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-slate-800 bg-white border border-slate-200 rounded-lg hover:bg-slate-100"
                     >
                       <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>
@@ -1556,7 +1556,7 @@ export function PlacementDealsPanel({
                   onSubmit={handleSubmitPriorYearAccount}
                   className="bg-white border border-slate-200 rounded-lg p-3.5 space-y-3"
                 >
-                  <div className="text-xs font-semibold text-slate-900">
+                  <div className="text-sm font-semibold text-slate-900">
                     Tambah Referensi Akun Expiring {priorYearYear} ke Pool Tim Placement (tahunan)
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -1570,7 +1570,7 @@ export function PlacementDealsPanel({
                         value={pyAccount}
                         onChange={(e) => setPyAccount(e.target.value)}
                         placeholder="Nama tertanggung"
-                        className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg"
+                        className="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg"
                         required
                       />
                     </div>
@@ -1584,7 +1584,7 @@ export function PlacementDealsPanel({
                         value={pyCedant}
                         onChange={(e) => setPyCedant(e.target.value)}
                         placeholder="Nama perusahaan asuransi"
-                        className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg"
+                        className="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg"
                         required
                       />
                     </div>
@@ -1596,7 +1596,7 @@ export function PlacementDealsPanel({
                         id="py-lob"
                         value={pyLob}
                         onChange={(e) => setPyLob(e.target.value as PlacementLineOfBusiness)}
-                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                        className="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-200 rounded-lg"
                       >
                         {PLACEMENT_LINES_OF_BUSINESS.map((lob) => (
                           <option key={lob} value={lob}>
@@ -1614,7 +1614,7 @@ export function PlacementDealsPanel({
                           id="py-cur"
                           value={pyCurrency}
                           onChange={(e) => setPyCurrency(e.target.value as PlacementCurrency)}
-                          className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                          className="w-full px-2 py-1.5 text-sm bg-white border border-slate-200 rounded-lg"
                         >
                           {PLACEMENT_CURRENCIES.map((c) => (
                             <option key={c} value={c}>
@@ -1633,7 +1633,7 @@ export function PlacementDealsPanel({
                           min="0"
                           value={pyBrokerage}
                           onChange={(e) => setPyBrokerage(e.target.value)}
-                          className="w-full px-2 py-1.5 text-xs font-mono border border-slate-200 rounded-lg"
+                          className="w-full px-2 py-1.5 text-sm font-mono border border-slate-200 rounded-lg"
                           required
                         />
                       </div>
@@ -1650,7 +1650,7 @@ export function PlacementDealsPanel({
                         value={pyPanel}
                         onChange={(e) => setPyPanel(e.target.value)}
                         placeholder="Reasuransi Indonesia Utama, Marein..."
-                        className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg"
+                        className="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg"
                       />
                     </div>
                     <div>
@@ -1662,7 +1662,7 @@ export function PlacementDealsPanel({
                         type="text"
                         value={pyBroker}
                         onChange={(e) => setPyBroker(e.target.value)}
-                        className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg"
+                        className="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg"
                       />
                     </div>
                     <div>
@@ -1675,7 +1675,7 @@ export function PlacementDealsPanel({
                         value={pyRemarks}
                         onChange={(e) => setPyRemarks(e.target.value)}
                         placeholder="TBA / tanggal jatuh tempo polis..."
-                        className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg"
+                        className="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg"
                       />
                     </div>
                   </div>
@@ -1689,7 +1689,7 @@ export function PlacementDealsPanel({
                         type="date"
                         value={pyPoiStart}
                         onChange={(e) => setPyPoiStart(e.target.value)}
-                        className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg"
+                        className="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg"
                       />
                     </div>
                     <div>
@@ -1701,7 +1701,7 @@ export function PlacementDealsPanel({
                         type="date"
                         value={pyPoiEnd}
                         onChange={(e) => setPyPoiEnd(e.target.value)}
-                        className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg"
+                        className="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg"
                       />
                     </div>
                   </div>
@@ -1709,14 +1709,14 @@ export function PlacementDealsPanel({
                     <button
                       type="button"
                       onClick={() => setShowPriorForm(false)}
-                      className="px-3 py-1.5 text-xs text-slate-600 bg-white border border-slate-200 rounded-lg"
+                      className="px-3 py-1.5 text-sm text-slate-600 bg-white border border-slate-200 rounded-lg"
                     >
                       Batal
                     </button>
                     <button
                       type="submit"
                       disabled={isSavingPrior}
-                      className="px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 disabled:opacity-60"
+                      className="px-3.5 py-1.5 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 disabled:opacity-60"
                     >
                       {isSavingPrior ? 'Menyimpan...' : `Simpan Akun ${priorYearYear}`}
                     </button>
@@ -1725,7 +1725,7 @@ export function PlacementDealsPanel({
               )}
 
               {pyError && (
-                <p role="alert" className="text-xs font-medium text-rose-700">
+                <p role="alert" className="text-sm font-medium text-rose-700">
                   {pyError}
                 </p>
               )}
@@ -1745,14 +1745,14 @@ export function PlacementDealsPanel({
                 value={poolSearch}
                 onChange={(e) => setPoolSearch(e.target.value)}
                 placeholder="Cari akun renewal (nama, cedant, panel, pemilik)..."
-                className="w-full pl-8 pr-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                className="w-full pl-8 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
               />
             </div>
 
             <div className="overflow-x-auto border border-slate-200 rounded-xl">
               <table
                 data-testid="prior-year-renewals-table"
-                className="w-full text-left border-collapse text-xs"
+                className="w-full text-left border-collapse text-sm"
               >
                 <thead>
                   <tr className="bg-[#1B365D] text-white border-b border-[#0F2342] text-[11px]">
@@ -1795,7 +1795,7 @@ export function PlacementDealsPanel({
                 <tbody className="divide-y divide-slate-200/70">
                   {visiblePool.length === 0 ? (
                     <tr>
-                      <td colSpan={12} className="py-8 px-4 text-center text-xs text-slate-500">
+                      <td colSpan={12} className="py-8 px-4 text-center text-sm text-slate-500">
                         {poolSearch.trim()
                           ? `Tidak ada akun pool yang cocok dengan pencarian "${poolSearch.trim()}".`
                           : `Daftar pool Renewal ${priorYearYear} (tahunan) masih TBA / kosong.`}
@@ -1959,7 +1959,7 @@ export function PlacementDealsPanel({
                   ? 'Perbarui Baris Akun Placement'
                   : `Tambah Akun Placement (${selectedQuarter} ${assessment.year})`}
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-sm text-slate-500 mt-0.5">
                 Lengkapi 14 kolom pipeline Placement; bobot Indikator #2 (40%) langsung diperbarui otomatis setelah disimpan.
               </p>
             </div>
@@ -1969,7 +1969,7 @@ export function PlacementDealsPanel({
                 <div>
                   <label
                     htmlFor="deal-account"
-                    className="block text-xs font-medium text-slate-700 mb-1"
+                    className="block text-sm font-medium text-slate-700 mb-1"
                   >
                     Account / Insured
                   </label>
@@ -1979,7 +1979,7 @@ export function PlacementDealsPanel({
                     value={accountInsured}
                     onChange={(e) => setAccountInsured(e.target.value)}
                     placeholder="Contoh: PT Pertamina Hulu Energi - Offshore"
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                     required
                   />
                 </div>
@@ -1987,7 +1987,7 @@ export function PlacementDealsPanel({
                 <div>
                   <label
                     htmlFor="deal-cedant"
-                    className="block text-xs font-medium text-slate-700 mb-1"
+                    className="block text-sm font-medium text-slate-700 mb-1"
                   >
                     Cedant
                   </label>
@@ -1997,7 +1997,7 @@ export function PlacementDealsPanel({
                     value={cedant}
                     onChange={(e) => setCedant(e.target.value)}
                     placeholder="Contoh: PT Asuransi Tugu Pratama"
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                     required
                   />
                 </div>
@@ -2007,7 +2007,7 @@ export function PlacementDealsPanel({
                 <div>
                   <label
                     htmlFor="deal-lob"
-                    className="block text-xs font-medium text-slate-700 mb-1"
+                    className="block text-sm font-medium text-slate-700 mb-1"
                   >
                     Land of Business
                   </label>
@@ -2017,7 +2017,7 @@ export function PlacementDealsPanel({
                     onChange={(e) =>
                       setLineOfBusiness(e.target.value as PlacementLineOfBusiness)
                     }
-                    className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                   >
                     {PLACEMENT_LINES_OF_BUSINESS.map((lob) => (
                       <option key={lob} value={lob}>
@@ -2030,7 +2030,7 @@ export function PlacementDealsPanel({
                 <div>
                   <label
                     htmlFor="deal-type"
-                    className="block text-xs font-medium text-slate-700 mb-1"
+                    className="block text-sm font-medium text-slate-700 mb-1"
                   >
                     Type (New / Renewal)
                   </label>
@@ -2038,7 +2038,7 @@ export function PlacementDealsPanel({
                     id="deal-type"
                     value={dealType}
                     onChange={(e) => setDealType(e.target.value as PlacementDealType)}
-                    className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                   >
                     <option value="Renewal">Renewal</option>
                     <option value="New">New</option>
@@ -2048,7 +2048,7 @@ export function PlacementDealsPanel({
                 <div>
                   <label
                     htmlFor="deal-currency"
-                    className="block text-xs font-medium text-slate-700 mb-1"
+                    className="block text-sm font-medium text-slate-700 mb-1"
                   >
                     Currency
                   </label>
@@ -2058,7 +2058,7 @@ export function PlacementDealsPanel({
                     onChange={(e) =>
                       handleCurrencyPresetChange(e.target.value as PlacementCurrency)
                     }
-                    className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                   >
                     {PLACEMENT_CURRENCIES.map((cur) => (
                       <option key={cur} value={cur}>
@@ -2071,7 +2071,7 @@ export function PlacementDealsPanel({
                 <div>
                   <label
                     htmlFor="deal-status"
-                    className="block text-xs font-medium text-slate-700 mb-1"
+                    className="block text-sm font-medium text-slate-700 mb-1"
                   >
                     Status
                   </label>
@@ -2081,7 +2081,7 @@ export function PlacementDealsPanel({
                     onChange={(e) =>
                       handleStatusPresetChange(e.target.value as PlacementDealStatus)
                     }
-                    className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                   >
                     <option value="In Progress">In Progress</option>
                     <option value="Bound">Bound</option>
@@ -2094,7 +2094,7 @@ export function PlacementDealsPanel({
                 <div>
                   <label
                     htmlFor="deal-poi-start"
-                    className="block text-xs font-medium text-slate-700 mb-1"
+                    className="block text-sm font-medium text-slate-700 mb-1"
                   >
                     POI Start (Mulai Pertanggungan)
                   </label>
@@ -2103,13 +2103,13 @@ export function PlacementDealsPanel({
                     type="date"
                     value={poiStart}
                     onChange={(e) => setPoiStart(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="deal-poi-end"
-                    className="block text-xs font-medium text-slate-700 mb-1"
+                    className="block text-sm font-medium text-slate-700 mb-1"
                   >
                     POI End (Akhir Pertanggungan)
                   </label>
@@ -2118,7 +2118,7 @@ export function PlacementDealsPanel({
                     type="date"
                     value={poiEnd}
                     onChange={(e) => setPoiEnd(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                   />
                 </div>
               </div>
@@ -2127,7 +2127,7 @@ export function PlacementDealsPanel({
                 <div>
                   <label
                     htmlFor="deal-owner"
-                    className="block text-xs font-medium text-slate-700 mb-1"
+                    className="block text-sm font-medium text-slate-700 mb-1"
                   >
                     Placement Owner
                   </label>
@@ -2136,7 +2136,7 @@ export function PlacementDealsPanel({
                     type="text"
                     value={placementOwner}
                     onChange={(e) => setPlacementOwner(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                     required
                   />
                 </div>
@@ -2144,7 +2144,7 @@ export function PlacementDealsPanel({
                 <div>
                   <label
                     htmlFor="deal-panel"
-                    className="block text-xs font-medium text-slate-700 mb-1"
+                    className="block text-sm font-medium text-slate-700 mb-1"
                   >
                     Reinsurance Panel
                   </label>
@@ -2154,7 +2154,7 @@ export function PlacementDealsPanel({
                     value={reinsurancePanel}
                     onChange={(e) => setReinsurancePanel(e.target.value)}
                     placeholder="Contoh: Marein (Lead), Tugu Re, Swiss Re"
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                     required
                   />
                 </div>
@@ -2162,7 +2162,7 @@ export function PlacementDealsPanel({
                 <div>
                   <label
                     htmlFor="deal-broker-re"
-                    className="block text-xs font-medium text-slate-700 mb-1"
+                    className="block text-sm font-medium text-slate-700 mb-1"
                   >
                     Broker Reinsurance
                   </label>
@@ -2172,7 +2172,7 @@ export function PlacementDealsPanel({
                     value={brokerReinsurance}
                     onChange={(e) => setBrokerReinsurance(e.target.value)}
                     placeholder="Contoh: PT Adhilintas Reinsurance Brokers"
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                     required
                   />
                 </div>
@@ -2182,7 +2182,7 @@ export function PlacementDealsPanel({
                 <div>
                   <label
                     htmlFor="deal-target-brok"
-                    className="block text-xs font-medium text-slate-700 mb-1"
+                    className="block text-sm font-medium text-slate-700 mb-1"
                   >
                     Target Brokerage Income ({currency})
                   </label>
@@ -2193,7 +2193,7 @@ export function PlacementDealsPanel({
                     step={currency === 'IDR' ? '100000' : '100'}
                     value={targetBrokerage}
                     onChange={(e) => setTargetBrokerage(e.target.value)}
-                    className="w-full px-3 py-2 text-xs font-mono tabular-nums border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                     required
                   />
                 </div>
@@ -2201,7 +2201,7 @@ export function PlacementDealsPanel({
                 <div>
                   <label
                     htmlFor="deal-actual-brok"
-                    className="block text-xs font-medium text-slate-700 mb-1"
+                    className="block text-sm font-medium text-slate-700 mb-1"
                   >
                     Actual Brokerage Income ({currency})
                   </label>
@@ -2212,7 +2212,7 @@ export function PlacementDealsPanel({
                     step={currency === 'IDR' ? '100000' : '100'}
                     value={actualBrokerage}
                     onChange={(e) => setActualBrokerage(e.target.value)}
-                    className="w-full px-3 py-2 text-xs font-mono tabular-nums border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                     required
                   />
                 </div>
@@ -2222,7 +2222,7 @@ export function PlacementDealsPanel({
                 <div className="rounded-lg border border-amber-200 bg-amber-50 p-3.5">
                   <label
                     htmlFor="deal-idr-rate"
-                    className="block text-xs font-medium text-amber-900 mb-1"
+                    className="block text-sm font-medium text-amber-900 mb-1"
                   >
                     Kurs ke IDR — 1 {currency} = ... Rupiah
                   </label>
@@ -2234,7 +2234,7 @@ export function PlacementDealsPanel({
                     value={idrRate}
                     onChange={(e) => setIdrRate(e.target.value)}
                     placeholder={String(CURRENCY_IDR_REFERENCE_RATES[currency] ?? '')}
-                    className="w-full px-3 py-2 text-xs font-mono tabular-nums bg-white border border-amber-300 rounded-lg focus:outline-none focus:border-amber-600"
+                    className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white border border-amber-300 rounded-lg focus:outline-none focus:border-amber-600"
                     required
                   />
                   <p className="mt-1.5 text-[11px] leading-snug text-amber-800">
@@ -2259,7 +2259,7 @@ export function PlacementDealsPanel({
                 <div>
                   <label
                     htmlFor="deal-req-cap"
-                    className="block text-xs font-medium text-slate-700 mb-1"
+                    className="block text-sm font-medium text-slate-700 mb-1"
                   >
                     Requested Capacity (%)
                   </label>
@@ -2270,7 +2270,7 @@ export function PlacementDealsPanel({
                     step="0.5"
                     value={requestedCap}
                     onChange={(e) => setRequestedCap(e.target.value)}
-                    className="w-full px-3 py-2 text-xs font-mono tabular-nums border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                     required
                   />
                 </div>
@@ -2278,7 +2278,7 @@ export function PlacementDealsPanel({
                 <div>
                   <label
                     htmlFor="deal-placed-cap"
-                    className="block text-xs font-medium text-slate-700 mb-1"
+                    className="block text-sm font-medium text-slate-700 mb-1"
                   >
                     Placed Capacity (%)
                   </label>
@@ -2289,7 +2289,7 @@ export function PlacementDealsPanel({
                     step="0.5"
                     value={placedCap}
                     onChange={(e) => setPlacedCap(e.target.value)}
-                    className="w-full px-3 py-2 text-xs font-mono tabular-nums border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                     required
                   />
                 </div>
@@ -2298,7 +2298,7 @@ export function PlacementDealsPanel({
               <div>
                 <label
                   htmlFor="deal-remarks"
-                  className="block text-xs font-medium text-slate-700 mb-1"
+                  className="block text-sm font-medium text-slate-700 mb-1"
                 >
                   Reason if Lost / Remarks
                 </label>
@@ -2308,12 +2308,12 @@ export function PlacementDealsPanel({
                   value={remarks}
                   onChange={(e) => setRemarks(e.target.value)}
                   placeholder="Contoh: Firm order 100% terisi panel reinsurer; atau tuliskan alasan jika status Lost."
-                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                 />
               </div>
 
               {formError && (
-                <p role="alert" className="text-xs font-medium text-rose-700">
+                <p role="alert" className="text-sm font-medium text-rose-700">
                   {formError}
                 </p>
               )}
@@ -2322,14 +2322,14 @@ export function PlacementDealsPanel({
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
+                  className="px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 disabled:opacity-60"
+                  className="px-4 py-2 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 disabled:opacity-60"
                 >
                   {isSaving
                     ? 'Menyimpan...'
