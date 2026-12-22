@@ -38,6 +38,35 @@
     outline: 2px solid #2563eb; /* blue-600 */
     outline-offset: 2px;
   }
+
+  /* Petunjuk "bisa digeser" di tepi kanan strip yang scroll horizontal. */
+  .scroll-fade-x {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 calc(100% - 28px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      #000 calc(100% - 28px),
+      transparent 100%
+    );
+  }
+}
+
+/*
+ * Hormati prefers-reduced-motion: matikan animasi/transisi & smooth scroll
+ * untuk pengguna yang memintanya (vestibular/sensitif gerak).
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @media print {

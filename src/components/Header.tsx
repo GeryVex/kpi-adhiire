@@ -140,7 +140,7 @@ export function Header({
 
       <nav
         aria-label="Navigasi utama mobile"
-        className="lg:hidden border-t border-slate-100 px-4 flex items-center justify-start gap-4 overflow-x-auto"
+        className="scroll-fade-x lg:hidden border-t border-slate-100 px-4 flex items-center justify-start gap-4 overflow-x-auto"
       >
         {navItems.map((item) => {
           const isActive = activeTab === item.id;

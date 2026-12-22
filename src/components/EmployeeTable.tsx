@@ -110,7 +110,8 @@ export function EmployeeTable({
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      {/* Tampilan tabel — sembunyi di layar kecil, diganti kartu */}
+      <div className="hidden sm:block overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="bg-slate-50 border-b border-slate-200 text-sm font-semibold text-slate-600">
@@ -219,6 +220,68 @@ export function EmployeeTable({
           </tbody>
         </table>
       </div>
+
+      {/* Tampilan kartu — hanya di layar kecil (pengganti tabel yang perlu scroll) */}
+      <ul className="sm:hidden divide-y divide-slate-100">
+        {sortedRows.map(({ employee, assessment, workLogCount }) => {
+          const score = assessment?.totalScore ?? 0;
+          const category = assessment?.ratingCategory ?? 'Tidak Memuaskan (Poor)';
+          const statusLabel =
+            assessment?.status === 'approved'
+              ? 'Disetujui Atasan'
+              : assessment?.status === 'submitted'
+                ? 'Menunggu Review'
+                : 'Draft Triwulan';
+
+          return (
+            <li key={employee.id} className="p-4 space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-medium text-slate-900">{employee.name}</div>
+                  <div className="text-sm text-slate-500">{employee.roleTitle}</div>
+                  <div className="text-sm font-medium text-slate-700 mt-0.5">
+                    {employee.divisionName}
+                  </div>
+                </div>
+                <div className="text-right shrink-0">
+                  <div className="text-lg font-bold font-mono tabular-nums text-slate-900">
+                    {score.toFixed(2)}
+                  </div>
+                  <div className="text-sm text-slate-500 font-mono tabular-nums">
+                    {workLogCount} bukti
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3">
+                <RatingLabel category={category} />
+                <span className="text-sm text-slate-600">{statusLabel}</span>
+              </div>
+
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => onInspectEmployee(employee.id)}
+                  aria-label={`Tracking dan nilai KPI ${employee.name}`}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-11 text-sm font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors"
+                >
+                  <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Tracking & Nilai</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onExportEmployeePdf(employee.id)}
+                  aria-label={`Export PDF KPI ${employee.name}`}
+                  className="inline-flex items-center justify-center gap-1 px-3 py-2 min-h-11 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
+                >
+                  <FileDown className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>PDF</span>
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
