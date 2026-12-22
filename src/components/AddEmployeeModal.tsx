@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { DivisionTemplate } from '../types/kpi';
+import { Modal } from './Modal';
 
 interface AddEmployeeModalProps {
   divisions: DivisionTemplate[];
@@ -47,13 +48,8 @@ export function AddEmployeeModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="add-emp-title"
-      className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4"
-    >
-      <div className="bg-white border border-slate-200 rounded-xl max-w-md w-full p-6 space-y-4">
+    <Modal titleId="add-emp-title" onClose={onClose} panelClassName="max-w-md">
+      <div className="p-6 space-y-4">
         <div>
           <h2 id="add-emp-title" className="text-base font-semibold text-slate-900">
             Tambah Karyawan Baru
@@ -122,19 +118,19 @@ export function AddEmployeeModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
+              className="px-3.5 py-2 min-h-11 sm:min-h-0 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
             >
               Batal
             </button>
             <button
               type="submit"
-              className="px-4 py-2 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800"
+              className="px-4 py-2 min-h-11 sm:min-h-0 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800"
             >
               Tambahkan Karyawan
             </button>
           </div>
         </form>
       </div>
-    </div>
+    </Modal>
   );
 }

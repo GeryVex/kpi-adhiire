@@ -112,7 +112,7 @@ export function Header({
           <button
             type="button"
             onClick={onExportPdf}
-            className="inline-flex items-center gap-1.5 px-3 md:px-3.5 py-2 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+            className="inline-flex items-center gap-1.5 px-3 md:px-3.5 py-2 min-h-11 sm:min-h-0 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
           >
             <FileDown className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Export PDF</span>
@@ -122,7 +122,7 @@ export function Header({
             type="button"
             onClick={onLogout}
             aria-label="Keluar dari akun"
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-11 sm:min-h-0 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
           >
             <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Keluar</span>
@@ -150,7 +150,7 @@ export function Header({
               type="button"
               onClick={() => onChangeTab(item.id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`py-2.5 px-1 text-sm font-medium whitespace-nowrap shrink-0 border-b-2 transition-colors ${
+              className={`py-2.5 px-2 min-h-11 inline-flex items-center text-sm font-medium whitespace-nowrap shrink-0 border-b-2 transition-colors ${
                 isActive
                   ? 'border-blue-700 text-blue-700'
                   : 'border-transparent text-slate-600'

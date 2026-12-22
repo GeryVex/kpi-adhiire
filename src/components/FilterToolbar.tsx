@@ -65,7 +65,7 @@ export function FilterToolbar({
                   id="mobile-division-filter"
                   value={selectedDivisionId}
                   onChange={(e) => onSelectDivision(e.target.value)}
-                  className="w-full px-3 py-2 text-sm font-medium bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-blue-600"
+                  className="w-full px-3 py-2 min-h-11 text-sm font-medium bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-blue-600"
                 >
                   <option value="all">{allDivisionsLabel}</option>
                   {divisions.map((div) => (
@@ -169,7 +169,7 @@ export function FilterToolbar({
                   key={q}
                   type="button"
                   onClick={() => onSelectQuarter(q)}
-                  className={`px-3 py-1.5 text-sm font-mono font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                  className={`px-3 py-1.5 min-h-[40px] sm:min-h-0 inline-flex items-center text-sm font-mono font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     selectedQuarter === q
                       ? 'bg-white text-blue-700 shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
@@ -199,7 +199,7 @@ export function FilterToolbar({
                   value={searchQuery}
                   onChange={(e) => onSearchChange(e.target.value)}
                   placeholder="Cari karyawan atau jabatan..."
-                  className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-blue-600"
+                  className="w-full pl-9 pr-3 py-2 min-h-11 sm:min-h-0 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-blue-600"
                 />
               </div>
             ) : (
