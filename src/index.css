@@ -20,6 +20,24 @@
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+
+  /*
+   * Indikator fokus keyboard yang konsisten di SELURUH elemen interaktif.
+   * Dibungkus :where() agar specificity-nya 0, sehingga gaya fokus khusus
+   * per-komponen (mis. focus-visible:outline-* di Header) tetap menang.
+   * Menutup celah aksesibilitas: sebelumnya banyak tombol hanya punya hover.
+   */
+  :where(
+    button,
+    [role="button"],
+    a[href],
+    select,
+    summary,
+    [tabindex]:not([tabindex="-1"])
+  ):focus-visible {
+    outline: 2px solid #2563eb; /* blue-600 */
+    outline-offset: 2px;
+  }
 }
 
 @media print {

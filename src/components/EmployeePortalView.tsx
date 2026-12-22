@@ -836,7 +836,7 @@ export function EmployeePortalView({
                           type="button"
                           onClick={() => onDeleteWorkLog(log.id)}
                           aria-label={`Hapus aktivitas ${log.title}`}
-                          className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-red-600 transition-colors"
+                          className="inline-flex items-center gap-1 text-[11px] text-slate-500 hover:text-red-600 transition-colors"
                         >
                           <Trash2 className="w-3 h-3" aria-hidden="true" />
                           <span>Hapus</span>

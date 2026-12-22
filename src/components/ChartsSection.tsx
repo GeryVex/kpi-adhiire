@@ -22,6 +22,7 @@ export function ChartsSection({
 }: ChartsSectionProps) {
   const [hoveredDivId, setHoveredDivId] = useState<string | null>(null);
   const [hoveredQuarter, setHoveredQuarter] = useState<Quarter | null>(null);
+  const [focusedQuarter, setFocusedQuarter] = useState<Quarter | null>(null);
 
   const activeDivSummaries =
     selectedDivisionId === 'all'
@@ -219,8 +220,8 @@ export function ChartsSection({
                     textAnchor="end"
                     className={
                       isBenchmark
-                        ? 'fill-emerald-700 text-[10px] font-mono font-semibold'
-                        : 'fill-slate-400 text-[10px] font-mono'
+                        ? 'fill-emerald-700 text-[11px] font-mono font-semibold'
+                        : 'fill-slate-400 text-[11px] font-mono'
                     }
                   >
                     {val}
@@ -244,17 +245,46 @@ export function ChartsSection({
               />
             )}
 
-            {/* Interactive Quarter Nodes */}
+            {/* Interactive Quarter Nodes — dapat difokus & dioperasikan via keyboard */}
             {trendCoords.map((pt) => {
               const isCurrent = pt.quarter === selectedQuarter;
+              const isFocusTarget = pt.quarter === focusedQuarter;
               return (
                 <g
                   key={pt.quarter}
-                  className="cursor-pointer"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Pilih triwulan ${pt.quarter}, rata-rata skor ${pt.averageScore.toFixed(1)}`}
+                  aria-pressed={isCurrent}
+                  className="cursor-pointer focus:outline-none"
                   onClick={() => onSelectQuarter(pt.quarter)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectQuarter(pt.quarter);
+                    }
+                  }}
                   onMouseEnter={() => setHoveredQuarter(pt.quarter)}
                   onMouseLeave={() => setHoveredQuarter(null)}
+                  onFocus={() => {
+                    setHoveredQuarter(pt.quarter);
+                    setFocusedQuarter(pt.quarter);
+                  }}
+                  onBlur={() => {
+                    setHoveredQuarter(null);
+                    setFocusedQuarter(null);
+                  }}
                 >
+                  {isFocusTarget && (
+                    <circle
+                      cx={pt.x}
+                      cy={pt.y}
+                      r={10}
+                      fill="none"
+                      stroke="#2563eb"
+                      strokeWidth={2}
+                    />
+                  )}
                   <circle
                     cx={pt.x}
                     cy={pt.y}
@@ -267,7 +297,7 @@ export function ChartsSection({
                     x={pt.x}
                     y={pt.y - 11}
                     textAnchor="middle"
-                    className="fill-slate-800 text-[10px] font-mono font-semibold"
+                    className="fill-slate-800 text-[11px] font-mono font-semibold"
                   >
                     {pt.averageScore.toFixed(1)}
                   </text>
@@ -343,7 +373,7 @@ export function ChartsSection({
               x="66"
               y="78"
               textAnchor="middle"
-              className="fill-slate-500 text-[10px]"
+              className="fill-slate-500 text-[11px]"
             >
               Karyawan
             </text>
