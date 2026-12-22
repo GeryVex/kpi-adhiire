@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AddEmployeeModal } from './components/AddEmployeeModal';
 import { ChartsSection } from './components/ChartsSection';
+import { ConfirmDialog } from './components/ConfirmDialog';
 import { DirectorSummaryView } from './components/DirectorSummaryView';
 import { DivisionTemplatesView } from './components/DivisionTemplatesView';
 import { EmployeeKpiDetail } from './components/EmployeeKpiDetail';
@@ -108,13 +109,14 @@ function KpiDashboardContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>('');
   const [showAddEmployee, setShowAddEmployee] = useState(false);
+  const [showDeleteYearConfirm, setShowDeleteYearConfirm] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const notify = useCallback((msg: string) => {
     setToastMessage(msg);
     window.setTimeout(() => {
       setToastMessage((prev) => (prev === msg ? null : prev));
-    }, 4000);
+    }, 6000);
   }, []);
 
   const loadInitialAuthStatus = useCallback(() => {
@@ -815,21 +817,28 @@ function KpiDashboardContent() {
   };
 
   // HR Master menghapus tahun penilaian terpilih (tahun dasar dilindungi server).
-  const handleDeleteSelectedYear = async () => {
+  // Membuka dialog konfirmasi in-app (menggantikan window.confirm bawaan).
+  const handleDeleteSelectedYear = () => {
     if (!session || currentUser?.role !== 'hr') return;
     if (selectedYear === DEFAULT_YEAR) {
       notify(`Tahun dasar ${DEFAULT_YEAR} tidak dapat dihapus.`);
       return;
     }
-    const confirmed = window.confirm(
-      `Hapus seluruh data penilaian tahun ${selectedYear}? Tindakan ini juga menghapus work log & placement deal tahun tersebut dan tidak dapat dibatalkan.`
-    );
-    if (!confirmed) return;
+    setShowDeleteYearConfirm(true);
+  };
+
+  const confirmDeleteSelectedYear = async () => {
+    if (!session || currentUser?.role !== 'hr' || selectedYear === DEFAULT_YEAR) {
+      setShowDeleteYearConfirm(false);
+      return;
+    }
+    const yearToDelete = selectedYear;
+    setShowDeleteYearConfirm(false);
     try {
-      await deleteAssessmentYearApi(session.token, selectedYear);
+      await deleteAssessmentYearApi(session.token, yearToDelete);
       setSelectedYear(DEFAULT_YEAR);
       await refreshScopedBootstrap();
-      notify(`Tahun penilaian ${selectedYear} berhasil dihapus.`);
+      notify(`Tahun penilaian ${yearToDelete} berhasil dihapus.`);
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Gagal menghapus tahun penilaian.');
     }
@@ -1081,23 +1090,33 @@ function KpiDashboardContent() {
         />
       )}
 
-      {toastMessage && (
-        <div
-          role="status"
-          className="no-print max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-4"
-        >
-          <div className="bg-slate-900 text-white text-sm font-medium px-4 py-2.5 rounded-lg flex items-center justify-between gap-4">
-            <span>{toastMessage}</span>
-            <button
-              type="button"
-              onClick={() => setToastMessage(null)}
-              className="text-slate-300 hover:text-white text-sm"
-            >
-              Tutup
-            </button>
+      {/*
+        Region live yang SELALU ada di DOM: screen reader mengumumkan pesan
+        saat isinya berubah (role=status + aria-live polite + aria-atomic).
+        Sebelumnya node baru dipasang saat ada pesan sehingga pengumuman bisa
+        terlewat. Saat kosong, hanya kerangka tak terlihat yang tersisa.
+      */}
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="no-print max-w-[1440px] w-full mx-auto px-4 sm:px-6"
+      >
+        {toastMessage && (
+          <div className="pt-4">
+            <div className="bg-slate-900 text-white text-sm font-medium px-4 py-2.5 rounded-lg flex items-center justify-between gap-4">
+              <span>{toastMessage}</span>
+              <button
+                type="button"
+                onClick={() => setToastMessage(null)}
+                className="text-slate-300 hover:text-white text-sm min-h-11 sm:min-h-0 px-1"
+              >
+                Tutup
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       <main className="flex-1 min-w-0 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
         {activeTab === 'guide' && currentUser.role !== 'director' && (
@@ -1402,6 +1421,24 @@ function KpiDashboardContent() {
           divisions={scopedDivisions}
           onClose={() => setShowAddEmployee(false)}
           onCreateEmployee={handleCreateEmployee}
+        />
+      )}
+
+      {showDeleteYearConfirm && currentUser.role === 'hr' && (
+        <ConfirmDialog
+          title={`Hapus tahun penilaian ${selectedYear}?`}
+          message={
+            <>
+              Seluruh data penilaian tahun <strong>{selectedYear}</strong> akan
+              dihapus, termasuk work log &amp; placement deal tahun tersebut.
+              Tindakan ini <strong>tidak dapat dibatalkan</strong>.
+            </>
+          }
+          confirmLabel={`Hapus tahun ${selectedYear}`}
+          tone="danger"
+          requireTypedConfirmation={String(selectedYear)}
+          onConfirm={() => void confirmDeleteSelectedYear()}
+          onClose={() => setShowDeleteYearConfirm(false)}
         />
       )}
     </div>
