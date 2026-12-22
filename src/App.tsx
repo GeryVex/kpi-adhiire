@@ -1019,7 +1019,15 @@ function KpiDashboardContent() {
   if (!authStatus) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="text-sm font-medium text-slate-600">
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-center gap-3 text-sm font-medium text-slate-600"
+        >
+          <span
+            aria-hidden="true"
+            className="h-5 w-5 rounded-full border-2 border-slate-300 border-t-blue-600 animate-spin motion-reduce:animate-none"
+          />
           Memeriksa status login sistem...
         </div>
       </div>
@@ -1041,10 +1049,47 @@ function KpiDashboardContent() {
 
   if (isLoadingWorkspace) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="text-sm font-medium text-slate-600">
-          Memuat ruang kerja {currentUser.displayName}...
+      <div className="min-h-screen bg-slate-50">
+        {/* Skeleton header */}
+        <div className="bg-white border-b border-slate-200">
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 md:h-16 flex items-center justify-between">
+            <div className="h-5 w-28 rounded bg-slate-200 animate-pulse motion-reduce:animate-none" />
+            <div className="h-8 w-36 rounded-lg bg-slate-200 animate-pulse motion-reduce:animate-none" />
+          </div>
         </div>
+        <main
+          role="status"
+          aria-live="polite"
+          aria-busy="true"
+          className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 space-y-6"
+        >
+          <span className="sr-only">
+            Memuat ruang kerja {currentUser.displayName}...
+          </span>
+          {/* Skeleton stat cards */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {[0, 1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="bg-white border border-slate-200 rounded-xl p-4 space-y-3"
+              >
+                <div className="h-3 w-24 rounded bg-slate-200 animate-pulse motion-reduce:animate-none" />
+                <div className="h-7 w-16 rounded bg-slate-200 animate-pulse motion-reduce:animate-none" />
+                <div className="h-3 w-28 rounded bg-slate-100 animate-pulse motion-reduce:animate-none" />
+              </div>
+            ))}
+          </div>
+          {/* Skeleton table */}
+          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+            <div className="h-4 w-56 rounded bg-slate-200 animate-pulse motion-reduce:animate-none" />
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div
+                key={i}
+                className="h-10 rounded-lg bg-slate-100 animate-pulse motion-reduce:animate-none"
+              />
+            ))}
+          </div>
+        </main>
       </div>
     );
   }
