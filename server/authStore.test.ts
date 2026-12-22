@@ -577,7 +577,7 @@ test('Placement shared 2026 renewal pool, siapa cepat dia dapat 409 lock, releas
     const { filename, buffer } = await store.exportPlacementExcel(syahActor, {
       quarter: 'Q4',
     });
-    assert.match(filename, /^Placement_Weekly_Evidence_Semua_Tim_Placement_Q4_2027\.xlsx$/);
+    assert.match(filename, /^Placement_Weekly_Evidence_All_Placement_Team_Q4_2027\.xlsx$/);
     assert.ok(buffer.byteLength > 2000);
 
     // Parse back with ExcelJS to confirm 14 columns on Sheet 1, Sheet 2, and 11 columns on Sheet 3
@@ -589,8 +589,8 @@ test('Placement shared 2026 renewal pool, siapa cepat dia dapat 409 lock, releas
       ) as ArrayBuffer
     );
     const ws1 = wb.getWorksheet('Placement Evidence Log');
-    const ws2 = wb.getWorksheet('Ringkasan KPI Placement (40%)');
-    const ws3 = wb.getWorksheet('Referensi Renewal 2026 (TBA)');
+    const ws2 = wb.getWorksheet('Placement KPI Summary (40%)');
+    const ws3 = wb.getWorksheet('Renewal Reference 2026 (TBA)');
     assert.ok(ws1);
     assert.ok(ws2);
     assert.ok(ws3);
@@ -601,7 +601,7 @@ test('Placement shared 2026 renewal pool, siapa cepat dia dapat 409 lock, releas
     assert.ok(ws1.autoFilter);
 
     const ws3Headers = ws3.getRow(1).values as Array<string | undefined>;
-    assert.equal(ws3Headers[9], 'Diambil Oleh (2027)');
+    assert.equal(ws3Headers[9], 'Claimed By (2027)');
     assert.equal(ws3Headers.slice(1, 12).length, 11);
 
     let foundNewDeal = false;
@@ -619,7 +619,7 @@ test('Placement shared 2026 renewal pool, siapa cepat dia dapat 409 lock, releas
     ws3.eachRow((row) => {
       if (row.getCell(1).value === 'PT Kilang Nusantara - Property') {
         foundUnclaimedPrior = true;
-        assert.equal(row.getCell(9).value, 'Tersedia (Belum Diambil)');
+        assert.equal(row.getCell(9).value, 'Available (Not Yet Claimed)');
       }
       if (row.getCell(1).value === unclaimedQ4.accountInsured) {
         foundAzmiClaimedPrior = true;
@@ -1126,12 +1126,12 @@ test('Target Brokerage Income tahunan: hanya Atasan/HR yang bisa set, disimpan p
     // Karyawan tidak boleh mengatur target tahunan
     assert.throws(
       () => store.setBrokerageAnnualTarget(relicActor, { year: 2027, target: 38_000_000_000 }),
-      /Atasan Placement atau HR/
+      /Placement Manager or HR/
     );
     // Atasan divisi LAIN (Erica, bukan Placement) juga ditolak
     assert.throws(
       () => store.setBrokerageAnnualTarget(ericaActor, { year: 2027, target: 38_000_000_000 }),
-      /divisi Placement/
+      /Placement division target/
     );
 
     // Atasan Placement (Syah) berhasil menetapkan target tahunan
@@ -1154,7 +1154,7 @@ test('Target Brokerage Income tahunan: hanya Atasan/HR yang bisa set, disimpan p
     // Nilai negatif ditolak
     assert.throws(
       () => store.setBrokerageAnnualTarget(hrActor, { year: 2027, target: -5 }),
-      /angka >= 0/
+      /number >= 0/
     );
   } finally {
     if (prevMasterPass === undefined) {

@@ -127,7 +127,7 @@ function KpiDashboardContent() {
       })
       .catch((err) => {
         setBootError(
-          err instanceof Error ? err.message : 'Gagal menghubungi server autentikasi.'
+          err instanceof Error ? err.message : 'Failed to reach the authentication server.'
         );
       });
   }, []);
@@ -186,7 +186,7 @@ function KpiDashboardContent() {
       })
       .catch((err) => {
         if (!active) return;
-        notify(err instanceof Error ? err.message : 'Gagal memuat data KPI.');
+        notify(err instanceof Error ? err.message : 'Failed to load KPI data.');
         setSession(null);
       })
       .finally(() => {
@@ -409,7 +409,7 @@ function KpiDashboardContent() {
         ? roundTo(validScores.reduce((sum, s) => sum + s, 0) / validScores.length, 2)
         : 0;
     const baikCount = employeeRows.filter(
-      (r) => r.assessment?.ratingCategory === 'Baik (Good)'
+      (r) => r.assessment?.ratingCategory === 'Good'
     ).length;
     const totalLogs = employeeRows.reduce((sum, r) => sum + r.workLogCount, 0);
     return {
@@ -471,7 +471,7 @@ function KpiDashboardContent() {
           : [...prev, saved];
       });
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Gagal menyimpan penilaian.');
+      notify(err instanceof Error ? err.message : 'Failed to save the assessment.');
     }
   };
 
@@ -490,7 +490,7 @@ function KpiDashboardContent() {
         prev.map((a) => (a.id === savedAsmt.id ? savedAsmt : a))
       );
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Gagal meng-upload bukti kerja.');
+      notify(err instanceof Error ? err.message : 'Failed to upload work evidence.');
     }
   };
 
@@ -507,9 +507,9 @@ function KpiDashboardContent() {
           prev.map((a) => (a.id === savedAsmt.id ? savedAsmt : a))
         );
       }
-      notify('Bukti pekerjaan dihapus dan skor diperbarui.');
+      notify('Work evidence deleted and score updated.');
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Gagal menghapus bukti kerja.');
+      notify(err instanceof Error ? err.message : 'Failed to delete work evidence.');
     }
   };
 
@@ -536,11 +536,11 @@ function KpiDashboardContent() {
       );
       notify(
         verificationStatus === 'verified'
-          ? 'Bukti kerja karyawan ditandai Terverifikasi.'
-          : 'Bukti kerja ditandai Perlu Revisi.'
+          ? 'Employee work evidence marked Verified.'
+          : 'Work evidence marked Needs Revision.'
       );
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Gagal memverifikasi bukti.');
+      notify(err instanceof Error ? err.message : 'Failed to verify the evidence.');
     }
   };
 
@@ -624,11 +624,11 @@ function KpiDashboardContent() {
       );
       notify(
         verificationStatus === 'verified'
-          ? 'Baris akun Placement ditandai Terverifikasi.'
-          : 'Baris akun Placement ditandai Perlu Revisi.'
+          ? 'Placement account row marked Verified.'
+          : 'Placement account row marked Needs Revision.'
       );
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Gagal memverifikasi akun Placement.');
+      notify(err instanceof Error ? err.message : 'Failed to verify the Placement account.');
     }
   };
 
@@ -646,9 +646,9 @@ function KpiDashboardContent() {
       if (nextPrior) setPriorYearRenewals(nextPrior);
       if (nextPoolStats) setPlacementRenewalPoolStatsByQuarter(nextPoolStats);
       await mergeAssessmentUpdates(savedAsmt, updatedDivisionAssessments);
-      notify('Baris akun Placement dihapus, kunci pool dilepas jika Renewal, dan bobot diperbarui.');
+      notify('Placement account row deleted, pool lock released if Renewal, and weight updated.');
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Gagal menghapus akun Placement.');
+      notify(err instanceof Error ? err.message : 'Failed to delete the Placement account.');
     }
   };
 
@@ -683,9 +683,9 @@ function KpiDashboardContent() {
       setPriorYearRenewals((prev) => prev.filter((r) => r.id !== deletedId));
       if (nextPoolStats) setPlacementRenewalPoolStatsByQuarter(nextPoolStats);
       await mergeAssessmentUpdates(savedAsmt, updatedDivisionAssessments);
-      notify('Data referensi Renewal tahun lalu dihapus dari pool tim.');
+      notify('Prior-year Renewal reference data removed from the team pool.');
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Gagal menghapus data tahun lalu.');
+      notify(err instanceof Error ? err.message : 'Failed to delete prior-year data.');
     }
   };
 
@@ -737,9 +737,9 @@ function KpiDashboardContent() {
         scope === 'employee' ? employeeId : undefined,
         selectedYear
       );
-      notify(`File Excel Placement berhasil diunduh: ${filename}`);
+      notify(`Placement Excel file downloaded successfully: ${filename}`);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Gagal mengunduh file Excel.');
+      notify(err instanceof Error ? err.message : 'Failed to download the Excel file.');
     }
   };
 
@@ -760,7 +760,7 @@ function KpiDashboardContent() {
         prev.map((a) => (a.id === savedAsmt.id ? savedAsmt : a))
       );
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Gagal memperbarui data absensi.');
+      notify(err instanceof Error ? err.message : 'Failed to update attendance data.');
     }
   };
 
@@ -777,11 +777,11 @@ function KpiDashboardContent() {
       setAssessments((prev) => prev.map((a) => updatedMap.get(a.id) ?? a));
       notify(
         policyMode === 'fair_excused'
-          ? `Mode Adil aktif untuk ${selectedQuarter}: Sakit resmi & Cuti Tahunan tidak memotong KPI.`
-          : `Mode Fisik Murni aktif untuk ${selectedQuarter}: Skor dihitung dari kehadiran fisik.`
+          ? `Fair Mode active for ${selectedQuarter}: documented Sick leave & Annual leave do not reduce KPI.`
+          : `Strict Physical Mode active for ${selectedQuarter}: the score is based on physical attendance.`
       );
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Gagal mengubah mode kebijakan.');
+      notify(err instanceof Error ? err.message : 'Failed to change the policy mode.');
     }
   };
 
@@ -797,7 +797,7 @@ function KpiDashboardContent() {
       const map = new Map(synced.map((a) => [a.id, a]));
       setAssessments((prev) => prev.map((a) => map.get(a.id) ?? a));
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Gagal menyinkronkan target perusahaan.');
+      notify(err instanceof Error ? err.message : 'Failed to sync the company target.');
     }
   };
 
@@ -810,9 +810,9 @@ function KpiDashboardContent() {
       await openAssessmentYearApi(session.token, nextYear);
       await refreshScopedBootstrap();
       setSelectedYear(nextYear);
-      notify(`Tahun penilaian ${nextYear} berhasil dibuka. Kerangka draft siap diisi.`);
+      notify(`Assessment year ${nextYear} opened successfully. The draft framework is ready to fill in.`);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Gagal membuka tahun penilaian baru.');
+      notify(err instanceof Error ? err.message : 'Failed to open the new assessment year.');
     }
   };
 
@@ -821,7 +821,7 @@ function KpiDashboardContent() {
   const handleDeleteSelectedYear = () => {
     if (!session || currentUser?.role !== 'hr') return;
     if (selectedYear === DEFAULT_YEAR) {
-      notify(`Tahun dasar ${DEFAULT_YEAR} tidak dapat dihapus.`);
+      notify(`The base year ${DEFAULT_YEAR} cannot be deleted.`);
       return;
     }
     setShowDeleteYearConfirm(true);
@@ -838,9 +838,9 @@ function KpiDashboardContent() {
       await deleteAssessmentYearApi(session.token, yearToDelete);
       setSelectedYear(DEFAULT_YEAR);
       await refreshScopedBootstrap();
-      notify(`Tahun penilaian ${yearToDelete} berhasil dihapus.`);
+      notify(`Assessment year ${yearToDelete} deleted successfully.`);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Gagal menghapus tahun penilaian.');
+      notify(err instanceof Error ? err.message : 'Failed to delete the assessment year.');
     }
   };
 
@@ -858,9 +858,9 @@ function KpiDashboardContent() {
       setEmployees((prev) => [...prev, newEmp]);
       setAssessments((prev) => [...prev, ...newAssessments]);
       setSelectedEmployeeId(newEmp.id);
-      notify(`Karyawan ${newEmp.name} ditambahkan ke divisi ${newEmp.divisionName}.`);
+      notify(`Employee ${newEmp.name} added to the ${newEmp.divisionName} division.`);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Gagal menambah karyawan.');
+      notify(err instanceof Error ? err.message : 'Failed to add the employee.');
     }
   };
 
@@ -875,7 +875,7 @@ function KpiDashboardContent() {
       const map = new Map(updatedAsmts.map((a) => [a.id, a]));
       setAssessments((prev) => prev.map((a) => map.get(a.id) ?? a));
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Gagal menyimpan template divisi.');
+      notify(err instanceof Error ? err.message : 'Failed to save the division template.');
     }
   };
 
@@ -890,14 +890,14 @@ function KpiDashboardContent() {
     if (!session) return;
     const { user } = await createUserAccountApi(session.token, payload);
     setUsers((prev) => [...prev, user]);
-    notify(`Akun @${user.username} berhasil dibuat dan siap digunakan.`);
+    notify(`Account @${user.username} created successfully and ready to use.`);
   };
 
   const handleResetDraftData = async () => {
     if (!session) return;
     await resetDraftDataApi(session.token);
     await refreshScopedBootstrap();
-    notify('Semua data draft dikosongkan. Penilaian kembali ke skor 0.');
+    notify('All draft data cleared. Assessments reset to a score of 0.');
   };
 
   const handleUpdateUserAccount = async (
@@ -914,7 +914,7 @@ function KpiDashboardContent() {
     if (!session) return;
     const { user } = await updateUserAccountApi(session.token, userId, payload);
     setUsers((prev) => prev.map((u) => (u.id === user.id ? user : u)));
-    notify(`Akses akun @${user.username} berhasil diperbarui.`);
+    notify(`Access for account @${user.username} updated successfully.`);
   };
 
   const handleExportEmployeePdfById = async (employeeId: string) => {
@@ -942,7 +942,7 @@ function KpiDashboardContent() {
       priorYearRenewalOverrides,
       teamRenewalBoundCount: activeTeamRenewalBoundCount,
     });
-    notify(`PDF laporan individu berhasil diunduh: ${filename}`);
+    notify(`Individual report PDF downloaded successfully: ${filename}`);
   };
 
   const handleHeaderExportPdf = async () => {
@@ -968,9 +968,9 @@ function KpiDashboardContent() {
     const selectedDivName =
       selectedDivisionId === 'all'
         ? currentUser.role === 'manager'
-          ? 'Divisi Binaan Saya'
-          : 'Semua Divisi'
-        : scopedDivisions.find((d) => d.id === selectedDivisionId)?.name ?? 'Divisi';
+          ? 'My Managed Divisions'
+          : 'All Divisions'
+        : scopedDivisions.find((d) => d.id === selectedDivisionId)?.name ?? 'Division';
     const visibleSummaries =
       selectedDivisionId === 'all'
         ? divisionSummaries
@@ -990,26 +990,26 @@ function KpiDashboardContent() {
               roleTitle: r.employee.roleTitle,
               divisionName: r.employee.divisionName,
               totalScore: r.assessment?.totalScore ?? 0,
-              ratingCategory: r.assessment?.ratingCategory ?? 'Tidak Memuaskan (Poor)',
+              ratingCategory: r.assessment?.ratingCategory ?? 'Poor',
               workLogCount: r.workLogCount,
               status: r.assessment?.status ?? 'draft',
             })),
     });
-    notify(`PDF ringkasan berhasil diunduh: ${filename}`);
+    notify(`Summary PDF downloaded successfully: ${filename}`);
   };
 
   if (bootError) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
         <div className="bg-white border border-rose-200 rounded-xl p-6 max-w-md w-full space-y-3 text-center">
-          <h1 className="text-base font-bold text-slate-900">Server Tidak Terjangkau</h1>
+          <h1 className="text-base font-bold text-slate-900">Server Unreachable</h1>
           <p className="text-sm text-slate-600">{bootError}</p>
           <button
             type="button"
             onClick={() => void loadInitialAuthStatus()}
             className="inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors"
           >
-            Coba Hubungkan Ulang
+            Try Reconnecting
           </button>
         </div>
       </div>
@@ -1028,7 +1028,7 @@ function KpiDashboardContent() {
             aria-hidden="true"
             className="h-5 w-5 rounded-full border-2 border-slate-300 border-t-blue-600 animate-spin motion-reduce:animate-none"
           />
-          Memeriksa status login sistem...
+          Checking system login status...
         </div>
       </div>
     );
@@ -1064,7 +1064,7 @@ function KpiDashboardContent() {
           className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 space-y-6"
         >
           <span className="sr-only">
-            Memuat ruang kerja {currentUser.displayName}...
+            Loading {currentUser.displayName}'s workspace...
           </span>
           {/* Skeleton stat cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1130,7 +1130,7 @@ function KpiDashboardContent() {
           allowAddEmployee={currentUser.role === 'hr' || currentUser.role === 'manager'}
           allowSearch={currentUser.role !== 'director'}
           allDivisionsLabel={
-            currentUser.role === 'manager' ? 'Semua Divisi Saya' : 'Semua Divisi'
+            currentUser.role === 'manager' ? 'All My Divisions' : 'All Divisions'
           }
         />
       )}
@@ -1156,7 +1156,7 @@ function KpiDashboardContent() {
                 onClick={() => setToastMessage(null)}
                 className="text-slate-300 hover:text-white text-sm min-h-11 sm:min-h-0 px-1"
               >
-                Tutup
+                Close
               </button>
             </div>
           </div>
@@ -1220,7 +1220,7 @@ function KpiDashboardContent() {
               onRefreshPool={refreshScopedBootstrap}
               onSubmitForReview={(updated) => {
                 handleSaveAssessment(updated);
-                notify('Laporan KPI Anda telah dikirim ke Atasan.');
+                notify('Your KPI report has been sent to your Manager.');
               }}
               onExportPdf={() => handleExportEmployeePdfById(activeEmployee.id)}
               lockEmployeeSelector={currentUser.role === 'employee'}
@@ -1260,7 +1260,7 @@ function KpiDashboardContent() {
               onRefreshPool={refreshScopedBootstrap}
               onSubmitForReview={(updated) => {
                 handleSaveAssessment(updated);
-                notify('Laporan KPI Anda telah dikirim untuk peninjauan Pimpinan/HR.');
+                notify('Your KPI report has been sent for Director/HR review.');
               }}
               onExportPdf={() => handleExportEmployeePdfById(ownEmployee.id)}
               lockEmployeeSelector={true}
@@ -1307,56 +1307,56 @@ function KpiDashboardContent() {
                 scopeLabel={
                   selectedDivisionId === 'all'
                     ? currentUser.role === 'manager'
-                      ? 'Semua Divisi Binaan'
-                      : 'Semua Divisi'
+                      ? 'All Managed Divisions'
+                      : 'All Divisions'
                     : scopedDivisions.find((d) => d.id === selectedDivisionId)?.name ??
-                      'Divisi'
+                      'Division'
                 }
               />
 
               <section
-                aria-label="Ringkasan metrik KPI"
+                aria-label="KPI metrics summary"
                 className="grid grid-cols-2 lg:grid-cols-4 gap-4"
               >
                 <div className="bg-white border border-slate-200 rounded-xl p-4">
                   <div className="text-sm text-slate-500">
-                    Rata-rata Skor KPI ({selectedQuarter} {selectedYear})
+                    Average KPI Score ({selectedQuarter} {selectedYear})
                   </div>
                   <div className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1">
                     {overallStats.avgScore.toFixed(2)}
                   </div>
-                  <div className="text-sm text-slate-500 mt-1">Target Baik: 81.00 – 90.00</div>
+                  <div className="text-sm text-slate-500 mt-1">Good Target: 81.00 – 90.00</div>
                 </div>
 
                 <div className="bg-white border border-slate-200 rounded-xl p-4">
-                  <div className="text-sm text-slate-500">Karyawan Kategori Baik</div>
+                  <div className="text-sm text-slate-500">Employees Rated Good</div>
                   <div className="text-2xl font-bold font-mono tabular-nums text-emerald-700 mt-1">
                     {overallStats.baikCount} / {overallStats.totalEmployees}
                   </div>
                   <div className="text-sm text-slate-500 mt-1">
                     {overallStats.totalEmployees > 0
-                      ? `${Math.round((overallStats.baikCount / overallStats.totalEmployees) * 100)}% mencapai target tinggi`
-                      : 'Belum ada data'}
+                      ? `${Math.round((overallStats.baikCount / overallStats.totalEmployees) * 100)}% reaching the high target`
+                      : 'No data yet'}
                   </div>
                 </div>
 
                 <div className="bg-white border border-slate-200 rounded-xl p-4">
-                  <div className="text-sm text-slate-500">Bukti Kerja Triwulan Tercatat</div>
+                  <div className="text-sm text-slate-500">Recorded Quarterly Work Evidence</div>
                   <div className="text-2xl font-bold font-mono tabular-nums text-blue-700 mt-1">
                     {overallStats.totalLogs}
                   </div>
                   <div className="text-sm text-slate-500 mt-1">
-                    Aktivitas objektif terverifikasi
+                    Verified objective activities
                   </div>
                 </div>
 
                 <div className="bg-white border border-slate-200 rounded-xl p-4">
-                  <div className="text-sm text-slate-500">Cakupan Divisi Aktif</div>
+                  <div className="text-sm text-slate-500">Active Division Coverage</div>
                   <div className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1">
-                    {scopedDivisions.length} Divisi
+                    {scopedDivisions.length} Divisions
                   </div>
                   <div className="text-sm text-slate-500 mt-1">
-                    Total bobot masing-masing 100%
+                    Total weight of 100% each
                   </div>
                 </div>
               </section>
@@ -1471,15 +1471,15 @@ function KpiDashboardContent() {
 
       {showDeleteYearConfirm && currentUser.role === 'hr' && (
         <ConfirmDialog
-          title={`Hapus tahun penilaian ${selectedYear}?`}
+          title={`Delete assessment year ${selectedYear}?`}
           message={
             <>
-              Seluruh data penilaian tahun <strong>{selectedYear}</strong> akan
-              dihapus, termasuk work log &amp; placement deal tahun tersebut.
-              Tindakan ini <strong>tidak dapat dibatalkan</strong>.
+              All assessment data for <strong>{selectedYear}</strong> will be
+              deleted, including that year's work logs &amp; placement deals.
+              This action <strong>cannot be undone</strong>.
             </>
           }
-          confirmLabel={`Hapus tahun ${selectedYear}`}
+          confirmLabel={`Delete year ${selectedYear}`}
           tone="danger"
           requireTypedConfirmation={String(selectedYear)}
           onConfirm={() => void confirmDeleteSelectedYear()}

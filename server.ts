@@ -56,17 +56,17 @@ function requireAuth(
 ): void {
   const token = extractBearerToken(req);
   if (!token) {
-    res.status(401).json({ error: 'Sesi login diperlukan.' });
+    res.status(401).json({ error: 'A login session is required.' });
     return;
   }
   const payload = verifySessionToken(token);
   if (!payload) {
-    res.status(401).json({ error: 'Sesi telah berakhir atau tidak valid. Silakan masuk ulang.' });
+    res.status(401).json({ error: 'Your session has expired or is invalid. Please sign in again.' });
     return;
   }
   const user = store.getUserById(payload.uid);
   if (!user) {
-    res.status(401).json({ error: 'Akun tidak ditemukan atau sudah dinonaktifkan.' });
+    res.status(401).json({ error: 'Account not found or already deactivated.' });
     return;
   }
   req.authUser = user;
@@ -78,7 +78,7 @@ function handleRouteError(err: unknown, res: Response): void {
     res.status(err.statusCode).json({ error: err.message });
     return;
   }
-  res.status(500).json({ error: 'Terjadi kesalahan pada server.' });
+  res.status(500).json({ error: 'A server error occurred.' });
 }
 
 async function finishMutation(
@@ -172,7 +172,7 @@ export function createApiApp(): express.Express {
       const quarter = String(body.quarter || 'Q4') as Quarter;
       const pct = Number(body.companyActualPct);
       if (!['Q1', 'Q2', 'Q3', 'Q4'].includes(quarter) || !Number.isFinite(pct)) {
-        throw new HttpError(400, 'Parameter kuartal atau persentase tidak valid.');
+        throw new HttpError(400, 'Invalid quarter or percentage parameter.');
       }
       const year = parseOptionalYear(body.year);
       const assessments = store.syncCompanyAchievement(req.authUser!, quarter, pct, year);
@@ -277,7 +277,7 @@ export function createApiApp(): express.Express {
       try {
         const quarterRaw = String(req.query.quarter || 'Q4') as Quarter;
         if (!['Q1', 'Q2', 'Q3', 'Q4'].includes(quarterRaw)) {
-          throw new HttpError(400, 'Parameter kuartal tidak valid.');
+          throw new HttpError(400, 'Invalid quarter parameter.');
         }
         const employeeId =
           typeof req.query.employeeId === 'string' && req.query.employeeId.trim()
@@ -367,7 +367,7 @@ export function createApiApp(): express.Express {
         const body = req.body ?? {};
         const quarter = String(body.quarter || 'Q4') as Quarter;
         if (!['Q1', 'Q2', 'Q3', 'Q4'].includes(quarter) || !body.detail) {
-          throw new HttpError(400, 'Data kehadiran kuartalan tidak lengkap.');
+          throw new HttpError(400, 'The quarterly attendance data is incomplete.');
         }
         const assessment = store.updateHrAttendanceDetail(
           req.authUser!,
@@ -392,7 +392,7 @@ export function createApiApp(): express.Express {
         !['Q1', 'Q2', 'Q3', 'Q4'].includes(quarter) ||
         (policyMode !== 'fair_excused' && policyMode !== 'physical_strict')
       ) {
-        throw new HttpError(400, 'Mode kebijakan absensi tidak valid.');
+        throw new HttpError(400, 'Invalid attendance policy mode.');
       }
       const assessments = store.updateQuarterPolicyMode(
         req.authUser!,
@@ -420,7 +420,7 @@ export function createApiApp(): express.Express {
       const body = req.body ?? {};
       const year = parseOptionalYear(body.year);
       if (year === undefined) {
-        throw new HttpError(400, 'Tahun tidak valid.');
+        throw new HttpError(400, 'Invalid year.');
       }
       const result = store.openAssessmentYear(req.authUser!, year);
       await finishMutation(res, result, 201);
@@ -433,7 +433,7 @@ export function createApiApp(): express.Express {
     try {
       const year = parseOptionalYear(req.params.year);
       if (year === undefined) {
-        throw new HttpError(400, 'Tahun tidak valid.');
+        throw new HttpError(400, 'Invalid year.');
       }
       const result = store.deleteAssessmentYear(req.authUser!, year);
       await finishMutation(res, result);

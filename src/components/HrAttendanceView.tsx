@@ -245,7 +245,7 @@ export function HrAttendanceView({
 
   const handleSaveNotify = () => {
     setSavedNotice(
-      `Rekap kehadiran manual (${selectedQuarter} ${year}) telah disinkronkan ke bobot KPI seluruh karyawan.`
+      `Manual attendance recap (${selectedQuarter} ${year}) has been synced to every employee's KPI weight.`
     );
     window.setTimeout(() => setSavedNotice(null), 4000);
   };
@@ -255,13 +255,13 @@ export function HrAttendanceView({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="text-sm font-mono font-semibold text-blue-700">
-            PANEL HR (MASTER) · INDIKATOR #1 (KEHADIRAN & KEPATUHAN JAM KERJA)
+            HR PANEL (MASTER) · INDICATOR #1 (ATTENDANCE & WORKING-HOURS COMPLIANCE)
           </div>
           <h1 className="text-xl font-bold text-slate-900 mt-1">
-            Input Kehadiran Bulanan Manual ({selectedQuarter} {year})
+            Manual Monthly Attendance Entry ({selectedQuarter} {year})
           </h1>
           <p className="text-sm text-slate-500 mt-1 max-w-2xl">
-            Catat hari kerja, sakit, cuti tahunan, dan keterlambatan setiap bulan. Nilai rata-rata triwulan otomatis terkunci di Panel Karyawan dan menghitung bobot 20%–25% skor KPI.
+            Record working days, sick leave, annual leave, and lateness each month. The quarterly average is automatically locked in the Employee Panel and drives 20%–25% of the KPI score.
           </p>
         </div>
 
@@ -277,14 +277,14 @@ export function HrAttendanceView({
             className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors"
           >
             <Save className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Konfirmasi Sinkronisasi HR</span>
+            <span>Confirm HR Sync</span>
           </button>
         </div>
       </div>
 
       {/* Fair Policy Explanation & Toggle */}
       <section
-        aria-label="Kebijakan objektivitas absensi"
+        aria-label="Attendance objectivity policy"
         className="bg-white border border-slate-200 rounded-xl p-4 space-y-3"
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -295,26 +295,26 @@ export function HrAttendanceView({
             />
             <div>
               <h2 className="text-sm font-semibold text-slate-900">
-                Kebijakan Penilaian Objektif Sakit & Cuti Tahunan
+                Objective Scoring Policy for Sick & Annual Leave
               </h2>
               <p className="text-sm text-slate-600 mt-0.5 leading-relaxed">
                 {activePolicyMode === 'fair_excused' ? (
                   <>
-                    <strong>Mode Adil aktif:</strong> Sakit (Surat Dokter) & Cuti Tahunan adalah{' '}
-                    <strong>hak karyawan</strong> (tidak memotong KPI). Rumus:{' '}
+                    <strong>Fair Mode active:</strong> Sick leave (Doctor's Note) & Annual Leave are{' '}
+                    <strong>employee rights</strong> (do not reduce the KPI). Formula:{' '}
                     <span className="font-mono text-slate-800">
-                      (Hadir + Sakit Surat + Cuti) ÷ Hari Kerja − (Terlambat × 0.5%)
+                      (Present + Excused Sick + Leave) ÷ Working Days − (Late × 0.5%)
                     </span>
-                    . Hanya <strong>Sakit Tanpa Keterangan</strong>, <strong>Alpha</strong>, &{' '}
-                    <strong>Terlambat</strong> yang memotong persentase.
+                    . Only <strong>Unexcused Sick</strong>, <strong>Absent (Alpha)</strong>, &{' '}
+                    <strong>Lateness</strong> reduce the percentage.
                   </>
                 ) : (
                   <>
-                    <strong>Mode Fisik Murni aktif:</strong> Hanya hari hadir fisik dihitung. Rumus:{' '}
+                    <strong>Strict Physical Mode active:</strong> Only physical attendance days count. Formula:{' '}
                     <span className="font-mono text-slate-800">
-                      Hadir ÷ Hari Kerja − (Terlambat × 0.5%)
+                      Present ÷ Working Days − (Late × 0.5%)
                     </span>
-                    . Semua jenis sakit dan cuti menurunkan persentase kehadiran fisik.
+                    . All kinds of sick leave and leave lower the physical attendance percentage.
                   </>
                 )}
               </p>
@@ -323,7 +323,7 @@ export function HrAttendanceView({
 
           <div
             role="group"
-            aria-label="Pilih mode kebijakan absensi"
+            aria-label="Select attendance policy mode"
             className="flex flex-wrap sm:inline-flex items-center p-0.5 bg-slate-100 border border-slate-200 rounded-lg shrink-0 self-start lg:self-center max-w-full"
           >
             <button
@@ -336,7 +336,7 @@ export function HrAttendanceView({
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Mode Adil (Hak Sakit & Cuti)
+              Fair Mode (Sick & Leave Rights)
             </button>
             <button
               type="button"
@@ -348,7 +348,7 @@ export function HrAttendanceView({
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Mode Fisik Murni
+              Strict Physical Mode
             </button>
           </div>
         </div>
@@ -359,7 +359,7 @@ export function HrAttendanceView({
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <label htmlFor="hr-div-filter" className="text-sm font-medium text-slate-600">
-              Divisi:
+              Division:
             </label>
             <select
               id="hr-div-filter"
@@ -367,7 +367,7 @@ export function HrAttendanceView({
               onChange={(e) => setDivisionFilter(e.target.value)}
               className="text-sm font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 focus:bg-white focus:outline-none focus:border-blue-600"
             >
-              <option value="all">Semua Divisi</option>
+              <option value="all">All Divisions</option>
               {divisions.map((div) => (
                 <option key={div.id} value={div.id}>
                   {div.name}
@@ -377,7 +377,7 @@ export function HrAttendanceView({
 
             <div
               role="group"
-              aria-label="Pilih Triwulan HR"
+              aria-label="Select HR Quarter"
               className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg"
             >
               {QUARTERS.map((q) => (
@@ -399,7 +399,7 @@ export function HrAttendanceView({
 
           <div className="inline-flex items-center gap-1.5 text-sm text-slate-500">
             <Info className="w-3.5 h-3.5 text-blue-600" aria-hidden="true" />
-            <span>Alpha otomatis = Hari Kerja − (Hadir + Sakit Surat + Sakit TK + Cuti)</span>
+            <span>Auto Alpha = Working Days − (Present + Excused Sick + Unexcused Sick + Leave)</span>
           </div>
         </div>
 
@@ -407,7 +407,7 @@ export function HrAttendanceView({
         <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
           <div
             role="tablist"
-            aria-label={`Bulan pada ${selectedQuarter}`}
+            aria-label={`Months in ${selectedQuarter}`}
             className="flex flex-wrap items-center gap-1.5"
           >
             {monthNames.map((mName, idx) => {
@@ -440,7 +440,7 @@ export function HrAttendanceView({
                   : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
               }`}
             >
-              Rekap {selectedQuarter} (3 Bulan)
+              {selectedQuarter} Recap (3 Months)
             </button>
           </div>
 
@@ -450,7 +450,7 @@ export function HrAttendanceView({
                 htmlFor="hr-month-working-days"
                 className="text-sm font-medium text-slate-700"
               >
-                Total Hari Kerja {activeMonthName}:
+                Total Working Days {activeMonthName}:
               </label>
               <input
                 id="hr-month-working-days"
@@ -461,7 +461,7 @@ export function HrAttendanceView({
                 onChange={(e) => handleWorkingDaysChangeAll(Number(e.target.value))}
                 className="w-16 px-2.5 py-1 text-sm font-mono tabular-nums font-semibold text-slate-900 bg-white border border-slate-300 rounded-md focus:outline-none focus:border-blue-600"
               />
-              <span className="text-sm text-slate-500">hari</span>
+              <span className="text-sm text-slate-500">days</span>
             </div>
           )}
         </div>
@@ -474,16 +474,16 @@ export function HrAttendanceView({
             <table className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                  <th className="py-3 px-4 min-w-[180px]">Karyawan & Divisi</th>
-                  <th className="py-3 px-2 text-center">Hadir (Hari)</th>
-                  <th className="py-3 px-2 text-center">Sakit (Surat)</th>
-                  <th className="py-3 px-2 text-center">Sakit (Tanpa Ket.)</th>
-                  <th className="py-3 px-2 text-center">Cuti Tahunan</th>
-                  <th className="py-3 px-2 text-center">Terlambat (x)</th>
+                  <th className="py-3 px-4 min-w-[180px]">Employee & Division</th>
+                  <th className="py-3 px-2 text-center">Present (Days)</th>
+                  <th className="py-3 px-2 text-center">Sick (Excused)</th>
+                  <th className="py-3 px-2 text-center">Sick (Unexcused)</th>
+                  <th className="py-3 px-2 text-center">Annual Leave</th>
+                  <th className="py-3 px-2 text-center">Late (x)</th>
                   <th className="py-3 px-2 text-center">Alpha (Auto)</th>
                   <th className="py-3 px-3 text-right">% {activeMonthName}</th>
                   <th className="py-3 px-3 text-right">% {selectedQuarter}</th>
-                  <th className="py-3 px-4 text-right">Skor & Bobot #1</th>
+                  <th className="py-3 px-4 text-right">Score & Weight #1</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -545,18 +545,18 @@ export function HrAttendanceView({
                           {isApproved && (
                             <Lock
                               className="w-3 h-3 text-slate-400"
-                              aria-label="KPI Disetujui"
+                              aria-label="KPI Approved"
                             />
                           )}
                         </div>
                         <div className="text-[11px] text-slate-500">
-                          {emp.divisionName} · Bobot {weight}%
+                          {emp.divisionName} · Weight {weight}%
                         </div>
                       </td>
 
                       <td className="py-3 px-2 text-center">
                         <label htmlFor={`hr-present-${emp.id}`} className="sr-only">
-                          Hadir {emp.name}
+                          Present {emp.name}
                         </label>
                         <input
                           id={`hr-present-${emp.id}`}
@@ -573,7 +573,7 @@ export function HrAttendanceView({
 
                       <td className="py-3 px-2 text-center">
                         <label htmlFor={`hr-sick-${emp.id}`} className="sr-only">
-                          Sakit Surat {emp.name}
+                          Excused Sick {emp.name}
                         </label>
                         <input
                           id={`hr-sick-${emp.id}`}
@@ -588,7 +588,7 @@ export function HrAttendanceView({
 
                       <td className="py-3 px-2 text-center">
                         <label htmlFor={`hr-unexcused-sick-${emp.id}`} className="sr-only">
-                          Sakit Tanpa Keterangan {emp.name}
+                          Unexcused Sick {emp.name}
                         </label>
                         <input
                           id={`hr-unexcused-sick-${emp.id}`}
@@ -605,7 +605,7 @@ export function HrAttendanceView({
 
                       <td className="py-3 px-2 text-center">
                         <label htmlFor={`hr-leave-${emp.id}`} className="sr-only">
-                          Cuti Tahunan {emp.name}
+                          Annual Leave {emp.name}
                         </label>
                         <input
                           id={`hr-leave-${emp.id}`}
@@ -622,7 +622,7 @@ export function HrAttendanceView({
 
                       <td className="py-3 px-2 text-center">
                         <label htmlFor={`hr-late-${emp.id}`} className="sr-only">
-                          Terlambat {emp.name}
+                          Late {emp.name}
                         </label>
                         <input
                           id={`hr-late-${emp.id}`}
@@ -673,18 +673,18 @@ export function HrAttendanceView({
             <table className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                  <th className="py-3 px-4">Karyawan & Divisi</th>
+                  <th className="py-3 px-4">Employee & Division</th>
                   {monthNames.map((mName) => (
                     <th key={mName} className="py-3 px-3 text-right">
                       {mName} (%)
                     </th>
                   ))}
                   <th className="py-3 px-3 text-center">
-                    H / S(Dok) / S(TK) / C / A / Telat
+                    P / S(Exc) / S(Unexc) / L / A / Late
                   </th>
                   <th className="py-3 px-3 text-right">% {selectedQuarter}</th>
-                  <th className="py-3 px-3 text-right">Skor #1</th>
-                  <th className="py-3 px-4 text-right">Nilai Bobot #1</th>
+                  <th className="py-3 px-3 text-right">Score #1</th>
+                  <th className="py-3 px-4 text-right">Weighted Value #1</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -720,7 +720,7 @@ export function HrAttendanceView({
                       <td className="py-3 px-4">
                         <div className="font-semibold text-slate-900">{emp.name}</div>
                         <div className="text-[11px] text-slate-500">
-                          {emp.divisionName} · Bobot {weight}%
+                          {emp.divisionName} · Weight {weight}%
                         </div>
                       </td>
 

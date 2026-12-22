@@ -47,16 +47,16 @@ export function DivisionTemplatesView({
   const handleAddIndicator = () => {
     const base = editingDiv && editingDiv.id === currentDiv.id ? editingDiv : currentDiv;
     if (base.indicators.length >= 15) {
-      setStatusMessage('Maksimal 15 indikator per divisi.');
+      setStatusMessage('Maximum 15 indicators per division.');
       return;
     }
     const nextNo = base.indicators.length + 1;
     const newInd: KpiIndicator = {
       id: `${base.code.toLowerCase().replace(/[^a-z0-9]/g, '')}_${Date.now()}`,
       no: nextNo,
-      name: 'Indikator Kinerja Baru',
+      name: 'New Performance Indicator',
       weight: 0,
-      targetDescription: '≥ 90% target tercapai',
+      targetDescription: '≥ 90% of target achieved',
       inputMode: 'metric',
       direction: 'higher_is_better',
       defaultTargetValue: 90,
@@ -71,13 +71,13 @@ export function DivisionTemplatesView({
   const handleSave = () => {
     if (!weightStatus.valid) {
       setStatusMessage(
-        `Total bobot saat ini ${weightStatus.totalWeight}%. Harus tepat 100% sebelum disimpan.`
+        `Current total weight is ${weightStatus.totalWeight}%. It must be exactly 100% before saving.`
       );
       return;
     }
     onSaveDivision(currentDiv);
     setEditingDiv(null);
-    setStatusMessage(`Template KPI ${currentDiv.name} berhasil disimpan (Total Bobot 100%).`);
+    setStatusMessage(`KPI template ${currentDiv.name} saved successfully (Total Weight 100%).`);
     window.setTimeout(() => setStatusMessage(null), 3500);
   };
 
@@ -86,10 +86,10 @@ export function DivisionTemplatesView({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-slate-900">
-            Master Template KPI Seluruh Divisi
+            KPI Master Template — All Divisions
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Setiap divisi memiliki struktur bobot indikator yang otomatis mengunci total bobot 100% ke sistem penilaian.
+            Each division has an indicator weight structure that automatically locks the total weight at 100% in the scoring system.
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -109,7 +109,7 @@ export function DivisionTemplatesView({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Tambah Indikator</span>
+            <span>Add Indicator</span>
           </button>
           <button
             type="button"
@@ -117,7 +117,7 @@ export function DivisionTemplatesView({
             className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800"
           >
             <Save className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Simpan Perubahan Divisi</span>
+            <span>Save Division Changes</span>
           </button>
         </div>
       </div>
@@ -152,12 +152,12 @@ export function DivisionTemplatesView({
             {weightStatus.valid ? (
               <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
                 <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-                <span>Total Bobot: {weightStatus.totalWeight}% (Valid)</span>
+                <span>Total Weight: {weightStatus.totalWeight}% (Valid)</span>
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 font-semibold text-amber-700">
                 <AlertTriangle className="w-4 h-4" aria-hidden="true" />
-                <span>Total Bobot: {weightStatus.totalWeight}% (Harus 100%)</span>
+                <span>Total Weight: {weightStatus.totalWeight}% (Must be 100%)</span>
               </span>
             )}
           </div>
@@ -168,10 +168,10 @@ export function DivisionTemplatesView({
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
                 <th className="py-3 px-3 w-12 text-center">No</th>
-                <th className="py-3 px-4">Indikator Kinerja</th>
-                <th className="py-3 px-3 w-28 text-center">Bobot (%)</th>
-                <th className="py-3 px-4">Target / Kriteria Penilaian</th>
-                <th className="py-3 px-4 w-44">Metode Objektif</th>
+                <th className="py-3 px-4">Performance Indicator</th>
+                <th className="py-3 px-3 w-28 text-center">Weight (%)</th>
+                <th className="py-3 px-4">Target / Scoring Criteria</th>
+                <th className="py-3 px-4 w-44">Objective Method</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -180,7 +180,7 @@ export function DivisionTemplatesView({
                   <td className="py-3 px-3 text-center font-mono text-slate-500">{ind.no}</td>
                   <td className="py-3 px-4">
                     <label htmlFor={`ind-name-${ind.id}`} className="sr-only">
-                      Nama indikator {ind.no}
+                      Indicator name {ind.no}
                     </label>
                     <textarea
                       id={`ind-name-${ind.id}`}
@@ -194,7 +194,7 @@ export function DivisionTemplatesView({
                     {ind.subIndicatorSpecs && ind.subIndicatorSpecs.length > 0 && (
                       <div className="mt-2 bg-slate-50 border border-slate-200 rounded-lg p-2.5 space-y-1">
                         <div className="text-[11px] font-semibold text-slate-700">
-                          Rincian Sub-Indikator ({ind.subIndicatorSpecs.reduce((s, sp) => s + sp.weight, 0)}%):
+                          Sub-Indicator Breakdown ({ind.subIndicatorSpecs.reduce((s, sp) => s + sp.weight, 0)}%):
                         </div>
                         {ind.subIndicatorSpecs.map((sp, spIdx) => (
                           <div
@@ -215,7 +215,7 @@ export function DivisionTemplatesView({
                   </td>
                   <td className="py-3 px-3 text-center">
                     <label htmlFor={`ind-weight-${ind.id}`} className="sr-only">
-                      Bobot indikator {ind.no}
+                      Indicator weight {ind.no}
                     </label>
                     <input
                       id={`ind-weight-${ind.id}`}
@@ -233,7 +233,7 @@ export function DivisionTemplatesView({
                   </td>
                   <td className="py-3 px-4">
                     <label htmlFor={`ind-target-${ind.id}`} className="sr-only">
-                      Target indikator {ind.no}
+                      Indicator target {ind.no}
                     </label>
                     <textarea
                       id={`ind-target-${ind.id}`}
@@ -248,12 +248,12 @@ export function DivisionTemplatesView({
                   <td className="py-3 px-4 text-slate-600">
                     <div className="font-medium text-slate-800">
                       {ind.inputMode === 'checklist'
-                        ? 'Checklist Bukti Terukur'
-                        : 'Metrik Kuantitatif'}
+                        ? 'Measurable Evidence Checklist'
+                        : 'Quantitative Metric'}
                     </div>
                     <div className="text-[11px] text-slate-500 mt-0.5 font-mono">
                       Target: {ind.defaultTargetValue} {ind.unit} (
-                      {ind.direction === 'lower_is_better' ? '≤ lebih cepat' : '≥ lebih tinggi'})
+                      {ind.direction === 'lower_is_better' ? '≤ faster is better' : '≥ higher is better'})
                     </div>
                   </td>
                 </tr>

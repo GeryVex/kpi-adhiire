@@ -78,7 +78,7 @@ async function apiFetch<T>(
       'error' in data &&
       typeof (data as { error?: unknown }).error === 'string'
         ? (data as { error: string }).error
-        : `Permintaan gagal (${res.status})`;
+        : `Request failed (${res.status})`;
     throw new Error(errMsg);
   }
   return data as T;
@@ -510,7 +510,7 @@ export async function downloadPlacementExcelApi(
   });
   if (!res.ok) {
     const text = await res.text();
-    let msg = `Gagal mengunduh Excel (${res.status})`;
+    let msg = `Failed to download Excel (${res.status})`;
     try {
       const parsed = JSON.parse(text) as { error?: string };
       if (parsed.error) msg = parsed.error;

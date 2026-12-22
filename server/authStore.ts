@@ -645,7 +645,7 @@ export class KpiServerStore {
                     ...rest,
                     quarter: undefined,
                     divisionId: 'div_placement',
-                    placementOwner: rest.placementOwner || 'Pool Tim Placement',
+                    placementOwner: rest.placementOwner || 'Placement Team Pool',
                   });
                 }
                 nextPriorRenewals = sharedPool;
@@ -700,7 +700,7 @@ export class KpiServerStore {
                   lineOfBusiness: d.lineOfBusiness ?? tpl?.lineOfBusiness ?? 'PAR',
                   currency: d.currency ?? tpl?.currency ?? 'IDR',
                   reinsurancePanel:
-                    d.reinsurancePanel ?? tpl?.reinsurancePanel ?? 'Panel Reasuransi TBA',
+                    d.reinsurancePanel ?? tpl?.reinsurancePanel ?? 'Reinsurance Panel TBA',
                   brokerReinsurance:
                     d.brokerReinsurance ??
                     tpl?.brokerReinsurance ??
@@ -855,7 +855,7 @@ export class KpiServerStore {
    */
   public resetDraftData(actor: StoredUserRecord): { ok: true } {
     if (actor.role !== 'hr') {
-      throw new HttpError(403, 'Hanya HR (Master) yang dapat mereset data.');
+      throw new HttpError(403, 'Only HR (Master) can reset data.');
     }
     this.saveState({
       ...this.state,
@@ -1025,24 +1025,24 @@ export class KpiServerStore {
     if (status.masterClaimed) {
       throw new HttpError(
         409,
-        'Akun HR Master sudah diklaim. Silakan masuk melalui form login.'
+        'The HR Master account has already been claimed. Please sign in via the login form.'
       );
     }
 
     const cleanUsername = normalizeUsername(input.username || 'hr');
     const cleanName = (input.displayName || 'HR Master').trim().slice(0, 100);
     if (cleanUsername.length < 2) {
-      throw new HttpError(400, 'Username HR minimal 2 karakter huruf/angka.');
+      throw new HttpError(400, 'The HR username must be at least 2 alphanumeric characters.');
     }
     if (!input.password || input.password.length < 6) {
-      throw new HttpError(400, 'Password minimal 6 karakter.');
+      throw new HttpError(400, 'The password must be at least 6 characters.');
     }
 
     const existingConflict = this.state.users.some(
       (u) => u.id !== 'usr_hr_master' && u.username === cleanUsername
     );
     if (existingConflict) {
-      throw new HttpError(409, 'Username sudah digunakan akun lain.');
+      throw new HttpError(409, 'This username is already used by another account.');
     }
 
     const hashed = hashPassword(input.password);
@@ -1071,12 +1071,12 @@ export class KpiServerStore {
   } {
     const cleanUsername = normalizeUsername(usernameRaw);
     if (!cleanUsername || !password) {
-      throw new HttpError(400, 'Username dan password wajib diisi.');
+      throw new HttpError(400, 'Username and password are required.');
     }
 
     const matched = this.state.users.find((u) => u.username === cleanUsername);
     if (!matched || !matched.isActive) {
-      throw new HttpError(401, 'Username atau password salah.');
+      throw new HttpError(401, 'Incorrect username or password.');
     }
 
     let valid = false;
@@ -1087,7 +1087,7 @@ export class KpiServerStore {
     }
 
     if (!valid) {
-      throw new HttpError(401, 'Username atau password salah, atau akun belum diaktifkan HR.');
+      throw new HttpError(401, 'Incorrect username or password, or the account has not been activated by HR.');
     }
 
     return {
@@ -1273,10 +1273,10 @@ export class KpiServerStore {
     year: number
   ): { year: number; availableYears: number[]; assessments: QuarterlyAssessment[] } {
     if (actor.role !== 'hr') {
-      throw new HttpError(403, 'Hanya HR (Master) yang dapat membuka tahun penilaian baru.');
+      throw new HttpError(403, 'Only HR (Master) can open a new assessment year.');
     }
     if (!Number.isInteger(year) || year < 2000 || year > 2100) {
-      throw new HttpError(400, 'Tahun tidak valid.');
+      throw new HttpError(400, 'Invalid year.');
     }
     const existing = this.state.assessments.filter((a) => a.year === year);
     if (existing.length > 0) {
@@ -1312,10 +1312,10 @@ export class KpiServerStore {
     year: number
   ): { year: number; availableYears: number[]; removedAssessments: number } {
     if (actor.role !== 'hr') {
-      throw new HttpError(403, 'Hanya HR (Master) yang dapat menghapus tahun penilaian.');
+      throw new HttpError(403, 'Only HR (Master) can delete an assessment year.');
     }
     if (!Number.isInteger(year)) {
-      throw new HttpError(400, 'Tahun tidak valid.');
+      throw new HttpError(400, 'Invalid year.');
     }
     if (year === DEFAULT_YEAR) {
       throw new HttpError(
@@ -1514,19 +1514,19 @@ export class KpiServerStore {
     }
   ): QuarterlyAssessment {
     if (actor.role === 'director') {
-      throw new HttpError(403, 'Akun Direktur hanya memiliki akses ringkasan.');
+      throw new HttpError(403, 'The Director account only has summary access.');
     }
     const current = this.state.assessments.find((a) => a.id === assessmentId);
     if (!current) {
-      throw new HttpError(404, 'Penilaian KPI tidak ditemukan.');
+      throw new HttpError(404, 'KPI assessment not found.');
     }
     const emp = this.state.employees.find((e) => e.id === current.employeeId);
     if (!emp || !canUserAccessEmployee(actor, emp)) {
-      throw new HttpError(403, 'Anda tidak memiliki akses ke penilaian karyawan ini.');
+      throw new HttpError(403, "You do not have access to this employee's assessment.");
     }
     const division = this.state.divisions.find((d) => d.id === current.divisionId);
     if (!division) {
-      throw new HttpError(404, 'Divisi tidak ditemukan.');
+      throw new HttpError(404, 'Division not found.');
     }
 
     const isSelfAssessment =
@@ -1534,7 +1534,7 @@ export class KpiServerStore {
 
     if (actor.role === 'employee' || isSelfAssessment) {
       if (current.status === 'approved') {
-        throw new HttpError(403, 'Penilaian sudah disetujui atasan dan terkunci.');
+        throw new HttpError(403, 'The assessment has been approved by the Manager and is locked.');
       }
       const nextStatus: AssessmentStatus =
         payload.status === 'submitted' ? 'submitted' : current.status;
@@ -1561,7 +1561,7 @@ export class KpiServerStore {
 
     // Manager or HR
     if (actor.role === 'manager' && current.status === 'approved' && payload.status !== 'approved') {
-      throw new HttpError(403, 'Penilaian yang sudah disetujui hanya dapat diubah HR Master.');
+      throw new HttpError(403, 'An approved assessment can only be changed by HR Master.');
     }
 
     const incomingMap = new Map(
@@ -1634,30 +1634,30 @@ export class KpiServerStore {
     }
   ): { workLog: WorkLogItem; assessment: QuarterlyAssessment } {
     if (actor.role === 'director') {
-      throw new HttpError(403, 'Akun Direktur hanya memiliki akses ringkasan.');
+      throw new HttpError(403, 'The Director account only has summary access.');
     }
     if (!canUserMutateWorkLog(actor, payload.divisionId, payload.employeeId)) {
-      throw new HttpError(403, 'Anda tidak berwenang menambahkan bukti untuk karyawan ini.');
+      throw new HttpError(403, 'You are not authorized to add evidence for this employee.');
     }
 
     const assessment = this.state.assessments.find((a) => a.id === payload.assessmentId);
     const division = this.state.divisions.find((d) => d.id === payload.divisionId);
     if (!assessment || !division || assessment.employeeId !== payload.employeeId) {
-      throw new HttpError(404, 'Target penilaian KPI tidak ditemukan.');
+      throw new HttpError(404, 'Target KPI assessment not found.');
     }
     const ind = division.indicators.find((i) => i.id === payload.indicatorId);
     if (!ind) {
-      throw new HttpError(404, 'Indikator KPI tidak ditemukan.');
+      throw new HttpError(404, 'KPI indicator not found.');
     }
     const isSelfUpload =
       actor.role === 'manager' && actor.assignedEmployeeId === payload.employeeId;
 
     if (actor.role === 'employee' || isSelfUpload) {
       if (assessment.status === 'approved') {
-        throw new HttpError(403, 'Penilaian sudah disetujui atasan dan terkunci.');
+        throw new HttpError(403, 'The assessment has been approved by the Manager and is locked.');
       }
       if (getIndicatorOwnerRole(ind) !== 'employee') {
-        throw new HttpError(403, 'Hanya dapat meng-upload bukti untuk Indikator #2.');
+        throw new HttpError(403, 'Evidence can only be uploaded for Indicator #2.');
       }
     }
 
@@ -1666,13 +1666,13 @@ export class KpiServerStore {
     const targetNum = Number(payload.metricTarget);
     const urlCheck = sanitizeHttpsUrl(String(payload.attachmentUrl || ''));
     if (cleanTitle.length < 3) {
-      throw new HttpError(400, 'Judul pekerjaan minimal 3 karakter.');
+      throw new HttpError(400, 'The work title must be at least 3 characters.');
     }
     if (!Number.isFinite(actualNum) || actualNum < 0 || !Number.isFinite(targetNum) || targetNum <= 0) {
-      throw new HttpError(400, 'Nilai realisasi dan target harus berupa angka valid.');
+      throw new HttpError(400, 'The actual and target values must be valid numbers.');
     }
     if (!urlCheck.valid) {
-      throw new HttpError(400, 'Tautan dokumen harus diawali https:// yang valid.');
+      throw new HttpError(400, 'The document link must start with a valid https:// URL.');
     }
 
     const subIndicatorName = String(payload.subIndicatorName || '').slice(0, 300);
@@ -1726,18 +1726,18 @@ export class KpiServerStore {
     logId: string
   ): { deletedId: string; assessment: QuarterlyAssessment | null } {
     if (actor.role === 'director') {
-      throw new HttpError(403, 'Akun Direktur hanya memiliki akses ringkasan.');
+      throw new HttpError(403, 'The Director account only has summary access.');
     }
     const targetLog = this.state.workLogs.find((l) => l.id === logId);
     if (!targetLog) {
-      throw new HttpError(404, 'Bukti kerja tidak ditemukan.');
+      throw new HttpError(404, 'Work evidence not found.');
     }
     if (!canUserMutateWorkLog(actor, targetLog.divisionId, targetLog.employeeId)) {
-      throw new HttpError(403, 'Anda tidak berwenang menghapus bukti kerja ini.');
+      throw new HttpError(403, 'You are not authorized to delete this work evidence.');
     }
     const targetAsmt = this.state.assessments.find((a) => a.id === targetLog.assessmentId);
     if (actor.role === 'employee' && targetAsmt?.status === 'approved') {
-      throw new HttpError(403, 'Penilaian sudah disetujui atasan dan terkunci.');
+      throw new HttpError(403, 'The assessment has been approved by the Manager and is locked.');
     }
 
     const nextLogs = this.state.workLogs.filter((l) => l.id !== logId);
@@ -1787,23 +1787,23 @@ export class KpiServerStore {
     verificationStatus: WorkLogVerificationStatus
   ): WorkLogItem {
     if (actor.role !== 'hr' && actor.role !== 'manager') {
-      throw new HttpError(403, 'Hanya Atasan atau HR yang dapat memverifikasi bukti kerja.');
+      throw new HttpError(403, 'Only a Manager or HR can verify work evidence.');
     }
     const target = this.state.workLogs.find((l) => l.id === logId);
     if (!target) {
-      throw new HttpError(404, 'Bukti kerja tidak ditemukan.');
+      throw new HttpError(404, 'Work evidence not found.');
     }
     if (
       actor.role === 'manager' &&
       !actor.assignedDivisionIds.includes(target.divisionId)
     ) {
-      throw new HttpError(403, 'Anda tidak dapat memverifikasi bukti divisi lain.');
+      throw new HttpError(403, 'You cannot verify evidence from another division.');
     }
     if (actor.role === 'manager' && actor.assignedEmployeeId === target.employeeId) {
-      throw new HttpError(403, 'Anda tidak dapat memverifikasi bukti kerja Anda sendiri.');
+      throw new HttpError(403, 'You cannot verify your own work evidence.');
     }
     if (!['pending', 'verified', 'revision'].includes(verificationStatus)) {
-      throw new HttpError(400, 'Status verifikasi tidak valid.');
+      throw new HttpError(400, 'Invalid verification status.');
     }
     const updated: WorkLogItem = { ...target, verificationStatus };
     this.saveState({
@@ -1849,27 +1849,27 @@ export class KpiServerStore {
     updatedDivisionAssessments: QuarterlyAssessment[];
   } {
     if (actor.role === 'director') {
-      throw new HttpError(403, 'Akun Direktur hanya memiliki akses ringkasan.');
+      throw new HttpError(403, 'The Director account only has summary access.');
     }
     if (!canUserMutateWorkLog(actor, payload.divisionId, payload.employeeId)) {
-      throw new HttpError(403, 'Anda tidak berwenang menambahkan bukti placement ini.');
+      throw new HttpError(403, 'You are not authorized to add this placement evidence.');
     }
 
     const assessment = this.state.assessments.find((a) => a.id === payload.assessmentId);
     const division = this.state.divisions.find((d) => d.id === payload.divisionId);
     const employee = this.state.employees.find((e) => e.id === payload.employeeId);
     if (!assessment || !division || !employee || assessment.employeeId !== payload.employeeId) {
-      throw new HttpError(404, 'Data penilaian Placement tidak ditemukan.');
+      throw new HttpError(404, 'Placement assessment data not found.');
     }
     if (division.id !== 'div_placement') {
-      throw new HttpError(400, 'Tabel bukti Placement khusus untuk divisi Placement.');
+      throw new HttpError(400, 'The Placement evidence table is specific to the Placement division.');
     }
     const ind = division.indicators.find((i) => i.id === payload.indicatorId);
     if (!ind || ind.id !== 'plc_2') {
-      throw new HttpError(404, 'Indikator Placement #2 tidak ditemukan.');
+      throw new HttpError(404, 'Placement Indicator #2 not found.');
     }
     if (actor.role === 'employee' && assessment.status === 'approved') {
-      throw new HttpError(403, 'Penilaian sudah disetujui atasan dan terkunci.');
+      throw new HttpError(403, 'The assessment has been approved by the Manager and is locked.');
     }
 
     const accountInsured = String(payload.accountInsured || '').trim().slice(0, 200);
@@ -1897,13 +1897,13 @@ export class KpiServerStore {
     const brokerReinsurance = String(payload.brokerReinsurance || '').trim().slice(0, 200);
 
     if (accountInsured.length < 2 || cedant.length < 2) {
-      throw new HttpError(400, 'Account / Insured dan Cedant wajib diisi.');
+      throw new HttpError(400, 'Account / Insured and Cedant are required.');
     }
     if (reinsurancePanel.length < 2) {
-      throw new HttpError(400, 'Reinsurance Panel wajib diisi.');
+      throw new HttpError(400, 'Reinsurance Panel is required.');
     }
     if (brokerReinsurance.length < 2) {
-      throw new HttpError(400, 'Broker Reinsurance wajib diisi.');
+      throw new HttpError(400, 'Broker Reinsurance is required.');
     }
     if (
       !Number.isFinite(targetBrokerageIncome) ||
@@ -1915,7 +1915,7 @@ export class KpiServerStore {
       !Number.isFinite(placedCapacityPct) ||
       placedCapacityPct < 0
     ) {
-      throw new HttpError(400, 'Nilai brokerage income dan persentase kapasitas harus valid.');
+      throw new HttpError(400, 'The brokerage income and capacity percentage values must be valid.');
     }
 
     // First-come, first-served shared-pool claim enforcement
@@ -1929,7 +1929,7 @@ export class KpiServerStore {
         (r) => r.id === resolvedPriorYearRefId
       );
       if (!poolItem) {
-        throw new HttpError(404, 'Akun Renewal tahun lalu tidak ditemukan di pool.');
+        throw new HttpError(404, 'The prior-year Renewal account was not found in the pool.');
       }
       // Pool Renewal bersifat TAHUNAN: kunci klaim berlaku lintas-kuartal. Sekali diambil
       // di kuartal mana pun, akun tidak dapat diambil lagi di kuartal lain dalam setahun.
@@ -2072,14 +2072,14 @@ export class KpiServerStore {
     updatedDivisionAssessments: QuarterlyAssessment[];
   } {
     if (actor.role === 'director') {
-      throw new HttpError(403, 'Akun Direktur hanya memiliki akses ringkasan.');
+      throw new HttpError(403, 'The Director account only has summary access.');
     }
     const current = this.state.placementDeals.find((d) => d.id === dealId);
     if (!current) {
-      throw new HttpError(404, 'Baris bukti placement tidak ditemukan.');
+      throw new HttpError(404, 'The placement evidence row was not found.');
     }
     if (!canUserMutateWorkLog(actor, current.divisionId, current.employeeId)) {
-      throw new HttpError(403, 'Anda tidak berwenang mengubah bukti placement ini.');
+      throw new HttpError(403, 'You are not authorized to change this placement evidence.');
     }
     const targetAsmt = this.state.assessments.find((a) => a.id === current.assessmentId);
     // Karyawan (termasuk manager yang menilai dirinya sendiri) bertindak sebagai pemilik baris.
@@ -2087,7 +2087,7 @@ export class KpiServerStore {
       actor.role === 'employee' ||
       (actor.role === 'manager' && actor.assignedEmployeeId === current.employeeId);
     if (isEditorTheOwner && targetAsmt?.status === 'approved') {
-      throw new HttpError(403, 'Penilaian sudah disetujui atasan dan terkunci.');
+      throw new HttpError(403, 'The assessment has been approved by the Manager and is locked.');
     }
     // Setelah akun berstatus Bound diverifikasi atasan, karyawan tidak dapat mengedit
     // kembali — akses edit hanya untuk atasan (manager) atau HR.
@@ -2098,7 +2098,7 @@ export class KpiServerStore {
     ) {
       throw new HttpError(
         403,
-        'Akun Bound ini sudah diverifikasi atasan dan terkunci. Hanya atasan yang dapat mengubahnya.'
+        'This Bound account has been verified by the Manager and is locked. Only a Manager can change it.'
       );
     }
 
@@ -2120,10 +2120,10 @@ export class KpiServerStore {
         : current.brokerReinsurance;
 
     if (accountInsured.length < 2 || cedant.length < 2) {
-      throw new HttpError(400, 'Account / Insured dan Cedant wajib diisi.');
+      throw new HttpError(400, 'Account / Insured and Cedant are required.');
     }
     if (reinsurancePanel.length < 2 || brokerReinsurance.length < 2) {
-      throw new HttpError(400, 'Reinsurance Panel dan Broker Reinsurance wajib diisi.');
+      throw new HttpError(400, 'Reinsurance Panel and Broker Reinsurance are required.');
     }
 
     const targetBrokerageIncome =
@@ -2153,7 +2153,7 @@ export class KpiServerStore {
       !Number.isFinite(placedCapacityPct) ||
       placedCapacityPct < 0
     ) {
-      throw new HttpError(400, 'Nilai brokerage income dan kapasitas harus berupa angka valid.');
+      throw new HttpError(400, 'The brokerage income and capacity values must be valid numbers.');
     }
 
     const nextDealType: PlacementDealType =
@@ -2283,17 +2283,17 @@ export class KpiServerStore {
     verificationStatus: WorkLogVerificationStatus
   ): PlacementDealItem {
     if (actor.role !== 'hr' && actor.role !== 'manager') {
-      throw new HttpError(403, 'Hanya Atasan atau HR yang dapat memverifikasi bukti placement.');
+      throw new HttpError(403, 'Only a Manager or HR can verify placement evidence.');
     }
     const target = this.state.placementDeals.find((d) => d.id === dealId);
     if (!target) {
-      throw new HttpError(404, 'Baris bukti placement tidak ditemukan.');
+      throw new HttpError(404, 'The placement evidence row was not found.');
     }
     if (actor.role === 'manager' && !actor.assignedDivisionIds.includes(target.divisionId)) {
-      throw new HttpError(403, 'Anda tidak dapat memverifikasi bukti divisi lain.');
+      throw new HttpError(403, 'You cannot verify evidence from another division.');
     }
     if (!['pending', 'verified', 'revision'].includes(verificationStatus)) {
-      throw new HttpError(400, 'Status verifikasi tidak valid.');
+      throw new HttpError(400, 'Invalid verification status.');
     }
     const updated: PlacementDealItem = {
       ...target,
@@ -2320,18 +2320,18 @@ export class KpiServerStore {
     updatedDivisionAssessments: QuarterlyAssessment[];
   } {
     if (actor.role === 'director') {
-      throw new HttpError(403, 'Akun Direktur hanya memiliki akses ringkasan.');
+      throw new HttpError(403, 'The Director account only has summary access.');
     }
     const targetDeal = this.state.placementDeals.find((d) => d.id === dealId);
     if (!targetDeal) {
-      throw new HttpError(404, 'Baris bukti placement tidak ditemukan.');
+      throw new HttpError(404, 'The placement evidence row was not found.');
     }
     if (!canUserMutateWorkLog(actor, targetDeal.divisionId, targetDeal.employeeId)) {
-      throw new HttpError(403, 'Anda tidak berwenang menghapus bukti placement ini.');
+      throw new HttpError(403, 'You are not authorized to delete this placement evidence.');
     }
     const targetAsmt = this.state.assessments.find((a) => a.id === targetDeal.assessmentId);
     if (actor.role === 'employee' && targetAsmt?.status === 'approved') {
-      throw new HttpError(403, 'Penilaian sudah disetujui atasan dan terkunci.');
+      throw new HttpError(403, 'The assessment has been approved by the Manager and is locked.');
     }
 
     const nextDeals = this.state.placementDeals.filter((d) => d.id !== dealId);
@@ -2396,21 +2396,21 @@ export class KpiServerStore {
     if (actor.role !== 'hr' && actor.role !== 'manager') {
       throw new HttpError(
         403,
-        'Hanya Atasan Placement atau HR yang dapat mengelola pool Renewal tahun lalu.'
+        'Only a Placement Manager or HR can manage the prior-year Renewal pool.'
       );
     }
     if (actor.role === 'manager' && !actor.assignedDivisionIds.includes('div_placement')) {
-      throw new HttpError(403, 'Anda tidak berwenang mengubah data divisi Placement.');
+      throw new HttpError(403, 'You are not authorized to change Placement division data.');
     }
 
     const accountInsured = String(payload.accountInsured || '').trim().slice(0, 200);
     const cedant = String(payload.cedant || '').trim().slice(0, 200);
     const brokerage = Number(payload.priorYearBrokerageIncome);
     if (accountInsured.length < 2 || cedant.length < 2) {
-      throw new HttpError(400, 'Nama Account dan Cedant tahun lalu wajib diisi.');
+      throw new HttpError(400, 'The prior-year Account and Cedant are required.');
     }
     if (!Number.isFinite(brokerage) || brokerage < 0) {
-      throw new HttpError(400, 'Nilai brokerage income tahun lalu tidak valid.');
+      throw new HttpError(400, 'The prior-year brokerage income value is invalid.');
     }
 
     // Pool Renewal bersifat TAHUNAN: satu akun hanya boleh terdaftar sekali per tahun.
@@ -2448,10 +2448,10 @@ export class KpiServerStore {
       currency,
       priorYearBrokerageIncome: Math.round(brokerage),
       placementOwner:
-        String(payload.placementOwner || 'Pool Tim Placement').trim().slice(0, 120) ||
-        'Pool Tim Placement',
+        String(payload.placementOwner || 'Placement Team Pool').trim().slice(0, 120) ||
+        'Placement Team Pool',
       reinsurancePanel:
-        String(payload.reinsurancePanel || 'Panel Reasuransi TBA').trim().slice(0, 300),
+        String(payload.reinsurancePanel || 'Reinsurance Panel TBA').trim().slice(0, 300),
       brokerReinsurance:
         String(payload.brokerReinsurance || 'PT Adhilintas Reinsurance Brokers')
           .trim()
@@ -2511,15 +2511,15 @@ export class KpiServerStore {
     if (actor.role !== 'hr' && actor.role !== 'manager') {
       throw new HttpError(
         403,
-        'Hanya Atasan Placement atau HR yang dapat menghapus data Renewal tahun lalu.'
+        'Only a Placement Manager or HR can delete prior-year Renewal data.'
       );
     }
     if (actor.role === 'manager' && !actor.assignedDivisionIds.includes('div_placement')) {
-      throw new HttpError(403, 'Anda tidak berwenang mengubah data divisi Placement.');
+      throw new HttpError(403, 'You are not authorized to change Placement division data.');
     }
     const target = this.state.priorYearRenewals.find((r) => r.id === itemId);
     if (!target) {
-      throw new HttpError(404, 'Data akun Renewal tahun lalu tidak ditemukan.');
+      throw new HttpError(404, 'The prior-year Renewal account data was not found.');
     }
     const activeClaim = this.state.placementDeals.find((d) => d.priorYearRefId === target.id);
     if (activeClaim) {
@@ -2572,11 +2572,11 @@ export class KpiServerStore {
     if (actor.role !== 'hr' && actor.role !== 'manager') {
       throw new HttpError(
         403,
-        'Hanya Atasan Placement atau HR yang dapat mengatur target baseline TBA.'
+        'Only a Placement Manager or HR can set the TBA baseline target.'
       );
     }
     if (actor.role === 'manager' && !actor.assignedDivisionIds.includes('div_placement')) {
-      throw new HttpError(403, 'Anda tidak berwenang mengatur baseline divisi Placement.');
+      throw new HttpError(403, 'You are not authorized to set the Placement division baseline.');
     }
 
     // Baseline Renewal kini tahunan: kunci override tidak lagi per-kuartal.
@@ -2587,7 +2587,7 @@ export class KpiServerStore {
     } else {
       const parsed = Math.round(Number(payload.baselineCount));
       if (!Number.isFinite(parsed) || parsed < 1 || parsed > 10000) {
-        throw new HttpError(400, 'Jumlah baseline TBA harus antara 1 sampai 10.000 akun.');
+        throw new HttpError(400, 'The TBA baseline count must be between 1 and 10,000 accounts.');
       }
       nextOverrides[key] = parsed;
     }
@@ -2633,23 +2633,23 @@ export class KpiServerStore {
     if (actor.role !== 'hr' && actor.role !== 'manager') {
       throw new HttpError(
         403,
-        'Hanya Atasan Placement atau HR yang dapat mengatur Target Brokerage Income tahunan.'
+        'Only a Placement Manager or HR can set the annual Brokerage Income Target.'
       );
     }
     if (actor.role === 'manager' && !actor.assignedDivisionIds.includes('div_placement')) {
-      throw new HttpError(403, 'Anda tidak berwenang mengatur target divisi Placement.');
+      throw new HttpError(403, 'You are not authorized to set the Placement division target.');
     }
 
     const year = Number.isFinite(Number(payload.year))
       ? Math.round(Number(payload.year))
       : DEFAULT_YEAR;
     if (year < 2000 || year > 2200) {
-      throw new HttpError(400, 'Tahun target tidak valid.');
+      throw new HttpError(400, 'Invalid target year.');
     }
 
     const plcDiv = this.state.divisions.find((d) => d.id === 'div_placement');
     if (!plcDiv) {
-      throw new HttpError(404, 'Divisi Placement tidak ditemukan.');
+      throw new HttpError(404, 'Placement division not found.');
     }
 
     const yearKey = String(year);
@@ -2661,7 +2661,7 @@ export class KpiServerStore {
       if (!Number.isFinite(parsed) || parsed < 0 || parsed > 1_000_000_000_000_000) {
         throw new HttpError(
           400,
-          'Nilai Target Brokerage Income tahunan harus angka >= 0 dan wajar.'
+          'The annual Brokerage Income Target must be a reasonable number >= 0.'
         );
       }
       nextTargets[yearKey] = parsed;
@@ -2710,25 +2710,25 @@ export class KpiServerStore {
   ): Promise<{ filename: string; buffer: Buffer }> {
     const exportYear = options.year ?? DEFAULT_YEAR;
     if (actor.role === 'director') {
-      throw new HttpError(403, 'Akun Direktur hanya memiliki akses ringkasan.');
+      throw new HttpError(403, 'The Director account only has summary access.');
     }
     if (actor.role === 'manager' && !actor.assignedDivisionIds.includes('div_placement')) {
-      throw new HttpError(403, 'Anda tidak memiliki akses ekspor Excel divisi Placement.');
+      throw new HttpError(403, 'You do not have access to export the Placement division Excel.');
     }
     if (actor.role === 'employee') {
       const ownEmp = this.state.employees.find((e) => e.id === actor.assignedEmployeeId);
       if (!ownEmp || ownEmp.divisionId !== 'div_placement') {
-        throw new HttpError(403, 'Ekspor Excel ini khusus untuk staf divisi Placement.');
+        throw new HttpError(403, 'This Excel export is specific to Placement division staff.');
       }
       if (options.employeeId && options.employeeId !== ownEmp.id) {
-        throw new HttpError(403, 'Anda hanya dapat mengunduh data Placement milik Anda sendiri.');
+        throw new HttpError(403, 'You can only download your own Placement data.');
       }
     }
 
     const plcDiv = this.state.divisions.find((d) => d.id === 'div_placement');
     const plc2 = plcDiv?.indicators.find((i) => i.id === 'plc_2');
     if (!plcDiv || !plc2) {
-      throw new HttpError(404, 'Konfigurasi indikator Placement tidak ditemukan.');
+      throw new HttpError(404, 'The Placement indicator configuration was not found.');
     }
 
     const effectiveEmployeeId =
@@ -2738,7 +2738,7 @@ export class KpiServerStore {
       ? this.state.employees.find((e) => e.id === effectiveEmployeeId)
       : undefined;
     if (effectiveEmployeeId && (!targetEmp || targetEmp.divisionId !== 'div_placement')) {
-      throw new HttpError(404, 'Karyawan Placement tidak ditemukan.');
+      throw new HttpError(404, 'Placement employee not found.');
     }
 
     const deals = this.state.placementDeals.filter(
@@ -2756,7 +2756,7 @@ export class KpiServerStore {
     const poolStats = this.computePlacementPoolStatsByQuarter();
     const teamRenewalBoundCount = poolStats[options.quarter]?.teamRenewalBoundCount ?? 0;
 
-    const scopeLabel = targetEmp ? targetEmp.name : 'Semua Tim Placement';
+    const scopeLabel = targetEmp ? targetEmp.name : 'All Placement Team';
     const buffer = await buildPlacementWorkbookBuffer({
       quarter: options.quarter,
       year: exportYear,
@@ -2782,23 +2782,23 @@ export class KpiServerStore {
     year: number = DEFAULT_YEAR
   ): QuarterlyAssessment {
     if (actor.role !== 'hr') {
-      throw new HttpError(403, 'Hanya HR (Master) yang dapat mengubah data kehadiran (#1).');
+      throw new HttpError(403, 'Only HR (Master) can change attendance data (#1).');
     }
     const emp = this.state.employees.find((e) => e.id === employeeId);
     if (!emp) {
-      throw new HttpError(404, 'Karyawan tidak ditemukan.');
+      throw new HttpError(404, 'Employee not found.');
     }
     const div = this.state.divisions.find((d) => d.id === emp.divisionId);
     const asmt = this.state.assessments.find(
       (a) => a.employeeId === employeeId && a.quarter === quarter && a.year === year
     );
     if (!div || !asmt) {
-      throw new HttpError(404, 'Penilaian kuartalan tidak ditemukan.');
+      throw new HttpError(404, 'Quarterly assessment not found.');
     }
     const hrInd =
       div.indicators.find((i) => getIndicatorOwnerRole(i) === 'hr') ?? div.indicators[0];
     if (!hrInd) {
-      throw new HttpError(400, 'Indikator HR tidak ditemukan.');
+      throw new HttpError(400, 'HR indicator not found.');
     }
 
     const summary = calculateQuarterlyAttendanceSummary(detail);
@@ -2844,7 +2844,7 @@ export class KpiServerStore {
     year: number = DEFAULT_YEAR
   ): QuarterlyAssessment[] {
     if (actor.role !== 'hr') {
-      throw new HttpError(403, 'Hanya HR (Master) yang dapat mengubah kebijakan absensi.');
+      throw new HttpError(403, 'Only HR (Master) can change the attendance policy.');
     }
     const divMap = new Map(this.state.divisions.map((d) => [d.id, d]));
     const updatedQuarter: QuarterlyAssessment[] = [];
@@ -2902,7 +2902,7 @@ export class KpiServerStore {
     year: number = DEFAULT_YEAR
   ): QuarterlyAssessment[] {
     if (actor.role !== 'hr' && actor.role !== 'manager') {
-      throw new HttpError(403, 'Hanya HR atau Atasan yang dapat menyinkronkan target.');
+      throw new HttpError(403, 'Only HR or a Manager can sync the target.');
     }
     const syncedAll = applyCompanyAchievementScore(
       this.state.assessments,
@@ -2932,22 +2932,22 @@ export class KpiServerStore {
     payload: { name: string; roleTitle: string; divisionId: string }
   ): { employee: EmployeeRecord; assessments: QuarterlyAssessment[] } {
     if (actor.role !== 'hr' && actor.role !== 'manager') {
-      throw new HttpError(403, 'Anda tidak berwenang menambah karyawan.');
+      throw new HttpError(403, 'You are not authorized to add an employee.');
     }
     if (
       actor.role === 'manager' &&
       !actor.assignedDivisionIds.includes(payload.divisionId)
     ) {
-      throw new HttpError(403, 'Anda hanya dapat menambah karyawan di divisi Anda sendiri.');
+      throw new HttpError(403, 'You can only add employees to your own division.');
     }
     const div = this.state.divisions.find((d) => d.id === payload.divisionId);
     if (!div) {
-      throw new HttpError(404, 'Divisi tidak ditemukan.');
+      throw new HttpError(404, 'Division not found.');
     }
     const cleanName = String(payload.name || '').trim().slice(0, 120);
     const cleanRoleTitle = String(payload.roleTitle || '').trim().slice(0, 120);
     if (cleanName.length < 2 || cleanRoleTitle.length < 2) {
-      throw new HttpError(400, 'Nama dan jabatan karyawan minimal 2 karakter.');
+      throw new HttpError(400, 'The employee name and position must be at least 2 characters.');
     }
 
     const empId = `emp_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`;
@@ -2984,7 +2984,7 @@ export class KpiServerStore {
             feedbackAtasan: '',
           })),
           totalScore: 0,
-          ratingCategory: 'Tidak Memuaskan (Poor)',
+          ratingCategory: 'Poor',
           managerNote: '',
           status: 'draft',
           updatedAtIso: new Date().toISOString(),
@@ -3006,11 +3006,11 @@ export class KpiServerStore {
     updatedDiv: DivisionTemplate
   ): { division: DivisionTemplate; assessments: QuarterlyAssessment[] } {
     if (actor.role !== 'hr') {
-      throw new HttpError(403, 'Hanya HR (Master) yang dapat mengubah template bobot divisi.');
+      throw new HttpError(403, 'Only HR (Master) can change the division weight template.');
     }
     const exists = this.state.divisions.some((d) => d.id === updatedDiv.id);
     if (!exists) {
-      throw new HttpError(404, 'Divisi tidak ditemukan.');
+      throw new HttpError(404, 'Division not found.');
     }
     const weightCheck = validateDivisionWeights(updatedDiv.indicators);
     if (!weightCheck.valid) {
@@ -3045,7 +3045,7 @@ export class KpiServerStore {
 
   public listUsers(actor: StoredUserRecord): UserAccountPublic[] {
     if (actor.role !== 'hr') {
-      throw new HttpError(403, 'Hanya HR (Master) yang dapat melihat daftar akun.');
+      throw new HttpError(403, 'Only HR (Master) can view the account list.');
     }
     return this.state.users.map(toPublicUser);
   }
@@ -3062,18 +3062,18 @@ export class KpiServerStore {
     }
   ): UserAccountPublic {
     if (actor.role !== 'hr') {
-      throw new HttpError(403, 'Hanya HR (Master) yang dapat membuat akun baru.');
+      throw new HttpError(403, 'Only HR (Master) can create a new account.');
     }
     const cleanUsername = normalizeUsername(payload.username);
     const cleanName = String(payload.displayName || '').trim().slice(0, 120);
     if (cleanUsername.length < 2 || cleanName.length < 2) {
-      throw new HttpError(400, 'Username dan nama tampilan minimal 2 karakter.');
+      throw new HttpError(400, 'The username and display name must be at least 2 characters.');
     }
     if (!payload.password || payload.password.length < 6) {
-      throw new HttpError(400, 'Password minimal 6 karakter.');
+      throw new HttpError(400, 'The password must be at least 6 characters.');
     }
     if (!['hr', 'director', 'manager', 'employee'].includes(payload.role)) {
-      throw new HttpError(400, 'Peran tidak valid.');
+      throw new HttpError(400, 'Invalid role.');
     }
     if (this.state.users.some((u) => u.username === cleanUsername)) {
       throw new HttpError(409, `Username "${cleanUsername}" sudah terdaftar.`);
@@ -3085,7 +3085,7 @@ export class KpiServerStore {
         ? (payload.assignedDivisionIds ?? []).filter((id) => validDivIds.has(id))
         : [];
     if (payload.role === 'manager' && assignedDivisionIds.length === 0) {
-      throw new HttpError(400, 'Atasan divisi wajib memilih minimal 1 divisi binaan.');
+      throw new HttpError(400, 'A Division Manager must select at least 1 managed division.');
     }
 
     const assignedEmployeeId =
@@ -3097,14 +3097,14 @@ export class KpiServerStore {
       (!assignedEmployeeId ||
         !this.state.employees.some((e) => e.id === assignedEmployeeId))
     ) {
-      throw new HttpError(400, 'Akun Karyawan wajib dikaitkan dengan profil karyawan.');
+      throw new HttpError(400, 'An Employee account must be linked to an employee profile.');
     }
     if (
       payload.role === 'manager' &&
       assignedEmployeeId &&
       !this.state.employees.some((e) => e.id === assignedEmployeeId)
     ) {
-      throw new HttpError(400, 'Profil karyawan yang dikaitkan tidak ditemukan.');
+      throw new HttpError(400, 'The linked employee profile was not found.');
     }
 
     const created: StoredUserRecord = {
@@ -3135,14 +3135,14 @@ export class KpiServerStore {
     }
   ): UserAccountPublic {
     if (actor.role !== 'hr') {
-      throw new HttpError(403, 'Hanya HR (Master) yang dapat mengubah akses akun.');
+      throw new HttpError(403, 'Only HR (Master) can change account access.');
     }
     const target = this.state.users.find((u) => u.id === userId);
     if (!target) {
-      throw new HttpError(404, 'Akun tidak ditemukan.');
+      throw new HttpError(404, 'Account not found.');
     }
     if (target.id === 'usr_hr_master' && payload.isActive === false) {
-      throw new HttpError(400, 'Akun HR Master utama tidak dapat dinonaktifkan.');
+      throw new HttpError(400, 'The primary HR Master account cannot be deactivated.');
     }
     if (
       target.id === 'usr_hr_master' &&
@@ -3156,7 +3156,7 @@ export class KpiServerStore {
       );
     }
     if (payload.newPassword !== undefined && payload.newPassword.length > 0 && payload.newPassword.length < 6) {
-      throw new HttpError(400, 'Password baru minimal 6 karakter.');
+      throw new HttpError(400, 'The new password must be at least 6 characters.');
     }
 
     const nextRole =
@@ -3171,7 +3171,7 @@ export class KpiServerStore {
           )
         : [];
     if (nextRole === 'manager' && nextDivisionIds.length === 0) {
-      throw new HttpError(400, 'Atasan divisi wajib memiliki minimal 1 divisi.');
+      throw new HttpError(400, 'A Division Manager must have at least 1 division.');
     }
 
     const nextEmpId =
@@ -3184,14 +3184,14 @@ export class KpiServerStore {
       nextRole === 'employee' &&
       (!nextEmpId || !this.state.employees.some((e) => e.id === nextEmpId))
     ) {
-      throw new HttpError(400, 'Akun Karyawan wajib dikaitkan dengan profil karyawan.');
+      throw new HttpError(400, 'An Employee account must be linked to an employee profile.');
     }
     if (
       nextRole === 'manager' &&
       nextEmpId &&
       !this.state.employees.some((e) => e.id === nextEmpId)
     ) {
-      throw new HttpError(400, 'Profil karyawan yang dikaitkan tidak ditemukan.');
+      throw new HttpError(400, 'The linked employee profile was not found.');
     }
 
     const updated: StoredUserRecord = {

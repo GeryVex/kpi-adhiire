@@ -1,10 +1,10 @@
 export type Quarter = 'Q1' | 'Q2' | 'Q3' | 'Q4';
 
 export type RatingCategory =
-  | 'Baik (Good)'
-  | 'Cukup (Fair)'
-  | 'Kurang (Need Improvement)'
-  | 'Tidak Memuaskan (Poor)';
+  | 'Good'
+  | 'Fair'
+  | 'Needs Improvement'
+  | 'Poor';
 
 export type AssessmentStatus = 'draft' | 'submitted' | 'approved';
 

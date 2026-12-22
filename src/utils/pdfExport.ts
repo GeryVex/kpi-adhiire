@@ -45,11 +45,11 @@ export function exportEmployeeKpiPdf(params: {
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(13);
   doc.setFont('helvetica', 'bold');
-  doc.text('KEY PERFORMANCE INDICATOR (KPI) - LAPORAN PENILAIAN OBJEKTIF', 14, 10.5);
+  doc.text('KEY PERFORMANCE INDICATOR (KPI) - OBJECTIVE ASSESSMENT REPORT', 14, 10.5);
   doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');
   doc.text(
-    `Periode: ${assessment.quarter} ${assessment.year}  |  Status: ${assessment.status.toUpperCase()}  |  Dicetak: ${new Date().toLocaleDateString('id-ID')}`,
+    `Period: ${assessment.quarter} ${assessment.year}  |  Status: ${assessment.status.toUpperCase()}  |  Printed: ${new Date().toLocaleDateString('en-GB')}`,
     14,
     17
   );
@@ -58,9 +58,9 @@ export function exportEmployeeKpiPdf(params: {
   doc.setTextColor(15, 23, 42);
   doc.setFontSize(10);
   doc.setFont('helvetica', 'bold');
-  doc.text('Nama', 14, 31);
-  doc.text('Jabatan', 14, 37);
-  doc.text('Divisi', 14, 43);
+  doc.text('Name', 14, 31);
+  doc.text('Position', 14, 37);
+  doc.text('Division', 14, 43);
 
   doc.setFont('helvetica', 'normal');
   doc.text(`: ${employee.name}`, 38, 31);
@@ -73,7 +73,7 @@ export function exportEmployeeKpiPdf(params: {
   doc.roundedRect(212, 26, 71, 20, 2, 2, 'FD');
   doc.setFontSize(8.5);
   doc.setTextColor(71, 85, 105);
-  doc.text('NILAI AKHIR TOTAL', 217, 32);
+  doc.text('TOTAL FINAL SCORE', 217, 32);
   doc.setFontSize(15);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(29, 78, 216);
@@ -87,7 +87,7 @@ export function exportEmployeeKpiPdf(params: {
     const entry = entryMap.get(ind.id);
     const actualText = entry
       ? ind.inputMode === 'checklist'
-        ? `${entry.actualValue}/${entry.targetValue} kriteria`
+        ? `${entry.actualValue}/${entry.targetValue} criteria`
         : `${entry.actualValue} ${ind.unit}`
       : '-';
     return [
@@ -107,20 +107,20 @@ export function exportEmployeeKpiPdf(params: {
     head: [
       [
         'No',
-        'Indikator Kinerja',
-        'Bobot',
-        'Target / Kriteria Penilaian',
-        'Realisasi',
-        'Skor',
-        'Nilai Akhir (Bobot x Skor)',
-        'Feedback Atasan',
+        'Performance Indicator',
+        'Weight',
+        'Target / Assessment Criteria',
+        'Actual',
+        'Score',
+        'Final Score (Weight x Score)',
+        'Manager Feedback',
       ],
     ],
     body: rows,
     foot: [
       [
         '',
-        'TOTAL BOBOT & NILAI AKHIR',
+        'TOTAL WEIGHT & FINAL SCORE',
         '100%',
         getRatingDescription(assessment.ratingCategory),
         '',
@@ -150,7 +150,7 @@ export function exportEmployeeKpiPdf(params: {
   // Rating Scale Reference + Manager Note side-by-side
   autoTable(doc, {
     startY: afterMainY + 6,
-    head: [['Skor', 'Kategori Penilaian', 'Keterangan']],
+    head: [['Score', 'Assessment Category', 'Description']],
     body: RATING_SCALE.map((r) => [r.range, r.category, r.description]),
     styles: { fontSize: 8, cellPadding: 2 },
     headStyles: { fillColor: [71, 85, 105], textColor: [255, 255, 255] },
@@ -162,7 +162,7 @@ export function exportEmployeeKpiPdf(params: {
     doc.setFontSize(9);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(15, 23, 42);
-    doc.text('Ringkasan Evaluasi Atasan:', 152, afterMainY + 10);
+    doc.text('Manager Evaluation Summary:', 152, afterMainY + 10);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.5);
     const lines = doc.splitTextToSize(assessment.managerNote, 130);
@@ -191,7 +191,7 @@ export function exportEmployeeKpiPdf(params: {
     doc.setFontSize(12);
     doc.setFont('helvetica', 'bold');
     doc.text(
-      `Tabel Bukti Placement (${assessment.quarter} ${assessment.year}) - ${employee.name}`,
+      `Placement Evidence Table (${assessment.quarter} ${assessment.year}) - ${employee.name}`,
       14,
       14
     );
@@ -206,8 +206,8 @@ export function exportEmployeeKpiPdf(params: {
           ? Math.max(personalBoundRenewals, teamRenewalBoundCount)
           : personalBoundRenewals;
       doc.text(
-        `Acuan Pool Renewal ${assessment.year - 1}: Tim ${effectiveTeamBound} Bound / ${priorYearCount} akun (Kontribusi ${employee.name}: ${personalBoundRenewals} Bound · ${
-          baselineOverride ? 'Target TBA' : 'Pool Tahun Lalu'
+        `Renewal Pool Basis ${assessment.year - 1}: Team ${effectiveTeamBound} Bound / ${priorYearCount} accounts (${employee.name} contribution: ${personalBoundRenewals} Bound · ${
+          baselineOverride ? 'TBA Target' : 'Prior-Year Pool'
         })`,
         14,
         20
@@ -265,11 +265,11 @@ export function exportEmployeeKpiPdf(params: {
     doc.addPage();
     doc.setFontSize(12);
     doc.setFont('helvetica', 'bold');
-    doc.text(`Bukti Aktivitas & Tracking Triwulan ${assessment.quarter} ${assessment.year} - ${employee.name}`, 14, 16);
+    doc.text(`Quarterly Activity Evidence & Tracking ${assessment.quarter} ${assessment.year} - ${employee.name}`, 14, 16);
 
     autoTable(doc, {
       startY: 22,
-      head: [['Aktivitas / Deliverable', 'Indikator Terkait', 'Realisasi', 'Target', 'Catatan Bukti Objektif']],
+      head: [['Activity / Deliverable', 'Related Indicator', 'Actual', 'Target', 'Objective Evidence Notes']],
       body: empLogs.map((log) => {
         const ind = division.indicators.find((i) => i.id === log.indicatorId);
         return [
@@ -315,11 +315,11 @@ export function exportDivisionSummaryPdf(params: {
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(13);
   doc.setFont('helvetica', 'bold');
-  doc.text('LAPORAN PERFORMA KPI EKSEKUTIF PER DIVISI', 14, 11);
+  doc.text('EXECUTIVE KPI PERFORMANCE REPORT BY DIVISION', 14, 11);
   doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');
   doc.text(
-    `Filter Divisi: ${selectedDivisionName}  |  Periode: ${quarter} ${year}  |  Tanggal: ${new Date().toLocaleDateString('id-ID')}`,
+    `Division Filter: ${selectedDivisionName}  |  Period: ${quarter} ${year}  |  Date: ${new Date().toLocaleDateString('en-GB')}`,
     14,
     18
   );
@@ -327,11 +327,11 @@ export function exportDivisionSummaryPdf(params: {
   doc.setTextColor(15, 23, 42);
   doc.setFontSize(11);
   doc.setFont('helvetica', 'bold');
-  doc.text('1. Ringkasan Rata-rata Skor per Divisi', 14, 34);
+  doc.text('1. Average Score Summary by Division', 14, 34);
 
   autoTable(doc, {
     startY: 38,
-    head: [['Divisi', 'Kode', 'Karyawan', 'Rata-rata Skor', 'Baik', 'Cukup', 'Kurang', 'Poor']],
+    head: [['Division', 'Code', 'Employees', 'Average Score', 'Good', 'Fair', 'Needs Improvement', 'Poor']],
     body: divisionSummaries.map((d) => [
       d.divisionName,
       d.divisionCode,
@@ -351,11 +351,11 @@ export function exportDivisionSummaryPdf(params: {
     const nextY = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 100;
     doc.setFontSize(11);
     doc.setFont('helvetica', 'bold');
-    doc.text('2. Daftar Performa Karyawan Real-Time', 14, nextY + 10);
+    doc.text('2. Real-Time Employee Performance List', 14, nextY + 10);
 
     autoTable(doc, {
       startY: nextY + 14,
-      head: [['Nama Karyawan', 'Jabatan', 'Divisi', 'Aktivitas', 'Skor KPI', 'Kategori', 'Status']],
+      head: [['Employee Name', 'Position', 'Division', 'Activities', 'KPI Score', 'Category', 'Status']],
       body: employeeRows.map((r) => [
         r.name,
         r.roleTitle,
@@ -372,7 +372,7 @@ export function exportDivisionSummaryPdf(params: {
   }
 
   const safeDiv = selectedDivisionName.replace(/[^a-zA-Z0-9_-]+/g, '_');
-  const filename = `KPI_Ringkasan_${safeDiv}_${quarter}_${year}.pdf`;
+  const filename = `KPI_Summary_${safeDiv}_${quarter}_${year}.pdf`;
   doc.save(filename);
   return filename;
 }

@@ -42,10 +42,10 @@ export function ChartsSection({
   const radius = 52;
   const circumference = 2 * Math.PI * radius;
   const segments = [
-    { label: 'Baik (81–90)', count: totalBaik, color: '#16a34a' },
-    { label: 'Cukup (71–80)', count: totalCukup, color: '#1d4ed8' },
-    { label: 'Kurang (61–70)', count: totalKurang, color: '#d97706' },
-    { label: 'Tidak Memuaskan (≤60)', count: totalPoor, color: '#dc2626' },
+    { label: 'Good (81–90)', count: totalBaik, color: '#16a34a' },
+    { label: 'Fair (71–80)', count: totalCukup, color: '#1d4ed8' },
+    { label: 'Needs Improvement (61–70)', count: totalKurang, color: '#d97706' },
+    { label: 'Poor (≤60)', count: totalPoor, color: '#dc2626' },
   ];
 
   let offsetAcc = 0;
@@ -88,7 +88,7 @@ export function ChartsSection({
 
   return (
     <section
-      aria-label="Visualisasi performa KPI"
+      aria-label="KPI performance visualization"
       className="grid grid-cols-1 lg:grid-cols-12 gap-5"
     >
       {/* 1. Division Average Bar Chart */}
@@ -96,17 +96,17 @@ export function ChartsSection({
         <div className="flex items-start justify-between gap-4 mb-4">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">
-              Rata-rata Skor KPI per Divisi
+              Average KPI Score by Division
             </h2>
             <p className="text-sm text-slate-500 mt-0.5">
-              Klik batang divisi untuk memfilter tabel · Target Baik ≥ 81.0
+              Click a division bar to filter the table · Good target ≥ 81.0
             </p>
           </div>
           {hoveredDiv ? (
             <div className="text-right text-sm tabular-nums">
               <div className="font-semibold text-slate-900">{hoveredDiv.divisionCode}</div>
               <div className="text-blue-700 font-mono font-semibold">
-                {hoveredDiv.averageScore.toFixed(2)} ({hoveredDiv.employeeCount} staf)
+                {hoveredDiv.averageScore.toFixed(2)} ({hoveredDiv.employeeCount} staff)
               </div>
             </div>
           ) : (
@@ -176,10 +176,10 @@ export function ChartsSection({
         <div className="flex items-start justify-between gap-2 mb-2">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">
-              Tren Skor Triwulanan (Q1–Q4)
+              Quarterly Score Trend (Q1–Q4)
             </h2>
             <p className="text-sm text-slate-500 mt-0.5">
-              Garis hijau putus-putus: Standar Baik (81)
+              Dashed green line: Good standard (81)
             </p>
           </div>
           {hoveredTrend && (
@@ -196,7 +196,7 @@ export function ChartsSection({
             viewBox={`0 0 ${chartW} ${chartH}`}
             className="w-full h-44 overflow-visible"
             role="img"
-            aria-label="Grafik tren rata-rata skor KPI per triwulan Q1 sampai Q4"
+            aria-label="Trend chart of average KPI score per quarter Q1 to Q4"
           >
             {/* Gridlines */}
             {[60, 70, 81, 90].map((val) => {
@@ -254,7 +254,7 @@ export function ChartsSection({
                   key={pt.quarter}
                   role="button"
                   tabIndex={0}
-                  aria-label={`Pilih triwulan ${pt.quarter}, rata-rata skor ${pt.averageScore.toFixed(1)}`}
+                  aria-label={`Select quarter ${pt.quarter}, average score ${pt.averageScore.toFixed(1)}`}
                   aria-pressed={isCurrent}
                   className="cursor-pointer focus:outline-none"
                   onClick={() => onSelectQuarter(pt.quarter)}
@@ -322,10 +322,10 @@ export function ChartsSection({
       <div className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
         <div>
           <h2 className="text-sm font-semibold text-slate-900">
-            Distribusi Kategori Penilaian
+            Rating Category Distribution
           </h2>
           <p className="text-sm text-slate-500 mt-0.5">
-            Berdasarkan skala penilaian Excel ({selectedQuarter})
+            Based on the Excel rating scale ({selectedQuarter})
           </p>
         </div>
 
@@ -334,7 +334,7 @@ export function ChartsSection({
             viewBox="0 0 132 132"
             className="w-24 h-24 shrink-0"
             role="img"
-            aria-label="Diagram donat distribusi kategori penilaian KPI"
+            aria-label="Donut chart of KPI rating category distribution"
           >
             <circle
               cx="66"
@@ -375,7 +375,7 @@ export function ChartsSection({
               textAnchor="middle"
               className="fill-slate-500 text-[11px]"
             >
-              Karyawan
+              Employees
             </text>
           </svg>
 

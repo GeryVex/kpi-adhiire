@@ -300,7 +300,7 @@ export function PlacementDealsPanel({
     setReinsurancePanel(pyItem.reinsurancePanel);
     setBrokerReinsurance(pyItem.brokerReinsurance);
     setStatus('In Progress');
-    setRemarks(`Renewal dari pool ${priorYearYear} (${pyItem.accountInsured})`);
+    setRemarks(`Renewal from the ${priorYearYear} pool (${pyItem.accountInsured})`);
     // Bawa POI dari pool sebagai acuan awal (dapat disesuaikan untuk periode baru).
     setPoiStart(pyItem.poiStart ?? '');
     setPoiEnd(pyItem.poiEnd ?? '');
@@ -378,19 +378,19 @@ export function PlacementDealsPanel({
     const placedCapNum = Number(placedCap);
 
     if (cleanAccount.length < 2) {
-      setFormError('Nama Account / Insured minimal 2 karakter.');
+      setFormError('Account / Insured name must be at least 2 characters.');
       return;
     }
     if (cleanCedant.length < 2) {
-      setFormError('Nama Cedant minimal 2 karakter.');
+      setFormError('Cedant name must be at least 2 characters.');
       return;
     }
     if (cleanPanel.length < 2) {
-      setFormError('Reinsurance Panel wajib diisi (minimal 2 karakter).');
+      setFormError('Reinsurance Panel is required (at least 2 characters).');
       return;
     }
     if (cleanBroker.length < 2) {
-      setFormError('Broker Reinsurance wajib diisi (minimal 2 karakter).');
+      setFormError('Broker Reinsurance is required (at least 2 characters).');
       return;
     }
     if (
@@ -399,7 +399,7 @@ export function PlacementDealsPanel({
       !Number.isFinite(actualBrokNum) ||
       actualBrokNum < 0
     ) {
-      setFormError('Target dan Actual Brokerage Income harus berupa angka >= 0.');
+      setFormError('Target and Actual Brokerage Income must be numbers >= 0.');
       return;
     }
     if (
@@ -408,18 +408,18 @@ export function PlacementDealsPanel({
       !Number.isFinite(placedCapNum) ||
       placedCapNum < 0
     ) {
-      setFormError('Requested Capacity (%) dan Placed Capacity (%) harus berupa angka >= 0.');
+      setFormError('Requested Capacity (%) and Placed Capacity (%) must be numbers >= 0.');
       return;
     }
     const idrRateNum = Number(idrRate);
     if (currency !== 'IDR' && (!Number.isFinite(idrRateNum) || idrRateNum <= 0)) {
       setFormError(
-        `Isi Kurs ke IDR untuk ${currency} dengan angka lebih dari 0 (contoh: 16000).`
+        `Enter the IDR exchange rate for ${currency} as a number greater than 0 (e.g. 16000).`
       );
       return;
     }
     if (status === 'Lost' && remarks.trim().length < 3) {
-      setFormError('Untuk status Lost, mohon isi alasan pada kolom Reason if Lost / Remarks.');
+      setFormError('For a Lost status, please provide a reason in the Reason if Lost / Remarks field.');
       return;
     }
 
@@ -449,16 +449,16 @@ export function PlacementDealsPanel({
     try {
       if (editingDealId) {
         await onUpdateDeal(editingDealId, payload);
-        setPanelNotice('Baris akun Placement diperbarui dan bobot Indikator #2 dihitung ulang.');
+        setPanelNotice('Placement account row updated and the Indicator #2 weight recalculated.');
       } else {
         await onAddDeal(payload);
-        setPanelNotice('Akun Placement baru ditambahkan dan bobot Indikator #2 diperbarui otomatis.');
+        setPanelNotice('New Placement account added and the Indicator #2 weight updated automatically.');
       }
       setModalOpen(false);
       setActiveSubTab('pipeline');
       window.setTimeout(() => setPanelNotice(null), 4000);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Gagal menyimpan data Placement.');
+      setFormError(err instanceof Error ? err.message : 'Failed to save Placement data.');
       void onRefreshPool?.();
     } finally {
       setIsSaving(false);
@@ -475,7 +475,7 @@ export function PlacementDealsPanel({
       try {
         await onSetBrokerageAnnualTarget(null);
         setPanelNotice(
-          `Target Brokerage Income tahunan ${assessment.year} dihapus — Brokerage Income Realization kembali memakai target per-deal.`
+          `Annual Brokerage Income target for ${assessment.year} removed — Brokerage Income Realization reverts to per-deal targets.`
         );
         window.setTimeout(() => setPanelNotice(null), 4000);
       } catch (err) {
@@ -490,19 +490,19 @@ export function PlacementDealsPanel({
 
     const parsed = Math.round(Number(raw));
     if (!Number.isFinite(parsed) || parsed <= 0) {
-      setBrokerageTargetError('Target Brokerage Income tahunan harus angka lebih dari 0.');
+      setBrokerageTargetError('The annual Brokerage Income target must be a number greater than 0.');
       return;
     }
     setIsSavingBrokerageTarget(true);
     try {
       await onSetBrokerageAnnualTarget(parsed);
       setPanelNotice(
-        `Target Brokerage Income tahunan ${assessment.year} diatur ke ${formatRupiah(parsed, true)} — realisasi kumulatif (YTD) diperbarui otomatis.`
+        `Annual Brokerage Income target for ${assessment.year} set to ${formatRupiah(parsed, true)} — cumulative (YTD) realization updated automatically.`
       );
       window.setTimeout(() => setPanelNotice(null), 4000);
     } catch (err) {
       setBrokerageTargetError(
-        err instanceof Error ? err.message : 'Gagal menyimpan target Brokerage Income.'
+        err instanceof Error ? err.message : 'Failed to save the Brokerage Income target.'
       );
     } finally {
       setIsSavingBrokerageTarget(false);
@@ -517,7 +517,7 @@ export function PlacementDealsPanel({
       await onSetBrokerageAnnualTarget(null);
       setBrokerageTargetInput('');
       setPanelNotice(
-        `Target Brokerage Income tahunan ${assessment.year} dihapus — kembali memakai target per-deal.`
+        `Annual Brokerage Income target for ${assessment.year} removed — reverting to per-deal targets.`
       );
       window.setTimeout(() => setPanelNotice(null), 4000);
     } catch (err) {
@@ -543,11 +543,11 @@ export function PlacementDealsPanel({
       try {
         await onSetPriorYearBaselineOverride(null);
         setPanelNotice(
-          `Baseline Renewal ${priorYearYear} dikembalikan mengikuti daftar akun (${priorYearRenewals.length} akun).`
+          `${priorYearYear} Renewal baseline restored to follow the account list (${priorYearRenewals.length} accounts).`
         );
         window.setTimeout(() => setPanelNotice(null), 4000);
       } catch (err) {
-        setPanelNotice(err instanceof Error ? err.message : 'Gagal mengubah baseline.');
+        setPanelNotice(err instanceof Error ? err.message : 'Failed to change the baseline.');
       } finally {
         setIsSavingBaseline(false);
       }
@@ -556,7 +556,7 @@ export function PlacementDealsPanel({
 
     const parsed = Math.round(Number(raw));
     if (!Number.isFinite(parsed) || parsed < 1 || parsed > 10000) {
-      setPyError('Jumlah baseline TBA harus antara 1 sampai 10.000 akun.');
+      setPyError('The TBA baseline count must be between 1 and 10,000 accounts.');
       return;
     }
     setPyError(null);
@@ -564,11 +564,11 @@ export function PlacementDealsPanel({
     try {
       await onSetPriorYearBaselineOverride(parsed);
       setPanelNotice(
-        `Baseline TBA Renewal ${priorYearYear} (tahunan) diatur ke ${parsed} akun — Renewal Hit Ratio diperbarui otomatis.`
+        `Annual ${priorYearYear} Renewal TBA baseline set to ${parsed} accounts — Renewal Hit Ratio updated automatically.`
       );
       window.setTimeout(() => setPanelNotice(null), 4000);
     } catch (err) {
-      setPyError(err instanceof Error ? err.message : 'Gagal menyimpan target TBA.');
+      setPyError(err instanceof Error ? err.message : 'Failed to save the TBA target.');
     } finally {
       setIsSavingBaseline(false);
     }
@@ -581,7 +581,7 @@ export function PlacementDealsPanel({
       await onSetPriorYearBaselineOverride(null);
       setTbaTargetInput('');
       setPanelNotice(
-        `Target TBA dihapus; sistem menggunakan daftar akun ${priorYearYear} (${priorYearRenewals.length} akun).`
+        `TBA target removed; the system now uses the ${priorYearYear} account list (${priorYearRenewals.length} accounts).`
       );
       window.setTimeout(() => setPanelNotice(null), 4000);
     } finally {
@@ -594,16 +594,16 @@ export function PlacementDealsPanel({
     if (!onAddPriorYearRenewal) return;
     const cleanAcc = pyAccount.trim();
     const cleanCed = pyCedant.trim();
-    const cleanPanel = pyPanel.trim() || 'Panel Reasuransi TBA';
+    const cleanPanel = pyPanel.trim() || 'Reinsurance Panel TBA';
     const cleanBroker = pyBroker.trim() || 'PT Adhilintas Reinsurance Brokers';
     const brokNum = Number(pyBrokerage);
 
     if (cleanAcc.length < 2 || cleanCed.length < 2) {
-      setPyError('Nama Account dan Cedant tahun lalu minimal 2 karakter.');
+      setPyError('The prior-year Account and Cedant names must be at least 2 characters.');
       return;
     }
     if (!Number.isFinite(brokNum) || brokNum < 0) {
-      setPyError('Brokerage tahun lalu harus berupa angka >= 0.');
+      setPyError('The prior-year Brokerage must be a number >= 0.');
       return;
     }
 
@@ -630,11 +630,11 @@ export function PlacementDealsPanel({
       setPyPoiEnd('');
       setPyRemarks('');
       setShowPriorForm(false);
-      setPanelNotice(`Akun referensi Renewal ${priorYearYear} ditambahkan ke sistem.`);
+      setPanelNotice(`${priorYearYear} Renewal reference account added to the system.`);
       window.setTimeout(() => setPanelNotice(null), 4000);
     } catch (err) {
       setPyError(
-        err instanceof Error ? err.message : `Gagal menambah akun ${priorYearYear}.`
+        err instanceof Error ? err.message : `Failed to add the ${priorYearYear} account.`
       );
     } finally {
       setIsSavingPrior(false);
@@ -669,12 +669,12 @@ export function PlacementDealsPanel({
   const claimedPoolCount = Math.max(0, priorYearRenewals.length - availablePoolCount);
 
   const priorYearDisplayLabel = priorYearBaselineOverride
-    ? `TBA: ${priorYearBaselineOverride} akun`
-    : `${priorYearRenewals.length} akun · ${availablePoolCount} tersedia`;
+    ? `TBA: ${priorYearBaselineOverride} accounts`
+    : `${priorYearRenewals.length} accounts · ${availablePoolCount} available`;
 
   return (
     <section
-      aria-label="Bukti Kerja & Pipeline Placement Indikator #2"
+      aria-label="Indicator #2 Work Evidence & Placement Pipeline"
       className="space-y-5"
     >
       {/* 1. Formula & Automated Sub-Weight Breakdown Panel (40% Total) */}
@@ -682,25 +682,25 @@ export function PlacementDealsPanel({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="text-sm font-mono font-semibold text-blue-700">
-              INDIKATOR #2 · BOBOT {indicator.weight}% · PERHITUNGAN OTOMATIS DARI BUKTI PIPELINE
+              INDICATOR #2 · WEIGHT {indicator.weight}% · CALCULATED AUTOMATICALLY FROM PIPELINE EVIDENCE
             </div>
             <h2 className="text-base font-bold text-slate-900">
-              Acuan Bobot Kuartalan: Brokerage Income, Hit Ratio, &amp; Capacity Fulfillment ({selectedQuarter} {assessment.year})
+              Quarterly Weight Basis: Brokerage Income, Hit Ratio, &amp; Capacity Fulfillment ({selectedQuarter} {assessment.year})
             </h2>
             <p className="text-sm text-slate-600">
-              Renewal Hit Ratio dihitung otomatis dari realisasi Renewal Bound {assessment.year} terhadap baseline akun Renewal tahun lalu ({priorYearYear}).
+              Renewal Hit Ratio is calculated automatically from {assessment.year} Renewal Bound against the prior-year Renewal account baseline ({priorYearYear}).
             </p>
           </div>
 
           <div className="flex items-center gap-5 shrink-0 border-t sm:border-t-0 sm:border-l border-slate-200 pt-3 sm:pt-0 sm:pl-5">
             <div>
-              <div className="text-[11px] text-slate-500">Skor Objektif #2</div>
+              <div className="text-[11px] text-slate-500">Objective Score #2</div>
               <div className="text-xl font-bold font-mono tabular-nums text-slate-900">
                 {breakdown.equivalentObjectiveScore.toFixed(1)}
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-slate-500">Nilai Akhir (Bobot 40%)</div>
+              <div className="text-[11px] text-slate-500">Final Score (Weight 40%)</div>
               <div className="text-2xl font-bold font-mono tabular-nums text-blue-700">
                 {breakdown.totalWeightedScore.toFixed(2)}
                 <span className="text-sm font-normal text-slate-500">
@@ -717,21 +717,21 @@ export function PlacementDealsPanel({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-0.5">
               <div className="text-[11px] font-mono font-semibold text-emerald-700">
-                2.1 BROKERAGE INCOME REALIZATION · TARGET TAHUNAN
+                2.1 BROKERAGE INCOME REALIZATION · ANNUAL TARGET
               </div>
               <h3 className="text-sm font-bold text-slate-900">
-                Target Brokerage Income {assessment.year} (akumulasi YTD)
+                Brokerage Income Target {assessment.year} (YTD cumulative)
               </h3>
               <p className="text-[11px] text-slate-600 max-w-xl">
-                Target di-set <strong>per tahun</strong> (hanya Atasan/HR). Persentase tiap
-                triwulan bersifat <strong>kumulatif</strong>: total income yang terkumpul sejak
-                Q1 sampai triwulan berjalan dibagi target tahunan.
+                The target is set <strong>per year</strong> (Manager/HR only). Each quarter's
+                percentage is <strong>cumulative</strong>: the total income accumulated from
+                Q1 through the current quarter, divided by the annual target.
               </p>
             </div>
             {brokerageAnnualTarget > 0 && (
               <div className="text-right shrink-0">
                 <div className="text-[11px] text-slate-500">
-                  Realisasi {brokerageCumulativeLabel}
+                  Realization {brokerageCumulativeLabel}
                 </div>
                 <div className="text-xl font-bold font-mono tabular-nums text-emerald-700">
                   {brokerageProgressPct.toFixed(1)}%
@@ -744,10 +744,10 @@ export function PlacementDealsPanel({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-[11px] text-slate-600">
                 <span>
-                  Terkumpul: <strong>{formatRupiah(brokerageCumulativeActualIdr, true)}</strong>
+                  Accumulated: <strong>{formatRupiah(brokerageCumulativeActualIdr, true)}</strong>
                 </span>
                 <span>
-                  Target tahunan: <strong>{formatRupiah(brokerageAnnualTarget, true)}</strong>
+                  Annual target: <strong>{formatRupiah(brokerageAnnualTarget, true)}</strong>
                 </span>
               </div>
               <div className="h-2.5 w-full rounded-full bg-emerald-100 overflow-hidden">
@@ -759,10 +759,10 @@ export function PlacementDealsPanel({
             </div>
           ) : (
             <p className="text-[11px] text-slate-500 italic">
-              Belum ada target tahunan. Brokerage Income Realization sementara memakai
-              penjumlahan target per-deal.{' '}
+              No annual target set yet. Brokerage Income Realization temporarily uses
+              the sum of per-deal targets.{' '}
               {canManageBrokerageTarget
-                ? 'Isi target di bawah untuk beralih ke model kumulatif.'
+                ? 'Enter a target below to switch to the cumulative model.'
                 : ''}
             </p>
           )}
@@ -774,7 +774,7 @@ export function PlacementDealsPanel({
             >
               <div className="flex-1 min-w-[180px]">
                 <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                  Target Brokerage Income {assessment.year} (Rp)
+                  Brokerage Income Target {assessment.year} (IDR)
                 </label>
                 <input
                   type="number"
@@ -783,7 +783,7 @@ export function PlacementDealsPanel({
                   inputMode="numeric"
                   value={brokerageTargetInput}
                   onChange={(e) => setBrokerageTargetInput(e.target.value)}
-                  placeholder="mis. 38000000000"
+                  placeholder="e.g. 38000000000"
                   className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm tabular-nums focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                 />
               </div>
@@ -792,7 +792,7 @@ export function PlacementDealsPanel({
                 disabled={isSavingBrokerageTarget}
                 className="rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
               >
-                {isSavingBrokerageTarget ? 'Menyimpan…' : 'Simpan Target'}
+                {isSavingBrokerageTarget ? 'Saving…' : 'Save Target'}
               </button>
               {brokerageAnnualTarget > 0 && (
                 <button
@@ -801,7 +801,7 @@ export function PlacementDealsPanel({
                   onClick={() => void handleClearBrokerageTarget()}
                   className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-60"
                 >
-                  Hapus
+                  Remove
                 </button>
               )}
               {brokerageTargetError && (
@@ -859,7 +859,7 @@ export function PlacementDealsPanel({
                   </div>
                   {item.key === 'renewal_hit' && (
                     <div className="text-[11px] font-mono text-slate-500">
-                      Tim {breakdown.teamRenewalBoundAccounts} Bound ({employee.name}:{' '}
+                      Team {breakdown.teamRenewalBoundAccounts} Bound ({employee.name}:{' '}
                       {breakdown.renewalBoundAccounts}) ·{' '}
                       {breakdown.renewalBaselineSource === 'prior_year_tba_target'
                         ? `TBA ${priorYearYear}: ${breakdown.priorYearRenewalBaseline}`
@@ -869,9 +869,9 @@ export function PlacementDealsPanel({
                     </div>
                   )}
                   <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
-                    <span>Skor: {item.objectiveScore.toFixed(1)}</span>
+                    <span>Score: {item.objectiveScore.toFixed(1)}</span>
                     <span className="font-mono font-semibold text-slate-800 tabular-nums">
-                      Bobot: {item.weightedScore.toFixed(2)} / {(item.weight * 0.9).toFixed(2)}
+                      Weight: {item.weightedScore.toFixed(2)} / {(item.weight * 0.9).toFixed(2)}
                     </span>
                   </div>
                 </div>
@@ -883,9 +883,9 @@ export function PlacementDealsPanel({
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-sm text-slate-600">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium text-slate-800">
-              Ringkasan Pipeline {selectedQuarter}:
+              Pipeline Summary {selectedQuarter}:
             </span>
-            <span className="font-mono tabular-nums">{breakdown.totalAccounts} akun</span>
+            <span className="font-mono tabular-nums">{breakdown.totalAccounts} accounts</span>
             <span aria-hidden="true">·</span>
             <span className="font-mono tabular-nums text-emerald-700 font-medium">
               {breakdown.boundAccounts} Bound
@@ -942,10 +942,10 @@ export function PlacementDealsPanel({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-semibold text-slate-900">
-                Tabel Bukti Pengerjaan Placement — Format Rapat Mingguan ({selectedQuarter} {assessment.year})
+                Placement Work Evidence Table — Weekly Meeting Format ({selectedQuarter} {assessment.year})
               </h3>
               <p className="text-sm text-slate-500 mt-0.5">
-                Mencakup Land of Business (PAR, CAR, MB, MHL, MOP, CGL, TS, CPM), Currency, Reinsurance Panel, Broker Reinsurance, serta referensi Renewal {priorYearYear}.
+                Covers Land of Business (PAR, CAR, MB, MHL, MOP, CGL, TS, CPM), Currency, Reinsurance Panel, Broker Reinsurance, and {priorYearYear} Renewal references.
               </p>
             </div>
 
@@ -957,7 +957,7 @@ export function PlacementDealsPanel({
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Tambah Akun Placement</span>
+                  <span>Add Placement Account</span>
                 </button>
               )}
 
@@ -970,7 +970,7 @@ export function PlacementDealsPanel({
                 <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>
                   {isExporting === 'employee'
-                    ? 'Menyiapkan Excel...'
+                    ? 'Preparing Excel...'
                     : 'Download Excel (.xlsx)'}
                 </span>
               </button>
@@ -985,8 +985,8 @@ export function PlacementDealsPanel({
                   <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>
                     {isExporting === 'team'
-                      ? 'Mengunduh...'
-                      : 'Excel Semua Tim Placement'}
+                      ? 'Downloading...'
+                      : 'All Placement Team Excel'}
                   </span>
                 </button>
               )}
@@ -997,7 +997,7 @@ export function PlacementDealsPanel({
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
             <div
               role="tablist"
-              aria-label="Tampilan Data Placement"
+              aria-label="Placement Data View"
               className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg"
             >
               <button
@@ -1011,7 +1011,7 @@ export function PlacementDealsPanel({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Tabel Pipeline {assessment.year} ({deals.length} akun)
+                Pipeline Table {assessment.year} ({deals.length} accounts)
               </button>
               <button
                 type="button"
@@ -1026,14 +1026,14 @@ export function PlacementDealsPanel({
               >
                 <History className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>
-                  Referensi Renewal {priorYearYear} · Pool Tim ({priorYearDisplayLabel})
+                  {priorYearYear} Renewal Reference · Team Pool ({priorYearDisplayLabel})
                 </span>
               </button>
             </div>
 
             {activeSubTab === 'pipeline' && (
               <div className="text-[11px] font-mono text-slate-500">
-                14 kolom standar rapat mingguan · Scroll horizontal untuk kolom penuh
+                14 standard weekly-meeting columns · Scroll horizontally for all columns
               </div>
             )}
           </div>
@@ -1043,7 +1043,7 @@ export function PlacementDealsPanel({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="relative flex-1 min-w-[200px] max-w-sm">
                 <label htmlFor="placement-deal-search" className="sr-only">
-                  Cari Account, Cedant, Panel, atau Broker
+                  Search Account, Cedant, Panel, or Broker
                 </label>
                 <Search
                   className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -1054,7 +1054,7 @@ export function PlacementDealsPanel({
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Cari Account / Cedant / Panel / Broker..."
+                  placeholder="Search Account / Cedant / Panel / Broker..."
                   className="w-full pl-8 pr-3 py-1.5 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-blue-600"
                 />
               </div>
@@ -1072,7 +1072,7 @@ export function PlacementDealsPanel({
                     }
                     className="px-2.5 py-1 text-[11px] font-medium bg-slate-100 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:border-blue-600"
                   >
-                    <option value="all">Semua LoB</option>
+                    <option value="all">All LoB</option>
                     {PLACEMENT_LINES_OF_BUSINESS.map((lob) => (
                       <option key={lob} value={lob}>
                         {lob}
@@ -1083,7 +1083,7 @@ export function PlacementDealsPanel({
 
                 <div
                   role="group"
-                  aria-label="Filter Tipe Akun"
+                  aria-label="Filter Account Type"
                   className="inline-flex items-center gap-1 p-0.5 bg-slate-100 rounded-lg"
                 >
                   {(['all', 'New', 'Renewal'] as const).map((t) => (
@@ -1097,14 +1097,14 @@ export function PlacementDealsPanel({
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
-                      {t === 'all' ? 'Semua Tipe' : t}
+                      {t === 'all' ? 'All Types' : t}
                     </button>
                   ))}
                 </div>
 
                 <div
                   role="group"
-                  aria-label="Filter Status Placement"
+                  aria-label="Filter Placement Status"
                   className="inline-flex items-center gap-1 p-0.5 bg-slate-100 rounded-lg"
                 >
                   {(['all', 'Bound', 'In Progress', 'Lost'] as const).map((st) => (
@@ -1118,7 +1118,7 @@ export function PlacementDealsPanel({
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
-                      {st === 'all' ? 'Semua Status' : st}
+                      {st === 'all' ? 'All Statuses' : st}
                     </button>
                   ))}
                 </div>
@@ -1183,7 +1183,7 @@ export function PlacementDealsPanel({
                     Reason if Lost / Remarks
                   </th>
                   <th className="py-2.5 px-2.5 font-semibold text-right whitespace-nowrap">
-                    Verifikasi &amp; Aksi
+                    Verification &amp; Action
                   </th>
                 </tr>
               </thead>
@@ -1194,7 +1194,7 @@ export function PlacementDealsPanel({
                       {deals.length === 0 ? (
                         <div className="space-y-2">
                           <p>
-                            Belum ada akun Placement yang diinput untuk {selectedQuarter} {assessment.year}.
+                            No Placement accounts have been entered for {selectedQuarter} {assessment.year} yet.
                           </p>
                           {canEdit && (
                             <button
@@ -1203,12 +1203,12 @@ export function PlacementDealsPanel({
                               className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800"
                             >
                               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                              <span>Input Akun Placement Pertama</span>
+                              <span>Enter the First Placement Account</span>
                             </button>
                           )}
                         </div>
                       ) : (
-                        'Tidak ada baris akun yang cocok dengan filter pencarian saat ini.'
+                        'No account rows match the current search filter.'
                       )}
                     </td>
                   </tr>
@@ -1290,22 +1290,22 @@ export function PlacementDealsPanel({
                               {deal.verificationStatus === 'verified' ? (
                                 <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
                                   <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
-                                  <span>Terverifikasi</span>
+                                  <span>Verified</span>
                                 </span>
                               ) : deal.verificationStatus === 'revision' ? (
                                 <span className="inline-flex items-center gap-1 text-amber-700 font-medium">
                                   <Clock className="w-3 h-3" aria-hidden="true" />
-                                  <span>Revisi</span>
+                                  <span>Revision</span>
                                 </span>
                               ) : deal.status === 'Bound' ? (
                                 <span className="inline-flex items-center gap-1 text-amber-700 font-semibold">
                                   <Clock className="w-3 h-3" aria-hidden="true" />
-                                  <span>Perlu Verifikasi</span>
+                                  <span>Needs Verification</span>
                                 </span>
                               ) : (
                                 <span className="inline-flex items-center gap-1 text-slate-500">
                                   <Clock className="w-3 h-3" aria-hidden="true" />
-                                  <span>Menunggu</span>
+                                  <span>Pending</span>
                                 </span>
                               )}
                             </div>
@@ -1316,26 +1316,26 @@ export function PlacementDealsPanel({
                                   <button
                                     type="button"
                                     onClick={() => onVerifyDeal(deal.id, 'verified')}
-                                    aria-label={`Verifikasi akun ${deal.accountInsured}`}
+                                    aria-label={`Verify account ${deal.accountInsured}`}
                                     className={`px-2 py-0.5 text-[11px] font-medium rounded border transition-colors ${
                                       deal.verificationStatus === 'verified'
                                         ? 'bg-emerald-700 text-white border-emerald-700'
                                         : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                                     }`}
                                   >
-                                    Verifikasi
+                                    Verify
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => onVerifyDeal(deal.id, 'revision')}
-                                    aria-label={`Minta revisi akun ${deal.accountInsured}`}
+                                    aria-label={`Request revision for account ${deal.accountInsured}`}
                                     className={`px-2 py-0.5 text-[11px] font-medium rounded border transition-colors ${
                                       deal.verificationStatus === 'revision'
                                         ? 'bg-amber-600 text-white border-amber-600'
                                         : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                                     }`}
                                   >
-                                    Revisi
+                                    Revision
                                   </button>
                                 </div>
                               )}
@@ -1343,7 +1343,7 @@ export function PlacementDealsPanel({
                               {canEdit && ownerLocked ? (
                                 <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
                                   <Lock className="w-3 h-3" aria-hidden="true" />
-                                  <span>Terkunci (hanya atasan)</span>
+                                  <span>Locked (manager only)</span>
                                 </span>
                               ) : null}
                               {canEdit && !ownerLocked && (
@@ -1351,7 +1351,7 @@ export function PlacementDealsPanel({
                                   <button
                                     type="button"
                                     onClick={() => openEditModal(deal)}
-                                    aria-label={`Ubah akun ${deal.accountInsured}`}
+                                    aria-label={`Edit account ${deal.accountInsured}`}
                                     className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-blue-700 bg-white border border-slate-200 rounded hover:bg-blue-50"
                                   >
                                     <Pencil className="w-3 h-3" aria-hidden="true" />
@@ -1360,11 +1360,11 @@ export function PlacementDealsPanel({
                                   <button
                                     type="button"
                                     onClick={() => onDeleteDeal(deal.id)}
-                                    aria-label={`Hapus akun ${deal.accountInsured}`}
+                                    aria-label={`Delete account ${deal.accountInsured}`}
                                     className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-slate-500 bg-white border border-slate-200 rounded hover:text-rose-700 hover:border-rose-200"
                                   >
                                     <Trash2 className="w-3 h-3" aria-hidden="true" />
-                                    <span>Hapus</span>
+                                    <span>Delete</span>
                                   </button>
                                 </div>
                               )}
@@ -1380,7 +1380,7 @@ export function PlacementDealsPanel({
                 <tfoot>
                   <tr className="bg-slate-100 border-t-2 border-[#1B365D] font-bold text-slate-900">
                     <td className="py-2.5 px-3" colSpan={4}>
-                      TOTAL KUARTAL {selectedQuarter} ({breakdown.totalAccounts} Akun)
+                      QUARTER TOTAL {selectedQuarter} ({breakdown.totalAccounts} Accounts)
                     </td>
                     <td className="py-2.5 px-2 text-center font-mono text-[11px] whitespace-nowrap">
                       {breakdown.newAccounts} New / {breakdown.renewalAccounts} Ren
@@ -1414,7 +1414,7 @@ export function PlacementDealsPanel({
                       className="py-2.5 px-2.5 text-[11px] font-mono font-medium text-slate-600"
                       colSpan={2}
                     >
-                      Renewal {priorYearYear}: {breakdown.priorYearRenewalBaseline} akun
+                      Renewal {priorYearYear}: {breakdown.priorYearRenewalBaseline} accounts
                     </td>
                     <td className="py-2.5 px-2 text-center font-mono text-emerald-700 whitespace-nowrap">
                       {breakdown.boundAccounts} Bound
@@ -1437,48 +1437,48 @@ export function PlacementDealsPanel({
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="space-y-1 max-w-2xl">
                   <div className="text-sm font-mono font-semibold text-blue-700">
-                    POOL RENEWAL TIM PLACEMENT ({priorYearYear}) · REBUTAN SIAPA CEPAT DIA DAPAT
+                    PLACEMENT TEAM RENEWAL POOL ({priorYearYear}) · FIRST COME, FIRST SERVED
                   </div>
                   <p className="text-sm text-slate-700 leading-relaxed">
-                    Daftar akun Renewal {priorYearYear} merupakan{' '}
-                    <strong>pool bersama seluruh tim Placement</strong> (bukan per individu).
-                    Staf Placement berebut memproses akun yang masih tersedia — akun yang sudah
-                    diambil staf lain otomatis terkunci. Nilai{' '}
-                    <strong>2.3 Renewal Hit Ratio</strong> dihitung dari total Renewal Bound Tim{' '}
-                    {assessment.year} dibagi baseline keseluruhan {priorYearYear}.
+                    The {priorYearYear} Renewal account list is a{' '}
+                    <strong>shared pool for the entire Placement team</strong> (not per individual).
+                    Placement staff compete to process the accounts still available — an account
+                    already claimed by another staff member is locked automatically. The{' '}
+                    <strong>2.3 Renewal Hit Ratio</strong> is calculated from the total team Renewal Bound in{' '}
+                    {assessment.year} divided by the overall {priorYearYear} baseline.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm shrink-0">
                   <div className="bg-white border border-slate-200 rounded-lg px-3 py-2">
-                    <div className="text-[11px] text-slate-500">Tersedia Direbut</div>
+                    <div className="text-[11px] text-slate-500">Available to Claim</div>
                     <div className="font-mono font-bold text-sm text-blue-700 tabular-nums">
-                      {availablePoolCount} akun
+                      {availablePoolCount} accounts
                     </div>
                     <div className="text-[11px] text-slate-500">
-                      {claimedPoolCount} sudah diambil
+                      {claimedPoolCount} already claimed
                     </div>
                   </div>
                   <div className="bg-white border border-slate-200 rounded-lg px-3 py-2">
-                    <div className="text-[11px] text-slate-500">Bound Tim {assessment.year}</div>
+                    <div className="text-[11px] text-slate-500">Team Bound {assessment.year}</div>
                     <div className="font-mono font-bold text-sm text-emerald-700 tabular-nums">
-                      {breakdown.teamRenewalBoundAccounts} akun
+                      {breakdown.teamRenewalBoundAccounts} accounts
                     </div>
                     <div className="text-[11px] text-slate-500">
                       {employee.name}: {breakdown.renewalBoundAccounts} Bound
                     </div>
                   </div>
                   <div className="bg-white border border-slate-200 rounded-lg px-3 py-2">
-                    <div className="text-[11px] text-slate-500">Baseline Pool {priorYearYear}</div>
+                    <div className="text-[11px] text-slate-500">Pool Baseline {priorYearYear}</div>
                     <div className="font-mono font-bold text-sm text-slate-900 tabular-nums">
-                      {breakdown.priorYearRenewalBaseline} akun
+                      {breakdown.priorYearRenewalBaseline} accounts
                     </div>
                     <div className="text-[11px] text-slate-500">
-                      Sisa belum Bound: {breakdown.priorYearRenewalGap}
+                      Not yet Bound: {breakdown.priorYearRenewalGap}
                     </div>
                   </div>
                   <div className="bg-white border border-slate-200 rounded-lg px-3 py-2">
-                    <div className="text-[11px] text-slate-500">Renewal Hit Ratio (Tim)</div>
+                    <div className="text-[11px] text-slate-500">Renewal Hit Ratio (Team)</div>
                     <div className="font-mono font-bold text-sm text-blue-700 tabular-nums">
                       {breakdown.items[2]?.actualValue !== null
                         ? `${breakdown.items[2].actualValue.toFixed(1)}%`
@@ -1499,7 +1499,7 @@ export function PlacementDealsPanel({
                         htmlFor="tba-baseline-count"
                         className="block text-[11px] font-medium text-slate-700 mb-1"
                       >
-                        Target Keseluruhan Renewal {priorYearYear} Tim Placement (TBA Override — Tahunan)
+                        Overall {priorYearYear} Renewal Target for the Placement Team (TBA Override — Annual)
                       </label>
                       <input
                         id="tba-baseline-count"
@@ -1508,7 +1508,7 @@ export function PlacementDealsPanel({
                         max="10000"
                         value={tbaTargetInput}
                         onChange={(e) => setTbaTargetInput(e.target.value)}
-                        placeholder={`Contoh: 100 (pool: ${priorYearRenewals.length} akun)`}
+                        placeholder={`e.g. 100 (pool: ${priorYearRenewals.length} accounts)`}
                         className="w-64 px-3 py-1.5 text-sm font-mono tabular-nums bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                       />
                     </div>
@@ -1517,7 +1517,7 @@ export function PlacementDealsPanel({
                       disabled={isSavingBaseline}
                       className="px-3.5 py-1.5 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 disabled:opacity-60"
                     >
-                      {isSavingBaseline ? 'Menyimpan...' : 'Terapkan Baseline TBA'}
+                      {isSavingBaseline ? 'Saving...' : 'Apply TBA Baseline'}
                     </button>
                     {priorYearBaselineOverride !== null && (
                       <button
@@ -1526,7 +1526,7 @@ export function PlacementDealsPanel({
                         onClick={handleResetBaselineOverride}
                         className="px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100"
                       >
-                        Gunakan Jumlah Pool ({priorYearRenewals.length})
+                        Use Pool Count ({priorYearRenewals.length})
                       </button>
                     )}
                   </form>
@@ -1543,8 +1543,8 @@ export function PlacementDealsPanel({
                       <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>
                         {showPriorForm
-                          ? 'Tutup Form'
-                          : `Tambah Akun ke Pool ${priorYearYear}`}
+                          ? 'Close Form'
+                          : `Add Account to ${priorYearYear} Pool`}
                       </span>
                     </button>
                   )}
@@ -1557,7 +1557,7 @@ export function PlacementDealsPanel({
                   className="bg-white border border-slate-200 rounded-lg p-3.5 space-y-3"
                 >
                   <div className="text-sm font-semibold text-slate-900">
-                    Tambah Referensi Akun Expiring {priorYearYear} ke Pool Tim Placement (tahunan)
+                    Add an Expiring {priorYearYear} Account Reference to the Placement Team Pool (annual)
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <div>
@@ -1569,7 +1569,7 @@ export function PlacementDealsPanel({
                         type="text"
                         value={pyAccount}
                         onChange={(e) => setPyAccount(e.target.value)}
-                        placeholder="Nama tertanggung"
+                        placeholder="Insured name"
                         className="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg"
                         required
                       />
@@ -1583,7 +1583,7 @@ export function PlacementDealsPanel({
                         type="text"
                         value={pyCedant}
                         onChange={(e) => setPyCedant(e.target.value)}
-                        placeholder="Nama perusahaan asuransi"
+                        placeholder="Insurance company name"
                         className="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg"
                         required
                       />
@@ -1667,14 +1667,14 @@ export function PlacementDealsPanel({
                     </div>
                     <div>
                       <label htmlFor="py-remarks" className="block text-[11px] text-slate-600 mb-1">
-                        Catatan Referensi
+                        Reference Notes
                       </label>
                       <input
                         id="py-remarks"
                         type="text"
                         value={pyRemarks}
                         onChange={(e) => setPyRemarks(e.target.value)}
-                        placeholder="TBA / tanggal jatuh tempo polis..."
+                        placeholder="TBA / policy due date..."
                         className="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg"
                       />
                     </div>
@@ -1682,7 +1682,7 @@ export function PlacementDealsPanel({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label htmlFor="py-poi-start" className="block text-[11px] text-slate-600 mb-1">
-                        POI Start (Mulai Pertanggungan)
+                        POI Start (Coverage Start)
                       </label>
                       <input
                         id="py-poi-start"
@@ -1694,7 +1694,7 @@ export function PlacementDealsPanel({
                     </div>
                     <div>
                       <label htmlFor="py-poi-end" className="block text-[11px] text-slate-600 mb-1">
-                        POI End (Akhir Pertanggungan)
+                        POI End (Coverage End)
                       </label>
                       <input
                         id="py-poi-end"
@@ -1711,14 +1711,14 @@ export function PlacementDealsPanel({
                       onClick={() => setShowPriorForm(false)}
                       className="px-3 py-1.5 text-sm text-slate-600 bg-white border border-slate-200 rounded-lg"
                     >
-                      Batal
+                      Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={isSavingPrior}
                       className="px-3.5 py-1.5 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 disabled:opacity-60"
                     >
-                      {isSavingPrior ? 'Menyimpan...' : `Simpan Akun ${priorYearYear}`}
+                      {isSavingPrior ? 'Saving...' : `Save ${priorYearYear} Account`}
                     </button>
                   </div>
                 </form>
@@ -1733,7 +1733,7 @@ export function PlacementDealsPanel({
 
             <div className="relative max-w-sm">
               <label htmlFor="prior-year-pool-search" className="sr-only">
-                Cari akun pool Renewal
+                Search Renewal pool accounts
               </label>
               <Search
                 className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400"
@@ -1744,7 +1744,7 @@ export function PlacementDealsPanel({
                 type="search"
                 value={poolSearch}
                 onChange={(e) => setPoolSearch(e.target.value)}
-                placeholder="Cari akun renewal (nama, cedant, panel, pemilik)..."
+                placeholder="Search renewal accounts (name, cedant, panel, owner)..."
                 className="w-full pl-8 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
               />
             </div>
@@ -1782,13 +1782,13 @@ export function PlacementDealsPanel({
                       POI End
                     </th>
                     <th className="py-2.5 px-2.5 font-semibold min-w-[160px] whitespace-nowrap">
-                      Diambil / Diproses Oleh
+                      Claimed / Processed By
                     </th>
                     <th className="py-2.5 px-2.5 font-semibold text-center whitespace-nowrap">
-                      Status Renewal {assessment.year}
+                      Renewal Status {assessment.year}
                     </th>
                     <th className="py-2.5 px-2.5 font-semibold text-right whitespace-nowrap">
-                      Aksi (Siapa Cepat Dia Dapat)
+                      Action (First Come, First Served)
                     </th>
                   </tr>
                 </thead>
@@ -1797,8 +1797,8 @@ export function PlacementDealsPanel({
                     <tr>
                       <td colSpan={12} className="py-8 px-4 text-center text-sm text-slate-500">
                         {poolSearch.trim()
-                          ? `Tidak ada akun pool yang cocok dengan pencarian "${poolSearch.trim()}".`
-                          : `Daftar pool Renewal ${priorYearYear} (tahunan) masih TBA / kosong.`}
+                          ? `No pool accounts match the search "${poolSearch.trim()}".`
+                          : `The ${priorYearYear} Renewal pool (annual) is still TBA / empty.`}
                       </td>
                     </tr>
                   ) : (
@@ -1815,11 +1815,11 @@ export function PlacementDealsPanel({
 
                       const statusText = isClaimed
                         ? claimedStatus === 'Bound'
-                          ? `Sudah Bound (${assessment.year})`
+                          ? `Already Bound (${assessment.year})`
                           : claimedStatus === 'In Progress'
-                            ? `Dalam Proses (${assessment.year})`
+                            ? `In Progress (${assessment.year})`
                             : `Lost (${assessment.year})`
-                        : 'Belum Diproses';
+                        : 'Not Yet Processed';
                       const statusTone = isClaimed
                         ? claimedStatus === 'Bound'
                           ? 'text-emerald-700 font-semibold'
@@ -1884,13 +1884,13 @@ export function PlacementDealsPanel({
                                 <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
                                 <span>
                                   {isClaimedByCurrent
-                                    ? `Anda (${claimedByName})`
-                                    : `Diambil: ${claimedByName}`}
+                                    ? `You (${claimedByName})`
+                                    : `Claimed: ${claimedByName}`}
                                 </span>
                               </span>
                             ) : (
                               <span className="inline-flex items-center px-2 py-0.5 rounded border bg-emerald-50 border-emerald-200 text-emerald-800 text-[11px] font-semibold">
-                                Tersedia (Belum Diambil)
+                                Available (Not Yet Claimed)
                               </span>
                             )}
                           </td>
@@ -1905,15 +1905,15 @@ export function PlacementDealsPanel({
                                   onClick={() => openRenewalFromPriorYear(pyItem)}
                                   className="px-2.5 py-1 text-[11px] font-semibold text-white bg-blue-700 rounded hover:bg-blue-800 transition-colors"
                                 >
-                                  Ambil &amp; Proses Renewal {assessment.year}
+                                  Claim &amp; Process Renewal {assessment.year}
                                 </button>
                               ) : isClaimed ? (
                                 <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
                                   <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
                                   <span>
                                     {isClaimedByCurrent
-                                      ? 'Sudah di Pipeline Anda'
-                                      : `Terkunci (${claimedByName})`}
+                                      ? 'Already in Your Pipeline'
+                                      : `Locked (${claimedByName})`}
                                   </span>
                                 </span>
                               ) : null}
@@ -1921,11 +1921,11 @@ export function PlacementDealsPanel({
                                 <button
                                   type="button"
                                   onClick={() => onDeletePriorYearRenewal(pyItem.id)}
-                                  aria-label={`Hapus referensi ${pyItem.accountInsured}`}
+                                  aria-label={`Delete reference ${pyItem.accountInsured}`}
                                   className="inline-flex items-center gap-1 px-2 py-1 text-[11px] text-slate-500 bg-white border border-slate-200 rounded hover:text-rose-700 hover:border-rose-200"
                                 >
                                   <Trash2 className="w-3 h-3" aria-hidden="true" />
-                                  <span>Hapus</span>
+                                  <span>Delete</span>
                                 </button>
                               )}
                             </div>
@@ -1956,11 +1956,11 @@ export function PlacementDealsPanel({
                 className="text-base font-bold text-slate-900"
               >
                 {editingDealId
-                  ? 'Perbarui Baris Akun Placement'
-                  : `Tambah Akun Placement (${selectedQuarter} ${assessment.year})`}
+                  ? 'Update Placement Account Row'
+                  : `Add Placement Account (${selectedQuarter} ${assessment.year})`}
               </h3>
               <p className="text-sm text-slate-500 mt-0.5">
-                Lengkapi 14 kolom pipeline Placement; bobot Indikator #2 (40%) langsung diperbarui otomatis setelah disimpan.
+                Complete the 14 Placement pipeline columns; the Indicator #2 weight (40%) updates automatically once saved.
               </p>
             </div>
 
@@ -1978,7 +1978,7 @@ export function PlacementDealsPanel({
                     type="text"
                     value={accountInsured}
                     onChange={(e) => setAccountInsured(e.target.value)}
-                    placeholder="Contoh: PT Pertamina Hulu Energi - Offshore"
+                    placeholder="e.g. PT Pertamina Hulu Energi - Offshore"
                     className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                     required
                   />
@@ -1996,7 +1996,7 @@ export function PlacementDealsPanel({
                     type="text"
                     value={cedant}
                     onChange={(e) => setCedant(e.target.value)}
-                    placeholder="Contoh: PT Asuransi Tugu Pratama"
+                    placeholder="e.g. PT Asuransi Tugu Pratama"
                     className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                     required
                   />
@@ -2096,7 +2096,7 @@ export function PlacementDealsPanel({
                     htmlFor="deal-poi-start"
                     className="block text-sm font-medium text-slate-700 mb-1"
                   >
-                    POI Start (Mulai Pertanggungan)
+                    POI Start (Coverage Start)
                   </label>
                   <input
                     id="deal-poi-start"
@@ -2111,7 +2111,7 @@ export function PlacementDealsPanel({
                     htmlFor="deal-poi-end"
                     className="block text-sm font-medium text-slate-700 mb-1"
                   >
-                    POI End (Akhir Pertanggungan)
+                    POI End (Coverage End)
                   </label>
                   <input
                     id="deal-poi-end"
@@ -2153,7 +2153,7 @@ export function PlacementDealsPanel({
                     type="text"
                     value={reinsurancePanel}
                     onChange={(e) => setReinsurancePanel(e.target.value)}
-                    placeholder="Contoh: Marein (Lead), Tugu Re, Swiss Re"
+                    placeholder="e.g. Marein (Lead), Tugu Re, Swiss Re"
                     className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                     required
                   />
@@ -2171,7 +2171,7 @@ export function PlacementDealsPanel({
                     type="text"
                     value={brokerReinsurance}
                     onChange={(e) => setBrokerReinsurance(e.target.value)}
-                    placeholder="Contoh: PT Adhilintas Reinsurance Brokers"
+                    placeholder="e.g. PT Adhilintas Reinsurance Brokers"
                     className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                     required
                   />
@@ -2224,7 +2224,7 @@ export function PlacementDealsPanel({
                     htmlFor="deal-idr-rate"
                     className="block text-sm font-medium text-amber-900 mb-1"
                   >
-                    Kurs ke IDR — 1 {currency} = ... Rupiah
+                    IDR Exchange Rate — 1 {currency} = ... Rupiah
                   </label>
                   <input
                     id="deal-idr-rate"
@@ -2238,12 +2238,12 @@ export function PlacementDealsPanel({
                     required
                   />
                   <p className="mt-1.5 text-[11px] leading-snug text-amber-800">
-                    Kurs diisi manual saat input deal. Dipakai untuk menyetarakan brokerage ke
-                    IDR saat satu divisi mencampur beberapa mata uang.
+                    The rate is entered manually when adding a deal. It is used to convert brokerage
+                    into IDR when a division mixes several currencies.
                     {Number(idrRate) > 0 && Number(actualBrokerage) > 0 && (
                       <>
                         {' '}
-                        Setara ±{' '}
+                        Equivalent ±{' '}
                         {formatRupiah(
                           Math.round(Number(actualBrokerage) * Number(idrRate)),
                           true
@@ -2307,7 +2307,7 @@ export function PlacementDealsPanel({
                   rows={2}
                   value={remarks}
                   onChange={(e) => setRemarks(e.target.value)}
-                  placeholder="Contoh: Firm order 100% terisi panel reinsurer; atau tuliskan alasan jika status Lost."
+                  placeholder="e.g. Firm order 100% filled by the reinsurer panel; or state the reason if the status is Lost."
                   className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                 />
               </div>
@@ -2324,7 +2324,7 @@ export function PlacementDealsPanel({
                   onClick={() => setModalOpen(false)}
                   className="px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
                 >
-                  Batal
+                  Cancel
                 </button>
                 <button
                   type="submit"
@@ -2332,10 +2332,10 @@ export function PlacementDealsPanel({
                   className="px-4 py-2 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 disabled:opacity-60"
                 >
                   {isSaving
-                    ? 'Menyimpan...'
+                    ? 'Saving...'
                     : editingDealId
-                      ? 'Simpan Perubahan'
-                      : 'Simpan & Hitung Bobot'}
+                      ? 'Save Changes'
+                      : 'Save & Calculate Weight'}
                 </button>
               </div>
             </form>

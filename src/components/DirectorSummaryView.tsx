@@ -22,20 +22,20 @@ export function DirectorSummaryView({
 
   return (
     <section
-      aria-label="Ringkasan eksekutif performa per divisi"
+      aria-label="Executive performance summary by division"
       className="bg-white border border-slate-200 rounded-xl overflow-hidden"
     >
       <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-slate-900">
-            Ringkasan Performa Lintas Divisi ({selectedQuarter} {year})
+            Cross-Division Performance Summary ({selectedQuarter} {year})
           </h2>
           <p className="text-sm text-slate-500 mt-0.5">
-            Tampilan khusus Direktur — menyajikan ringkasan pencapaian per divisi tanpa detail individu
+            Director-only view — division-level achievement summary without individual detail
           </p>
         </div>
         <span className="text-sm font-mono tabular-nums text-slate-500">
-          {rows.length} divisi ditampilkan
+          {rows.length} divisions shown
         </span>
       </div>
 
@@ -43,13 +43,13 @@ export function DirectorSummaryView({
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="bg-slate-50 border-b border-slate-200 text-sm font-semibold text-slate-600">
-              <th className="py-3 px-4">Divisi</th>
-              <th className="py-3 px-4 text-right">Jumlah Karyawan</th>
-              <th className="py-3 px-4 text-right">Rata-rata Skor</th>
-              <th className="py-3 px-4">Kategori Divisi</th>
-              <th className="py-3 px-4 text-center">Baik</th>
-              <th className="py-3 px-4 text-center">Cukup</th>
-              <th className="py-3 px-4 text-center">Kurang</th>
+              <th className="py-3 px-4">Division</th>
+              <th className="py-3 px-4 text-right">Employees</th>
+              <th className="py-3 px-4 text-right">Average Score</th>
+              <th className="py-3 px-4">Division Category</th>
+              <th className="py-3 px-4 text-center">Good</th>
+              <th className="py-3 px-4 text-center">Fair</th>
+              <th className="py-3 px-4 text-center">Needs Impr.</th>
               <th className="py-3 px-4 text-center">Poor</th>
             </tr>
           </thead>
@@ -63,7 +63,7 @@ export function DirectorSummaryView({
                     <div className="text-sm font-mono text-slate-500">{div.divisionCode}</div>
                   </td>
                   <td className="py-3 px-4 text-right font-mono tabular-nums text-sm text-slate-700">
-                    {div.employeeCount} staf
+                    {div.employeeCount} staff
                   </td>
                   <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-slate-900">
                     {div.averageScore.toFixed(2)}
