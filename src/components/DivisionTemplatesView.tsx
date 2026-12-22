@@ -96,7 +96,7 @@ export function DivisionTemplatesView({
           {statusMessage && (
             <span
               role="status"
-              className={`text-xs font-medium ${
+              className={`text-sm font-medium ${
                 weightStatus.valid ? 'text-emerald-700' : 'text-amber-700'
               }`}
             >
@@ -106,7 +106,7 @@ export function DivisionTemplatesView({
           <button
             type="button"
             onClick={handleAddIndicator}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Tambah Indikator</span>
@@ -114,7 +114,7 @@ export function DivisionTemplatesView({
           <button
             type="button"
             onClick={handleSave}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800"
           >
             <Save className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Simpan Perubahan Divisi</span>
@@ -129,7 +129,7 @@ export function DivisionTemplatesView({
             key={div.id}
             type="button"
             onClick={() => handleSelectDiv(div)}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+            className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors whitespace-nowrap ${
               currentDiv.id === div.id
                 ? 'bg-white text-slate-900 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
@@ -144,11 +144,11 @@ export function DivisionTemplatesView({
       <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="text-xs font-mono text-slate-500">{currentDiv.code}</div>
+            <div className="text-sm font-mono text-slate-500">{currentDiv.code}</div>
             <h2 className="text-base font-semibold text-slate-900">{currentDiv.name}</h2>
-            <p className="text-xs text-slate-500 mt-0.5">{currentDiv.description}</p>
+            <p className="text-sm text-slate-500 mt-0.5">{currentDiv.description}</p>
           </div>
-          <div className="flex items-center gap-2 text-xs font-mono tabular-nums">
+          <div className="flex items-center gap-2 text-sm font-mono tabular-nums">
             {weightStatus.valid ? (
               <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
                 <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
@@ -164,7 +164,7 @@ export function DivisionTemplatesView({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
                 <th className="py-3 px-3 w-12 text-center">No</th>
@@ -189,7 +189,7 @@ export function DivisionTemplatesView({
                       onChange={(e) =>
                         updateIndicatorField(ind.id, { name: e.target.value })
                       }
-                      className="w-full px-2.5 py-1.5 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded focus:bg-white focus:outline-none focus:border-blue-600"
+                      className="w-full px-2.5 py-1.5 text-sm text-slate-900 bg-slate-50 border border-slate-200 rounded focus:bg-white focus:outline-none focus:border-blue-600"
                     />
                     {ind.subIndicatorSpecs && ind.subIndicatorSpecs.length > 0 && (
                       <div className="mt-2 bg-slate-50 border border-slate-200 rounded-lg p-2.5 space-y-1">
@@ -242,7 +242,7 @@ export function DivisionTemplatesView({
                       onChange={(e) =>
                         updateIndicatorField(ind.id, { targetDescription: e.target.value })
                       }
-                      className="w-full px-2.5 py-1.5 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded focus:bg-white focus:outline-none focus:border-blue-600"
+                      className="w-full px-2.5 py-1.5 text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded focus:bg-white focus:outline-none focus:border-blue-600"
                     />
                   </td>
                   <td className="py-3 px-4 text-slate-600">

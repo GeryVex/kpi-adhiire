@@ -98,19 +98,19 @@ export function ChartsSection({
             <h2 className="text-sm font-semibold text-slate-900">
               Rata-rata Skor KPI per Divisi
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-sm text-slate-500 mt-0.5">
               Klik batang divisi untuk memfilter tabel · Target Baik ≥ 81.0
             </p>
           </div>
           {hoveredDiv ? (
-            <div className="text-right text-xs tabular-nums">
+            <div className="text-right text-sm tabular-nums">
               <div className="font-semibold text-slate-900">{hoveredDiv.divisionCode}</div>
               <div className="text-blue-700 font-mono font-semibold">
                 {hoveredDiv.averageScore.toFixed(2)} ({hoveredDiv.employeeCount} staf)
               </div>
             </div>
           ) : (
-            <div className="text-right text-xs text-slate-500 font-mono">
+            <div className="text-right text-sm text-slate-500 font-mono">
               {selectedQuarter} {year}
             </div>
           )}
@@ -145,7 +145,7 @@ export function ChartsSection({
                   isSelected ? 'opacity-100' : 'opacity-45 hover:opacity-80'
                 }`}
               >
-                <div className="flex items-center justify-between text-xs mb-1 gap-2">
+                <div className="flex items-center justify-between text-sm mb-1 gap-2">
                   <span className="font-medium text-slate-800 truncate group-hover:text-blue-700">
                     {div.divisionName}
                   </span>
@@ -178,12 +178,12 @@ export function ChartsSection({
             <h2 className="text-sm font-semibold text-slate-900">
               Tren Skor Triwulanan (Q1–Q4)
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-sm text-slate-500 mt-0.5">
               Garis hijau putus-putus: Standar Baik (81)
             </p>
           </div>
           {hoveredTrend && (
-            <div className="text-right text-xs font-mono tabular-nums shrink-0">
+            <div className="text-right text-sm font-mono tabular-nums shrink-0">
               <span className="font-semibold text-blue-700">
                 {hoveredTrend.quarter}: {hoveredTrend.averageScore.toFixed(2)}
               </span>
@@ -324,7 +324,7 @@ export function ChartsSection({
           <h2 className="text-sm font-semibold text-slate-900">
             Distribusi Kategori Penilaian
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-sm text-slate-500 mt-0.5">
             Berdasarkan skala penilaian Excel ({selectedQuarter})
           </p>
         </div>
@@ -379,7 +379,7 @@ export function ChartsSection({
             </text>
           </svg>
 
-          <div className="flex-1 space-y-2 text-xs">
+          <div className="flex-1 space-y-2 text-sm">
             {donutArcs.map((seg) => (
               <div key={seg.label} className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">

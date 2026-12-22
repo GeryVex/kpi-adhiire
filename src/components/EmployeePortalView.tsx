@@ -338,7 +338,7 @@ export function EmployeePortalView({
                   key={q}
                   type="button"
                   onClick={() => onSelectQuarter(q)}
-                  className={`px-2.5 py-1 text-xs font-mono font-medium rounded-md transition-colors ${
+                  className={`px-2.5 py-1 text-sm font-mono font-medium rounded-md transition-colors ${
                     selectedQuarter === q
                       ? 'bg-white text-blue-700 shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
@@ -356,7 +356,7 @@ export function EmployeePortalView({
             <button
               type="button"
               onClick={handleSendToManager}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 transition-colors"
             >
               <Send className="w-3.5 h-3.5" aria-hidden="true" />
               <span>
@@ -369,7 +369,7 @@ export function EmployeePortalView({
           <button
             type="button"
             onClick={onExportPdf}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
           >
             <FileDown className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Unduh PDF Saya</span>
@@ -380,7 +380,7 @@ export function EmployeePortalView({
       {notice && (
         <div
           role="status"
-          className="bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-medium px-4 py-3 rounded-lg"
+          className="bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-medium px-4 py-3 rounded-lg"
         >
           {notice}
         </div>
@@ -389,11 +389,11 @@ export function EmployeePortalView({
       {/* Employee KPI Score Summary */}
       <section className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-5">
         <div className="space-y-1.5">
-          <div className="text-xs font-medium text-blue-700">
+          <div className="text-sm font-medium text-blue-700">
             Panel Karyawan · {selectedQuarter} {assessment.year}
           </div>
           <h1 className="text-xl font-bold text-slate-900">{selectedEmployee.name}</h1>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
             <span>{selectedEmployee.roleTitle}</span>
             <span aria-hidden="true">·</span>
             <span>Divisi {division.name}</span>
@@ -411,13 +411,13 @@ export function EmployeePortalView({
 
         <div className="flex items-center gap-6 shrink-0 border-t md:border-t-0 md:border-l border-slate-200 pt-4 md:pt-0 md:pl-6">
           <div>
-            <div className="text-xs text-slate-500">Skor KPI Sementara</div>
+            <div className="text-sm text-slate-500">Skor KPI Sementara</div>
             <div className="text-3xl font-bold font-mono tabular-nums text-slate-900 mt-0.5">
               {assessment.totalScore.toFixed(2)}
             </div>
           </div>
           <div>
-            <div className="text-xs text-slate-500 mb-1">Kategori</div>
+            <div className="text-sm text-slate-500 mb-1">Kategori</div>
             <RatingLabel category={assessment.ratingCategory} />
           </div>
         </div>
@@ -427,7 +427,7 @@ export function EmployeePortalView({
       {employeeIndicator && isPlacementDealsIndicator ? (
         <div className="space-y-4">
           {!canUpload && (
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600 flex items-center gap-2">
+            <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-600 flex items-center gap-2">
               <Lock className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
               <span>
                 Penilaian kuartal ini sudah disetujui Atasan sehingga input/edit akun Placement dikunci. Anda tetap dapat mengunduh laporan Excel (.xlsx).
@@ -460,20 +460,20 @@ export function EmployeePortalView({
           <div className="lg:col-span-5 bg-white border border-blue-200 rounded-xl p-5 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <div className="text-xs font-mono font-semibold text-blue-700">
+                <div className="text-sm font-mono font-semibold text-blue-700">
                   INDIKATOR #{employeeIndicator.no} · BOBOT {employeeIndicator.weight}% (AKTIF UNTUK KARYAWAN)
                 </div>
                 <h2 className="text-sm font-semibold text-slate-900 mt-1 leading-relaxed">
                   {employeeIndicator.name}
                 </h2>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-sm text-slate-500 mt-1">
                   Target: {employeeIndicator.targetDescription}
                 </p>
               </div>
             </div>
 
             {/* Live Indicator #2 Calculation Box */}
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 grid grid-cols-3 gap-3 text-xs">
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 grid grid-cols-3 gap-3 text-sm">
               <div>
                 <div className="text-[11px] text-slate-500">Realisasi</div>
                 <div className="font-mono font-bold tabular-nums text-slate-900 mt-0.5">
@@ -496,7 +496,7 @@ export function EmployeePortalView({
 
             {/* Turunan Indikator selector chips */}
             <div className="space-y-1.5">
-              <div className="text-xs font-semibold text-slate-800">
+              <div className="text-sm font-semibold text-slate-800">
                 Turunan Indikator yang Harus Dikerjakan:
               </div>
               <div className="space-y-1.5">
@@ -511,7 +511,7 @@ export function EmployeePortalView({
                       key={sub}
                       type="button"
                       onClick={() => handleSelectSub(sub)}
-                      className={`w-full text-left px-3 py-2 rounded-lg border text-xs transition-colors space-y-1 ${
+                      className={`w-full text-left px-3 py-2 rounded-lg border text-sm transition-colors space-y-1 ${
                         isSelected
                           ? 'bg-blue-50 border-blue-300 text-blue-900'
                           : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -545,7 +545,7 @@ export function EmployeePortalView({
             {/* Upload Form */}
             {canUpload ? (
               <form onSubmit={handleUploadSubmit} className="space-y-3 pt-2 border-t border-slate-100">
-                <div className="text-xs font-semibold text-slate-900">
+                <div className="text-sm font-semibold text-slate-900">
                   Upload Pekerjaan yang Sudah Dikerjakan
                 </div>
 
@@ -560,7 +560,7 @@ export function EmployeePortalView({
                     id="emp-sub-select"
                     value={activeSubValue}
                     onChange={(e) => handleSelectSub(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                   >
                     {subIndicators.map((sub) => {
                       const sp = subSpecs?.find((item) => item.name === sub);
@@ -591,7 +591,7 @@ export function EmployeePortalView({
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="Contoh: Placement Treaty Fire PT Asuransi ABC"
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                     required
                   />
                 </div>
@@ -611,7 +611,7 @@ export function EmployeePortalView({
                       min="0"
                       value={metricActual}
                       onChange={(e) => setMetricActual(e.target.value)}
-                      className="w-full px-3 py-2 text-xs font-mono tabular-nums border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                      className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                       required
                     />
                   </div>
@@ -629,7 +629,7 @@ export function EmployeePortalView({
                       min="0.1"
                       value={metricTarget}
                       onChange={(e) => setMetricTarget(e.target.value)}
-                      className="w-full px-3 py-2 text-xs font-mono tabular-nums border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                      className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                       required
                     />
                   </div>
@@ -648,7 +648,7 @@ export function EmployeePortalView({
                     value={evidenceNote}
                     onChange={(e) => setEvidenceNote(e.target.value)}
                     placeholder="Contoh: Slip CS-2026-088 ditandatangani & diinput ke sistem."
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                   />
                 </div>
 
@@ -661,7 +661,7 @@ export function EmployeePortalView({
                   </label>
                   <label
                     htmlFor="emp-file-upload"
-                    className="flex items-center justify-between gap-2 px-3 py-2 border border-dashed border-slate-300 rounded-lg bg-slate-50 hover:bg-slate-100 cursor-pointer text-xs text-slate-700"
+                    className="flex items-center justify-between gap-2 px-3 py-2 border border-dashed border-slate-300 rounded-lg bg-slate-50 hover:bg-slate-100 cursor-pointer text-sm text-slate-700"
                   >
                     <span className="inline-flex items-center gap-2 truncate">
                       <Upload className="w-3.5 h-3.5 text-blue-700 shrink-0" aria-hidden="true" />
@@ -697,26 +697,26 @@ export function EmployeePortalView({
                     value={externalUrl}
                     onChange={(e) => setExternalUrl(e.target.value)}
                     placeholder="https://drive.google.com/..."
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                   />
                 </div>
 
                 {formError && (
-                  <p role="alert" className="text-xs font-medium text-red-600">
+                  <p role="alert" className="text-sm font-medium text-red-600">
                     {formError}
                   </p>
                 )}
 
                 <button
                   type="submit"
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors"
                 >
                   <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Upload & Hitung Skor Otomatis</span>
                 </button>
               </form>
             ) : (
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600 flex items-center gap-2">
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-600 flex items-center gap-2">
                 <Lock className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
                 <span>
                   Penilaian kuartal ini sudah disetujui Atasan sehingga upload baru dikunci.
@@ -732,17 +732,17 @@ export function EmployeePortalView({
                 <h2 className="text-sm font-semibold text-slate-900">
                   Daftar Pekerjaan & Bukti Kerja yang Di-upload ({selectedQuarter} {assessment.year})
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-sm text-slate-500 mt-0.5">
                   Setiap bukti kerja dihitung menjadi rata-rata/capaian Indikator #2 dan diperiksa oleh Atasan
                 </p>
               </div>
-              <span className="text-xs font-mono text-slate-600 tabular-nums">
+              <span className="text-sm font-mono text-slate-600 tabular-nums">
                 {employeeOwnLogs.length} item
               </span>
             </div>
 
             {employeeOwnLogs.length === 0 ? (
-              <div className="py-10 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-lg">
+              <div className="py-10 text-center text-sm text-slate-500 border border-dashed border-slate-200 rounded-lg">
                 Belum ada bukti kerja yang di-upload untuk {selectedQuarter}. Silakan isi formulir di samping.
               </div>
             ) : (
@@ -751,7 +751,7 @@ export function EmployeePortalView({
                   <div key={log.id} className="py-3.5 flex items-start justify-between gap-4">
                     <div className="space-y-1.5 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-semibold text-slate-900">
+                        <span className="text-sm font-semibold text-slate-900">
                           {log.title}
                         </span>
                         {log.verificationStatus === 'verified' ? (
@@ -778,7 +778,7 @@ export function EmployeePortalView({
                         </div>
                       )}
 
-                      <div className="text-xs text-slate-600">{log.evidenceNote}</div>
+                      <div className="text-sm text-slate-600">{log.evidenceNote}</div>
 
                       {(log.attachmentName || log.attachmentUrl) && (
                         <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px]">
@@ -823,7 +823,7 @@ export function EmployeePortalView({
                     </div>
 
                     <div className="text-right shrink-0 space-y-2">
-                      <div className="font-mono tabular-nums text-xs">
+                      <div className="font-mono tabular-nums text-sm">
                         <div className="font-semibold text-slate-900">
                           {log.metricActual} {log.unit}
                         </div>
@@ -859,14 +859,14 @@ export function EmployeePortalView({
             <h2 className="text-sm font-semibold text-slate-900">
               Indikator Terkunci — Diisi oleh HR & Atasan (Transparansi Real-Time)
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-sm text-slate-500 mt-0.5">
               Indikator di bawah tidak dapat diubah oleh Karyawan untuk menjaga objektivitas penilaian
             </p>
           </div>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
                 <th className="py-3 px-3 w-10 text-center">No</th>

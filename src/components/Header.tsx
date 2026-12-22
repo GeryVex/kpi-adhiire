@@ -78,7 +78,7 @@ export function Header({
           </button>
 
           <div className="hidden sm:flex items-center gap-2 pl-3 border-l border-slate-200 min-w-0">
-            <span className="text-xs font-semibold text-slate-900 truncate max-w-[170px]">
+            <span className="text-sm font-semibold text-slate-900 truncate max-w-[170px]">
               {currentUser.displayName}
             </span>
             <span className="text-[11px] font-medium text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md whitespace-nowrap">
@@ -96,7 +96,7 @@ export function Header({
                 type="button"
                 onClick={() => onChangeTab(item.id)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`py-2 text-xs xl:text-sm font-medium whitespace-nowrap shrink-0 border-b-2 transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${
+                className={`py-2 text-sm xl:text-sm font-medium whitespace-nowrap shrink-0 border-b-2 transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${
                   isActive
                     ? 'border-blue-700 text-blue-700'
                     : 'border-transparent text-slate-600 hover:text-slate-900'
@@ -112,7 +112,7 @@ export function Header({
           <button
             type="button"
             onClick={onExportPdf}
-            className="inline-flex items-center gap-1.5 px-3 md:px-3.5 py-2 text-xs font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+            className="inline-flex items-center gap-1.5 px-3 md:px-3.5 py-2 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
           >
             <FileDown className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Export PDF</span>
@@ -122,7 +122,7 @@ export function Header({
             type="button"
             onClick={onLogout}
             aria-label="Keluar dari akun"
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
           >
             <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Keluar</span>
@@ -131,7 +131,7 @@ export function Header({
       </div>
 
       {/* Compact mobile identity & navigation strip */}
-      <div className="sm:hidden border-t border-slate-100 px-4 py-1.5 flex items-center justify-between text-xs">
+      <div className="sm:hidden border-t border-slate-100 px-4 py-1.5 flex items-center justify-between text-sm">
         <span className="font-semibold text-slate-900 truncate">
           {currentUser.displayName}
         </span>
@@ -150,7 +150,7 @@ export function Header({
               type="button"
               onClick={() => onChangeTab(item.id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`py-2.5 px-1 text-xs font-medium whitespace-nowrap shrink-0 border-b-2 transition-colors ${
+              className={`py-2.5 px-1 text-sm font-medium whitespace-nowrap shrink-0 border-b-2 transition-colors ${
                 isActive
                   ? 'border-blue-700 text-blue-700'
                   : 'border-transparent text-slate-600'

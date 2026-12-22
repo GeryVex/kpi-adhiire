@@ -58,14 +58,14 @@ export function AddEmployeeModal({
           <h2 id="add-emp-title" className="text-base font-semibold text-slate-900">
             Tambah Karyawan Baru
           </h2>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-sm text-slate-500 mt-1">
             Bobot indikator KPI Q1–Q4 akan otomatis dibuat sesuai template divisi yang dipilih.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
-            <label htmlFor="emp-name-input" className="block text-xs font-medium text-slate-700 mb-1">
+            <label htmlFor="emp-name-input" className="block text-sm font-medium text-slate-700 mb-1">
               Nama Lengkap
             </label>
             <input
@@ -80,7 +80,7 @@ export function AddEmployeeModal({
           </div>
 
           <div>
-            <label htmlFor="emp-role-input" className="block text-xs font-medium text-slate-700 mb-1">
+            <label htmlFor="emp-role-input" className="block text-sm font-medium text-slate-700 mb-1">
               Jabatan
             </label>
             <input
@@ -95,7 +95,7 @@ export function AddEmployeeModal({
           </div>
 
           <div>
-            <label htmlFor="emp-div-select" className="block text-xs font-medium text-slate-700 mb-1">
+            <label htmlFor="emp-div-select" className="block text-sm font-medium text-slate-700 mb-1">
               Divisi
             </label>
             <select
@@ -113,7 +113,7 @@ export function AddEmployeeModal({
           </div>
 
           {error && (
-            <p role="alert" className="text-xs text-red-600 font-medium">
+            <p role="alert" className="text-sm text-red-600 font-medium">
               {error}
             </p>
           )}
@@ -122,13 +122,13 @@ export function AddEmployeeModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
+              className="px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
             >
               Batal
             </button>
             <button
               type="submit"
-              className="px-4 py-2 text-xs font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800"
+              className="px-4 py-2 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800"
             >
               Tambahkan Karyawan
             </button>

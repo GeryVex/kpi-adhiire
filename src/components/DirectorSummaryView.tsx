@@ -30,11 +30,11 @@ export function DirectorSummaryView({
           <h2 className="text-sm font-semibold text-slate-900">
             Ringkasan Performa Lintas Divisi ({selectedQuarter} {year})
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-sm text-slate-500 mt-0.5">
             Tampilan khusus Direktur — menyajikan ringkasan pencapaian per divisi tanpa detail individu
           </p>
         </div>
-        <span className="text-xs font-mono tabular-nums text-slate-500">
+        <span className="text-sm font-mono tabular-nums text-slate-500">
           {rows.length} divisi ditampilkan
         </span>
       </div>
@@ -42,7 +42,7 @@ export function DirectorSummaryView({
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+            <tr className="bg-slate-50 border-b border-slate-200 text-sm font-semibold text-slate-600">
               <th className="py-3 px-4">Divisi</th>
               <th className="py-3 px-4 text-right">Jumlah Karyawan</th>
               <th className="py-3 px-4 text-right">Rata-rata Skor</th>
@@ -60,9 +60,9 @@ export function DirectorSummaryView({
                 <tr key={div.divisionId} className="hover:bg-slate-50/70">
                   <td className="py-3 px-4">
                     <div className="font-semibold text-slate-900">{div.divisionName}</div>
-                    <div className="text-xs font-mono text-slate-500">{div.divisionCode}</div>
+                    <div className="text-sm font-mono text-slate-500">{div.divisionCode}</div>
                   </td>
-                  <td className="py-3 px-4 text-right font-mono tabular-nums text-xs text-slate-700">
+                  <td className="py-3 px-4 text-right font-mono tabular-nums text-sm text-slate-700">
                     {div.employeeCount} staf
                   </td>
                   <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-slate-900">
@@ -71,16 +71,16 @@ export function DirectorSummaryView({
                   <td className="py-3 px-4">
                     <RatingLabel category={cat} />
                   </td>
-                  <td className="py-3 px-4 text-center font-mono tabular-nums text-xs font-semibold text-emerald-700">
+                  <td className="py-3 px-4 text-center font-mono tabular-nums text-sm font-semibold text-emerald-700">
                     {div.baikCount}
                   </td>
-                  <td className="py-3 px-4 text-center font-mono tabular-nums text-xs font-semibold text-blue-700">
+                  <td className="py-3 px-4 text-center font-mono tabular-nums text-sm font-semibold text-blue-700">
                     {div.cukupCount}
                   </td>
-                  <td className="py-3 px-4 text-center font-mono tabular-nums text-xs font-semibold text-amber-700">
+                  <td className="py-3 px-4 text-center font-mono tabular-nums text-sm font-semibold text-amber-700">
                     {div.kurangCount}
                   </td>
-                  <td className="py-3 px-4 text-center font-mono tabular-nums text-xs font-semibold text-rose-700">
+                  <td className="py-3 px-4 text-center font-mono tabular-nums text-sm font-semibold text-rose-700">
                     {div.poorCount}
                   </td>
                 </tr>
