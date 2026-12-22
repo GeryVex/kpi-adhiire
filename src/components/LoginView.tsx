@@ -21,18 +21,18 @@ interface LoginViewProps {
 const FEATURES = [
   {
     icon: ShieldCheck,
-    title: 'Akses Berjenjang',
-    subtitle: 'Per Jabatan & Divisi',
+    title: 'Tiered Access',
+    subtitle: 'By Role & Division',
   },
   {
     icon: BarChart3,
-    title: 'Penilaian KPI',
-    subtitle: 'Triwulanan',
+    title: 'KPI Assessment',
+    subtitle: 'Quarterly',
   },
   {
     icon: Layers,
-    title: 'Data Terpusat',
-    subtitle: 'Aman & Permanen',
+    title: 'Centralized Data',
+    subtitle: 'Secure & Permanent',
   },
 ];
 
@@ -62,11 +62,11 @@ export function LoginView({
     setErrorMsg(null);
     setInfoMsg(null);
     if (claimPassword.length < 6) {
-      setErrorMsg('Password HR Master minimal 6 karakter.');
+      setErrorMsg('The HR Master password must be at least 6 characters.');
       return;
     }
     if (claimPassword !== claimConfirm) {
-      setErrorMsg('Konfirmasi password tidak cocok.');
+      setErrorMsg('Password confirmation does not match.');
       return;
     }
     setIsSubmitting(true);
@@ -78,7 +78,7 @@ export function LoginView({
       });
       onAuthenticated(session);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Gagal mengklaim akses HR Master.');
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to claim HR Master access.');
       await onRefreshAuthStatus?.();
     } finally {
       setIsSubmitting(false);
@@ -90,7 +90,7 @@ export function LoginView({
     setErrorMsg(null);
     setInfoMsg(null);
     if (!username.trim() || !password) {
-      setErrorMsg('Masukkan username dan password Anda.');
+      setErrorMsg('Please enter your username and password.');
       return;
     }
     setIsSubmitting(true);
@@ -101,7 +101,7 @@ export function LoginView({
       });
       onAuthenticated(session);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Gagal masuk ke sistem.');
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to sign in.');
     } finally {
       setIsSubmitting(false);
     }
@@ -145,11 +145,11 @@ export function LoginView({
         {/* Headline */}
         <div className="relative z-10 max-w-md">
           <h1 className="text-3xl font-bold leading-tight text-white">
-            Evaluasi KPI Lebih Terstruktur dan Terintegrasi
+            A More Structured and Integrated KPI Evaluation
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-indigo-100">
-            Sistem penilaian kinerja triwulanan dengan akses berjenjang untuk HR Master,
-            Direktur, Atasan Divisi, dan Karyawan, dalam satu platform yang aman.
+            A quarterly performance assessment system with tiered access for HR Master,
+            Directors, Division Managers, and Employees, on one secure platform.
           </p>
 
           {/* Feature cards */}
@@ -168,7 +168,7 @@ export function LoginView({
         </div>
 
         <div className="relative z-10 text-[11px] text-indigo-200">
-          © {new Date().getFullYear()} KPI Pulse · Hak cipta dilindungi.
+          © {new Date().getFullYear()} KPI Pulse · All rights reserved.
         </div>
       </aside>
 
@@ -193,13 +193,13 @@ export function LoginView({
               <div className="space-y-1.5">
                 <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600">
                   <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Aktivasi Pertama Kali</span>
+                  <span>First-Time Activation</span>
                 </div>
-                <h2 className="text-2xl font-bold text-slate-900">Buat Password HR (Master)</h2>
+                <h2 className="text-2xl font-bold text-slate-900">Create HR (Master) Password</h2>
                 <p className="text-sm leading-relaxed text-slate-500">
-                  Belum ada password HR Master. Tentukan password awal untuk membuka sistem,
-                  mengelola absensi, dan mengaktifkan login Direktur, Atasan Divisi, serta
-                  Karyawan.
+                  No HR Master password exists yet. Set an initial password to open the system,
+                  manage attendance, and enable sign-in for Directors, Division Managers, and
+                  Employees.
                 </p>
               </div>
 
@@ -209,7 +209,7 @@ export function LoginView({
                     htmlFor="claim-display-name"
                     className="mb-1.5 block text-sm font-medium text-slate-700"
                   >
-                    Nama Tampilan HR
+                    HR Display Name
                   </label>
                   <div className="relative">
                     <User
@@ -232,7 +232,7 @@ export function LoginView({
                     htmlFor="claim-username"
                     className="mb-1.5 block text-sm font-medium text-slate-700"
                   >
-                    Username HR Master
+                    HR Master Username
                   </label>
                   <div className="relative">
                     <User
@@ -256,7 +256,7 @@ export function LoginView({
                     htmlFor="claim-password"
                     className="mb-1.5 block text-sm font-medium text-slate-700"
                   >
-                    Password Baru (min. 6 karakter)
+                    New Password (min. 6 characters)
                   </label>
                   <div className="relative">
                     <Lock
@@ -281,7 +281,7 @@ export function LoginView({
                     htmlFor="claim-confirm"
                     className="mb-1.5 block text-sm font-medium text-slate-700"
                   >
-                    Konfirmasi Password
+                    Confirm Password
                   </label>
                   <div className="relative">
                     <Lock
@@ -313,14 +313,14 @@ export function LoginView({
                 disabled={isSubmitting}
                 className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:opacity-60"
               >
-                {isSubmitting ? 'Menyimpan...' : 'Aktifkan HR Master & Masuk'}
+                {isSubmitting ? 'Saving...' : 'Activate HR Master & Sign In'}
               </button>
             </form>
           ) : (
             <form onSubmit={handleLoginSubmit} className="space-y-5">
               <div className="space-y-1">
-                <h2 className="text-2xl font-bold text-slate-900">Selamat Datang</h2>
-                <p className="text-sm text-slate-500">Masuk ke akun KPI Pulse Anda</p>
+                <h2 className="text-2xl font-bold text-slate-900">Welcome</h2>
+                <p className="text-sm text-slate-500">Sign in to your KPI Pulse account</p>
               </div>
 
               <div className="space-y-4">
@@ -341,7 +341,7 @@ export function LoginView({
                       type="text"
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
-                      placeholder="Masukkan username"
+                      placeholder="Enter your username"
                       autoComplete="username"
                       required
                       className={inputBase}
@@ -354,7 +354,7 @@ export function LoginView({
                     htmlFor="login-password"
                     className="mb-1.5 block text-sm font-medium text-slate-700"
                   >
-                    Kata Sandi
+                    Password
                   </label>
                   <div className="relative">
                     <Lock
@@ -366,7 +366,7 @@ export function LoginView({
                       type={showPassword ? 'text' : 'password'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Masukkan password"
+                      placeholder="Enter your password"
                       autoComplete="current-password"
                       required
                       className={`${inputBase} pr-10`}
@@ -375,7 +375,7 @@ export function LoginView({
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
                       className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-slate-400 hover:text-slate-600"
-                      aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? (
                         <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -395,18 +395,18 @@ export function LoginView({
                     onChange={(e) => setRememberMe(e.target.checked)}
                     className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500/30"
                   />
-                  Ingat saya
+                  Remember me
                 </label>
                 <button
                   type="button"
                   onClick={() =>
                     setInfoMsg(
-                      'Hubungi HR Master untuk mengatur ulang password akun Anda di tab Akun & Akses.',
+                      'Contact the HR Master to reset your account password in the Accounts & Access tab.',
                     )
                   }
                   className="text-sm font-medium text-indigo-600 hover:text-indigo-700"
                 >
-                  Lupa kata sandi?
+                  Forgot password?
                 </button>
               </div>
 
@@ -426,23 +426,23 @@ export function LoginView({
                 disabled={isSubmitting}
                 className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:opacity-60"
               >
-                {isSubmitting ? 'Memverifikasi...' : 'Masuk'}
+                {isSubmitting ? 'Verifying...' : 'Sign In'}
               </button>
 
               {authStatus.envOverrideActive && (
                 <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-[11px] leading-relaxed text-indigo-900">
-                  <strong>HR (Master):</strong> Masuk dengan username{' '}
+                  <strong>HR (Master):</strong> Sign in with username{' '}
                   <code className="rounded border border-indigo-200 bg-white px-1 py-0.5 font-mono font-semibold">
                     hr
                   </code>{' '}
-                  dan password dari Secrets environment (
+                  and the password from the environment Secrets (
                   <code className="font-mono font-semibold">HR_MASTER_PASSWORD</code>).
                 </div>
               )}
 
               <p className="pt-1 text-center text-sm text-slate-500">
-                Belum punya akun?{' '}
-                <span className="font-medium text-slate-700">Hubungi HR Master</span>
+                Don't have an account?{' '}
+                <span className="font-medium text-slate-700">Contact the HR Master</span>
               </p>
 
               <p className="text-center text-[11px] text-slate-500">

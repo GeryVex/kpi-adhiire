@@ -100,7 +100,7 @@ export function EmployeePortalView({
   const subIndicators =
     subSpecs?.map((sp) => sp.name) ??
     employeeIndicator?.subIndicators ?? [
-      `Deliverable Utama ${division.name}`,
+      `Primary Deliverable ${division.name}`,
     ];
 
   const firstSpec = subSpecs?.[0];
@@ -201,7 +201,7 @@ export function EmployeePortalView({
       return;
     }
     if (file.size > 20 * 1024 * 1024) {
-      setFormError('Ukuran file maksimal 20 MB.');
+      setFormError('Maximum file size is 20 MB.');
       return;
     }
     const previewUrl = URL.createObjectURL(file);
@@ -224,7 +224,7 @@ export function EmployeePortalView({
     const urlCheck = sanitizeHttpsUrl(externalUrl);
 
     if (cleanTitle.length < 3) {
-      setFormError('Judul pekerjaan minimal 3 karakter.');
+      setFormError('Work title must be at least 3 characters.');
       return;
     }
     if (
@@ -233,11 +233,11 @@ export function EmployeePortalView({
       !Number.isFinite(targetNum) ||
       targetNum <= 0
     ) {
-      setFormError('Nilai realisasi dan target harus berupa angka valid.');
+      setFormError('Actual and target values must be valid numbers.');
       return;
     }
     if (!urlCheck.valid) {
-      setFormError('Tautan dokumen harus diawali https:// yang valid.');
+      setFormError('Document link must start with a valid https:// URL.');
       return;
     }
 
@@ -256,7 +256,7 @@ export function EmployeePortalView({
       unit: activeUnit,
       evidenceNote:
         evidenceNote.trim() ||
-        `Bukti pekerjaan pada turunan: ${activeSubValue}`,
+        `Work evidence for sub-indicator: ${activeSubValue}`,
       attachmentName: selectedFile?.name ?? '',
       attachmentType: selectedFile?.type ?? '',
       attachmentSize: selectedFile?.size ?? 0,
@@ -272,7 +272,7 @@ export function EmployeePortalView({
     setExternalUrl('');
     setSelectedFile(null);
     setFormError(null);
-    setNotice('Pekerjaan & bukti kerja berhasil di-upload. Bobot Indikator #2 diperbarui otomatis.');
+    setNotice('Work & evidence uploaded successfully. Indicator #2 weight updated automatically.');
     window.setTimeout(() => setNotice(null), 4000);
   };
 
@@ -283,7 +283,7 @@ export function EmployeePortalView({
       status: 'submitted',
       updatedAtIso: new Date().toISOString(),
     });
-    setNotice('Laporan KPI triwulan Anda berhasil dikirim ke Atasan untuk verifikasi.');
+    setNotice('Your quarterly KPI report has been submitted to your Manager for verification.');
     window.setTimeout(() => setNotice(null), 4000);
   };
 
@@ -295,7 +295,7 @@ export function EmployeePortalView({
           {lockEmployeeSelector ? (
             <div>
               <div className="text-[11px] font-medium text-slate-500 mb-1">
-                Akun Karyawan Aktif
+                Active Employee Account
               </div>
               <div className="text-sm font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5">
                 {selectedEmployee.name} — {selectedEmployee.divisionName}
@@ -307,7 +307,7 @@ export function EmployeePortalView({
                 htmlFor="employee-portal-select"
                 className="block text-[11px] font-medium text-slate-500 mb-1"
               >
-                Masuk Sebagai Karyawan
+                Sign In as Employee
               </label>
               <select
                 id="employee-portal-select"
@@ -326,11 +326,11 @@ export function EmployeePortalView({
 
           <div>
             <div className="text-[11px] font-medium text-slate-500 mb-1">
-              Periode Triwulan
+              Quarter Period
             </div>
             <div
               role="group"
-              aria-label="Pilih Triwulan Karyawan"
+              aria-label="Select Employee Quarter"
               className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg"
             >
               {QUARTERS.map((q) => (
@@ -361,8 +361,8 @@ export function EmployeePortalView({
               <Send className="w-3.5 h-3.5" aria-hidden="true" />
               <span>
                 {assessment.status === 'submitted'
-                  ? 'Kirim Ulang ke Atasan'
-                  : 'Ajukan Review Atasan'}
+                  ? 'Resend to Manager'
+                  : 'Request Manager Review'}
               </span>
             </button>
           )}
@@ -372,7 +372,7 @@ export function EmployeePortalView({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
           >
             <FileDown className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Unduh PDF Saya</span>
+            <span>Download My PDF</span>
           </button>
         </div>
       </section>
@@ -390,34 +390,34 @@ export function EmployeePortalView({
       <section className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-5">
         <div className="space-y-1.5">
           <div className="text-sm font-medium text-blue-700">
-            Panel Karyawan · {selectedQuarter} {assessment.year}
+            Employee Panel · {selectedQuarter} {assessment.year}
           </div>
           <h1 className="text-xl font-bold text-slate-900">{selectedEmployee.name}</h1>
           <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
             <span>{selectedEmployee.roleTitle}</span>
             <span aria-hidden="true">·</span>
-            <span>Divisi {division.name}</span>
+            <span>Division {division.name}</span>
             <span aria-hidden="true">·</span>
             <span className="font-mono text-slate-700">
               Status:{' '}
               {assessment.status === 'approved'
-                ? 'Disetujui Atasan (Terkunci)'
+                ? 'Approved by Manager (Locked)'
                 : assessment.status === 'submitted'
-                  ? 'Menunggu Verifikasi Atasan'
-                  : 'Draft Pengisian'}
+                  ? 'Awaiting Manager Verification'
+                  : 'Draft Entry'}
             </span>
           </div>
         </div>
 
         <div className="flex items-center gap-6 shrink-0 border-t md:border-t-0 md:border-l border-slate-200 pt-4 md:pt-0 md:pl-6">
           <div>
-            <div className="text-sm text-slate-500">Skor KPI Sementara</div>
+            <div className="text-sm text-slate-500">Provisional KPI Score</div>
             <div className="text-3xl font-bold font-mono tabular-nums text-slate-900 mt-0.5">
               {assessment.totalScore.toFixed(2)}
             </div>
           </div>
           <div>
-            <div className="text-sm text-slate-500 mb-1">Kategori</div>
+            <div className="text-sm text-slate-500 mb-1">Category</div>
             <RatingLabel category={assessment.ratingCategory} />
           </div>
         </div>
@@ -430,7 +430,7 @@ export function EmployeePortalView({
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-600 flex items-center gap-2">
               <Lock className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
               <span>
-                Penilaian kuartal ini sudah disetujui Atasan sehingga input/edit akun Placement dikunci. Anda tetap dapat mengunduh laporan Excel (.xlsx).
+                This quarter's assessment has been approved by the Manager, so Placement account input/editing is locked. You can still download the Excel report (.xlsx).
               </span>
             </div>
           )}
@@ -461,7 +461,7 @@ export function EmployeePortalView({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <div className="text-sm font-mono font-semibold text-blue-700">
-                  INDIKATOR #{employeeIndicator.no} · BOBOT {employeeIndicator.weight}% (AKTIF UNTUK KARYAWAN)
+                  INDICATOR #{employeeIndicator.no} · WEIGHT {employeeIndicator.weight}% (ACTIVE FOR EMPLOYEE)
                 </div>
                 <h2 className="text-sm font-semibold text-slate-900 mt-1 leading-relaxed">
                   {employeeIndicator.name}
@@ -475,19 +475,19 @@ export function EmployeePortalView({
             {/* Live Indicator #2 Calculation Box */}
             <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 grid grid-cols-3 gap-3 text-sm">
               <div>
-                <div className="text-[11px] text-slate-500">Realisasi</div>
+                <div className="text-[11px] text-slate-500">Actual</div>
                 <div className="font-mono font-bold tabular-nums text-slate-900 mt-0.5">
                   {empEntry?.actualValue ?? 0} {employeeIndicator.unit}
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-slate-500">Skor Objektif</div>
+                <div className="text-[11px] text-slate-500">Objective Score</div>
                 <div className="font-mono font-bold tabular-nums text-slate-900 mt-0.5">
                   {empEntry ? empEntry.objectiveScore.toFixed(1) : '0.0'}
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-slate-500">Nilai Akhir</div>
+                <div className="text-[11px] text-slate-500">Final Score</div>
                 <div className="font-mono font-bold tabular-nums text-blue-700 mt-0.5">
                   {empEntry ? empEntry.weightedScore.toFixed(2) : '0.00'}
                 </div>
@@ -497,7 +497,7 @@ export function EmployeePortalView({
             {/* Turunan Indikator selector chips */}
             <div className="space-y-1.5">
               <div className="text-sm font-semibold text-slate-800">
-                Turunan Indikator yang Harus Dikerjakan:
+                Sub-Indicators to Complete:
               </div>
               <div className="space-y-1.5">
                 {subIndicators.map((sub, idx) => {
@@ -522,8 +522,8 @@ export function EmployeePortalView({
                           2.{idx + 1} {sub}
                         </span>
                         <span className="text-[11px] font-mono tabular-nums shrink-0 text-slate-600">
-                          {specItem ? `Bobot ${specItem.weight}% · ` : ''}
-                          {logCount} bukti
+                          {specItem ? `Weight ${specItem.weight}% · ` : ''}
+                          {logCount} evidence
                         </span>
                       </div>
                       {specItem && (
@@ -531,8 +531,8 @@ export function EmployeePortalView({
                           <span>{specItem.targetDescription}</span>
                           <span className="font-mono tabular-nums font-medium text-blue-700">
                             {specItem.actualValue !== null
-                              ? `${specItem.actualValue} ${specItem.unit} (Skor ${specItem.weightedScore.toFixed(2)}/${(specItem.weight * 0.9).toFixed(2)})`
-                              : 'Belum ada bukti'}
+                              ? `${specItem.actualValue} ${specItem.unit} (Score ${specItem.weightedScore.toFixed(2)}/${(specItem.weight * 0.9).toFixed(2)})`
+                              : 'No evidence yet'}
                           </span>
                         </div>
                       )}
@@ -546,7 +546,7 @@ export function EmployeePortalView({
             {canUpload ? (
               <form onSubmit={handleUploadSubmit} className="space-y-3 pt-2 border-t border-slate-100">
                 <div className="text-sm font-semibold text-slate-900">
-                  Upload Pekerjaan yang Sudah Dikerjakan
+                  Upload Completed Work
                 </div>
 
                 <div>
@@ -554,7 +554,7 @@ export function EmployeePortalView({
                     htmlFor="emp-sub-select"
                     className="block text-[11px] font-medium text-slate-700 mb-1"
                   >
-                    Turunan Indikator #2
+                    Indicator #2 Sub-Indicator
                   </label>
                   <select
                     id="emp-sub-select"
@@ -573,7 +573,7 @@ export function EmployeePortalView({
                   </select>
                   {activeSpec && (
                     <p className="text-[11px] text-slate-500 mt-1">
-                      Kriteria ({activeSpec.weight}%): {activeSpec.targetDescription}
+                      Criteria ({activeSpec.weight}%): {activeSpec.targetDescription}
                     </p>
                   )}
                 </div>
@@ -583,14 +583,14 @@ export function EmployeePortalView({
                     htmlFor="emp-work-title"
                     className="block text-[11px] font-medium text-slate-700 mb-1"
                   >
-                    Judul Pekerjaan / Deliverable
+                    Work Title / Deliverable
                   </label>
                   <input
                     id="emp-work-title"
                     type="text"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Contoh: Placement Treaty Fire PT Asuransi ABC"
+                    placeholder="e.g. Fire Treaty Placement for PT Asuransi ABC"
                     className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                     required
                   />
@@ -602,7 +602,7 @@ export function EmployeePortalView({
                       htmlFor="emp-work-actual"
                       className="block text-[11px] font-medium text-slate-700 mb-1"
                     >
-                      Realisasi ({activeUnit})
+                      Actual ({activeUnit})
                     </label>
                     <input
                       id="emp-work-actual"
@@ -640,14 +640,14 @@ export function EmployeePortalView({
                     htmlFor="emp-work-note"
                     className="block text-[11px] font-medium text-slate-700 mb-1"
                   >
-                    Catatan / Nomor Slip / Referensi
+                    Notes / Slip Number / Reference
                   </label>
                   <textarea
                     id="emp-work-note"
                     rows={2}
                     value={evidenceNote}
                     onChange={(e) => setEvidenceNote(e.target.value)}
-                    placeholder="Contoh: Slip CS-2026-088 ditandatangani & diinput ke sistem."
+                    placeholder="e.g. Slip CS-2026-088 signed & entered into the system."
                     className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                   />
                 </div>
@@ -657,7 +657,7 @@ export function EmployeePortalView({
                     htmlFor="emp-file-upload"
                     className="block text-[11px] font-medium text-slate-700"
                   >
-                    Upload File Bukti (PDF, Excel, Word, atau Gambar)
+                    Upload Evidence File (PDF, Excel, Word, or Image)
                   </label>
                   <label
                     htmlFor="emp-file-upload"
@@ -668,11 +668,11 @@ export function EmployeePortalView({
                       <span className="truncate">
                         {selectedFile
                           ? `${selectedFile.name} (${formatFileSize(selectedFile.size)})`
-                          : 'Pilih file bukti dari perangkat...'}
+                          : 'Choose an evidence file from your device...'}
                       </span>
                     </span>
                     <span className="text-[11px] font-medium text-blue-700 shrink-0">
-                      Pilih File
+                      Choose File
                     </span>
                   </label>
                   <input
@@ -689,7 +689,7 @@ export function EmployeePortalView({
                     htmlFor="emp-doc-url"
                     className="block text-[11px] font-medium text-slate-700 mb-1"
                   >
-                    Tautan Dokumen Cloud (Opsional, diawali https://)
+                    Cloud Document Link (Optional, starts with https://)
                   </label>
                   <input
                     id="emp-doc-url"
@@ -712,14 +712,14 @@ export function EmployeePortalView({
                   className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors"
                 >
                   <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Upload & Hitung Skor Otomatis</span>
+                  <span>Upload & Auto-Calculate Score</span>
                 </button>
               </form>
             ) : (
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-600 flex items-center gap-2">
                 <Lock className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
                 <span>
-                  Penilaian kuartal ini sudah disetujui Atasan sehingga upload baru dikunci.
+                  This quarter's assessment has been approved by the Manager, so new uploads are locked.
                 </span>
               </div>
             )}
@@ -730,10 +730,10 @@ export function EmployeePortalView({
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900">
-                  Daftar Pekerjaan & Bukti Kerja yang Di-upload ({selectedQuarter} {assessment.year})
+                  Uploaded Work & Evidence List ({selectedQuarter} {assessment.year})
                 </h2>
                 <p className="text-sm text-slate-500 mt-0.5">
-                  Setiap bukti kerja dihitung menjadi rata-rata/capaian Indikator #2 dan diperiksa oleh Atasan
+                  Each piece of evidence is averaged into Indicator #2 achievement and reviewed by the Manager
                 </p>
               </div>
               <span className="text-sm font-mono text-slate-600 tabular-nums">
@@ -743,7 +743,7 @@ export function EmployeePortalView({
 
             {employeeOwnLogs.length === 0 ? (
               <div className="py-10 text-center text-sm text-slate-500 border border-dashed border-slate-200 rounded-lg">
-                Belum ada bukti kerja yang di-upload untuk {selectedQuarter}. Silakan isi formulir di samping.
+                No evidence has been uploaded for {selectedQuarter} yet. Please fill in the form on the side.
               </div>
             ) : (
               <div className="divide-y divide-slate-100">
@@ -757,24 +757,24 @@ export function EmployeePortalView({
                         {log.verificationStatus === 'verified' ? (
                           <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
                             <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>Terverifikasi Atasan</span>
+                            <span>Verified by Manager</span>
                           </span>
                         ) : log.verificationStatus === 'revision' ? (
                           <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700">
                             <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>Perlu Revisi</span>
+                            <span>Needs Revision</span>
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
                             <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>Menunggu Review</span>
+                            <span>Awaiting Review</span>
                           </span>
                         )}
                       </div>
 
                       {log.subIndicatorName && (
                         <div className="text-[11px] font-medium text-blue-700">
-                          Turunan: {log.subIndicatorName}
+                          Sub-indicator: {log.subIndicatorName}
                         </div>
                       )}
 
@@ -814,7 +814,7 @@ export function EmployeePortalView({
                               className="inline-flex items-center gap-1 text-blue-700 hover:underline font-medium"
                             >
                               <FileText className="w-3 h-3" aria-hidden="true" />
-                              <span>Buka Tautan Bukti</span>
+                              <span>Open Evidence Link</span>
                               <ExternalLink className="w-3 h-3" aria-hidden="true" />
                             </a>
                           )}
@@ -835,11 +835,11 @@ export function EmployeePortalView({
                         <button
                           type="button"
                           onClick={() => onDeleteWorkLog(log.id)}
-                          aria-label={`Hapus aktivitas ${log.title}`}
+                          aria-label={`Delete activity ${log.title}`}
                           className="inline-flex items-center gap-1 text-[11px] text-slate-500 hover:text-red-600 transition-colors"
                         >
                           <Trash2 className="w-3 h-3" aria-hidden="true" />
-                          <span>Hapus</span>
+                          <span>Delete</span>
                         </button>
                       )}
                     </div>
@@ -857,10 +857,10 @@ export function EmployeePortalView({
         <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">
-              Indikator Terkunci — Diisi oleh HR & Atasan (Transparansi Real-Time)
+              Locked Indicators — Filled by HR & Manager (Real-Time Transparency)
             </h2>
             <p className="text-sm text-slate-500 mt-0.5">
-              Indikator di bawah tidak dapat diubah oleh Karyawan untuk menjaga objektivitas penilaian
+              The indicators below cannot be changed by the Employee to maintain assessment objectivity
             </p>
           </div>
         </div>
@@ -870,13 +870,13 @@ export function EmployeePortalView({
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
                 <th className="py-3 px-3 w-10 text-center">No</th>
-                <th className="py-3 px-4 min-w-[230px]">Indikator Kinerja</th>
-                <th className="py-3 px-3 w-20 text-center">Bobot</th>
-                <th className="py-3 px-4 min-w-[200px]">Sumber Pengisian (Terkunci)</th>
-                <th className="py-3 px-3 w-28 text-right">Realisasi</th>
-                <th className="py-3 px-3 w-20 text-right">Skor</th>
-                <th className="py-3 px-3 w-28 text-right">Nilai Akhir</th>
-                <th className="py-3 px-4 min-w-[180px]">Catatan Atasan</th>
+                <th className="py-3 px-4 min-w-[230px]">Performance Indicator</th>
+                <th className="py-3 px-3 w-20 text-center">Weight</th>
+                <th className="py-3 px-4 min-w-[200px]">Input Source (Locked)</th>
+                <th className="py-3 px-3 w-28 text-right">Actual</th>
+                <th className="py-3 px-3 w-20 text-right">Score</th>
+                <th className="py-3 px-3 w-28 text-right">Final Score</th>
+                <th className="py-3 px-4 min-w-[180px]">Manager Notes</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -903,13 +903,13 @@ export function EmployeePortalView({
                         <span>{getIndicatorOwnerLabel(ownerRole)}</span>
                       </div>
                       <div className="text-[11px] text-slate-500 mt-0.5">
-                        {ind.lockReason ?? 'Terkunci pada Panel Karyawan'}
+                        {ind.lockReason ?? 'Locked on Employee Panel'}
                       </div>
                     </td>
                     <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-800">
                       {entry
                         ? ind.inputMode === 'checklist'
-                          ? `${entry.actualValue}/${entry.targetValue} kriteria`
+                          ? `${entry.actualValue}/${entry.targetValue} criteria`
                           : `${entry.actualValue} ${ind.unit}`
                         : '-'}
                     </td>

@@ -216,7 +216,7 @@ export async function buildPlacementWorkbookBuffer(params: {
     teamRenewalBoundCount: effectiveTeamBound,
   });
   const totalRow = sheet1.addRow([
-    `TOTAL (${breakdownAll.totalAccounts} Akun · ${quarter} ${year})`,
+    `TOTAL (${breakdownAll.totalAccounts} Accounts · ${quarter} ${year})`,
     scopeLabel,
     '',
     '',
@@ -266,7 +266,7 @@ export async function buildPlacementWorkbookBuffer(params: {
   });
 
   // Sheet 2: Ringkasan KPI Placement (40%) per Owner & Formulas for Weekly Review
-  const sheet2 = workbook.addWorksheet('Ringkasan KPI Placement (40%)');
+  const sheet2 = workbook.addWorksheet('Placement KPI Summary (40%)');
   sheet2.columns = [
     { key: 'owner', width: 28 },
     { key: 'accounts', width: 13 },
@@ -282,14 +282,14 @@ export async function buildPlacementWorkbookBuffer(params: {
   ];
 
   const titleRow = sheet2.addRow([
-    `REKAP KPI INDIKATOR #2 DIVISI PLACEMENT (${quarter} ${year}) — ${scopeLabel}`,
+    `INDICATOR #2 KPI SUMMARY — PLACEMENT DIVISION (${quarter} ${year}) — ${scopeLabel}`,
   ]);
   titleRow.font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FF1B365D' } };
   titleRow.height = 26;
   sheet2.mergeCells('A1:K1');
 
   const subtitleRow = sheet2.addRow([
-    `Rincian Bobot Indikator #2 (40%): Brokerage Income (15%) + Placement Hit (10%) + Renewal Hit vs Tahun Lalu ${year - 1} (8%) + Capacity Fulfillment (7%)`,
+    `Indicator #2 weight breakdown (40%): Brokerage Income (15%) + Placement Hit (10%) + Renewal Hit vs Prior Year ${year - 1} (8%) + Capacity Fulfillment (7%)`,
   ]);
   subtitleRow.font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF475569' } };
   subtitleRow.height = 20;
@@ -298,7 +298,7 @@ export async function buildPlacementWorkbookBuffer(params: {
 
   const s2Header = sheet2.addRow([
     'Placement Owner',
-    'Total Akun',
+    'Total Accounts',
     `Renewal ${year - 1} (Baseline)`,
     `Renewal Bound (${year})`,
     'Target Brokerage (Eq. IDR)',
@@ -307,7 +307,7 @@ export async function buildPlacementWorkbookBuffer(params: {
     'Placement Hit Ratio (10%)',
     'Renewal Hit Ratio (8%)',
     'Capacity Fulfillment (7%)',
-    'Nilai Akhir #2 (Max 36.00)',
+    'Final Score #2 (Max 36.00)',
   ]);
   s2Header.height = 30;
   s2Header.eachCell((cell) => {
@@ -370,12 +370,12 @@ export async function buildPlacementWorkbookBuffer(params: {
   });
 
   sheet2.addRow([]);
-  const guideHeader = sheet2.addRow(['Rumus Perhitungan Otomatis Indikator #2 (Bobot 40%)']);
+  const guideHeader = sheet2.addRow(['Automatic Calculation Formulas for Indicator #2 (Weight 40%)']);
   guideHeader.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF1B365D' } };
   const formulas = [
     ['1. Brokerage Income Realization (15%)', '= Total Actual Brokerage Income / Total Target Brokerage Income × 100% (Target ≥ 90%)'],
-    ['2. Placement Hit Ratio (10%)', '= Jumlah Akun Status Bound / Total Akun Placement × 100% (Target ≥ 75%)'],
-    ['3. Renewal Hit Ratio (8%)', `= Jumlah Akun Renewal Bound (${year}) / Baseline Akun Renewal Tahun Lalu (${year - 1}) × 100% (Target ≥ 85%)`],
+    ['2. Placement Hit Ratio (10%)', '= Number of Bound Accounts / Total Placement Accounts × 100% (Target ≥ 75%)'],
+    ['3. Renewal Hit Ratio (8%)', `= Number of Renewal Bound Accounts (${year}) / Prior-Year Renewal Account Baseline (${year - 1}) × 100% (Target ≥ 85%)`],
     ['4. Capacity Fulfillment (7%)', '= Total Placed Capacity (%) / Total Requested Capacity (%) × 100% (Target ≥ 90%)'],
   ];
   formulas.forEach(([label, desc]) => {
@@ -385,7 +385,7 @@ export async function buildPlacementWorkbookBuffer(params: {
   });
 
   // Sheet 3: Shared Prior-Year Renewal Pool Reference (2025 TBA)
-  const sheet3 = workbook.addWorksheet(`Referensi Renewal ${year - 1} (TBA)`, {
+  const sheet3 = workbook.addWorksheet(`Renewal Reference ${year - 1} (TBA)`, {
     views: [{ state: 'frozen', ySplit: 1 }],
   });
   sheet3.columns = [
@@ -406,14 +406,14 @@ export async function buildPlacementWorkbookBuffer(params: {
     `Account / Insured (${year - 1})`,
     'Cedant',
     'Land of Business',
-    `Basis Pool (${year - 1})`,
+    `Pool Basis (${year - 1})`,
     'Currency',
     `Brokerage Income (${year - 1})`,
     'Reinsurance Panel',
     'Broker Reinsurance',
-    `Diambil Oleh (${year})`,
-    `Progres Renewal ${year}`,
-    'Keterangan (TBA / Follow-Up)',
+    `Claimed By (${year})`,
+    `Renewal Progress ${year}`,
+    'Notes (TBA / Follow-Up)',
   ]);
   s3Header.height = 30;
   s3Header.eachCell((cell) => {
@@ -431,15 +431,15 @@ export async function buildPlacementWorkbookBuffer(params: {
           d.accountInsured.trim().toLowerCase() === item.accountInsured.trim().toLowerCase())
     );
     const claimedHolder =
-      item.claimedByName || matchedDeal?.placementOwner || 'Tersedia (Belum Diambil)';
+      item.claimedByName || matchedDeal?.placementOwner || 'Available (Not Yet Claimed)';
     const effectiveStatus = item.claimedDealStatus ?? matchedDeal?.status ?? null;
     const progressLabel = effectiveStatus
       ? effectiveStatus === 'Bound'
-        ? `Sudah Bound (${year})`
+        ? `Already Bound (${year})`
         : effectiveStatus === 'In Progress'
-          ? `Dalam Proses (${year})`
+          ? `In Progress (${year})`
           : `Lost (${year})`
-      : 'Tersedia untuk Direbut';
+      : 'Available to Claim';
 
     const row = sheet3.addRow([
       item.accountInsured,
@@ -452,7 +452,7 @@ export async function buildPlacementWorkbookBuffer(params: {
       item.brokerReinsurance || '-',
       claimedHolder,
       progressLabel,
-      item.remarks || (item.isTbaPlaceholder ? 'Data TBA — dapat diperbarui' : '-'),
+      item.remarks || (item.isTbaPlaceholder ? 'TBA data — can be updated' : '-'),
     ]);
     row.height = 22;
     row.eachCell((cell, colNumber) => {

@@ -70,7 +70,7 @@ export function UserAccessManagementView({
       setResetDone(true);
       setResetArmed(false);
     } catch (err) {
-      setResetError(err instanceof Error ? err.message : 'Gagal mereset data.');
+      setResetError(err instanceof Error ? err.message : 'Failed to reset data.');
     } finally {
       setIsResetting(false);
     }
@@ -122,11 +122,11 @@ export function UserAccessManagementView({
     e.preventDefault();
     setCreateError(null);
     if (newPassword.length < 6) {
-      setCreateError('Password minimal 6 karakter.');
+      setCreateError('Password must be at least 6 characters.');
       return;
     }
     if (newRole === 'manager' && newDivisionIds.length === 0) {
-      setCreateError('Pilih minimal 1 divisi binaan untuk Atasan Divisi.');
+      setCreateError('Select at least 1 managed division for a Division Manager.');
       return;
     }
     setIsCreating(true);
@@ -147,7 +147,7 @@ export function UserAccessManagementView({
       setNewPassword('');
       setShowCreateForm(false);
     } catch (err) {
-      setCreateError(err instanceof Error ? err.message : 'Gagal membuat akun.');
+      setCreateError(err instanceof Error ? err.message : 'Failed to create account.');
     } finally {
       setIsCreating(false);
     }
@@ -167,15 +167,15 @@ export function UserAccessManagementView({
     setEditError(null);
 
     if (editPassword.length > 0 && editPassword.length < 6) {
-      setEditError('Password baru minimal 6 karakter.');
+      setEditError('The new password must be at least 6 characters.');
       return;
     }
     if (!editingUser.hasPassword && editPassword.length < 6) {
-      setEditError('Masukkan password aktivasi minimal 6 karakter.');
+      setEditError('Enter an activation password of at least 6 characters.');
       return;
     }
     if (editingUser.role === 'manager' && editDivisionIds.length === 0) {
-      setEditError('Atasan Divisi wajib memiliki minimal 1 divisi.');
+      setEditError('A Division Manager must have at least 1 division.');
       return;
     }
 
@@ -190,7 +190,7 @@ export function UserAccessManagementView({
       });
       setEditingUser(null);
     } catch (err) {
-      setEditError(err instanceof Error ? err.message : 'Gagal memperbarui akun.');
+      setEditError(err instanceof Error ? err.message : 'Failed to update account.');
     } finally {
       setIsSavingEdit(false);
     }
@@ -201,13 +201,13 @@ export function UserAccessManagementView({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="text-sm font-mono font-semibold text-blue-700">
-            PANEL HR (MASTER) · MANAJEMEN AKUN & HAK AKSES
+            HR PANEL (MASTER) · ACCOUNT & ACCESS MANAGEMENT
           </div>
           <h1 className="text-xl font-bold text-slate-900 mt-1">
-            Kelola Login Direktur, Atasan Divisi, & Karyawan
+            Manage Director, Division Manager, & Employee Logins
           </h1>
           <p className="text-sm text-slate-500 mt-1 max-w-2xl">
-            Atur password aktivasi dan ruang lingkup akses setiap pengguna. Atasan hanya dapat melihat divisi binaannya, Direktur hanya melihat ringkasan, dan Karyawan hanya melihat KPI dirinya sendiri.
+            Set each user's activation password and access scope. Managers can only see their assigned divisions, Directors only see the summary, and Employees only see their own KPI.
           </p>
         </div>
 
@@ -217,14 +217,14 @@ export function UserAccessManagementView({
           className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors"
         >
           <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>{showCreateForm ? 'Tutup Form' : 'Buat Akun Baru'}</span>
+          <span>{showCreateForm ? 'Close Form' : 'Create New Account'}</span>
         </button>
       </div>
 
       {showCreateForm && (
         <section className="bg-white border border-blue-200 rounded-xl p-5 space-y-4">
           <h2 className="text-sm font-semibold text-slate-900">
-            Tambah Akun Login Baru
+            Add New Login Account
           </h2>
           <form onSubmit={handleCreateSubmit} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -233,14 +233,14 @@ export function UserAccessManagementView({
                   htmlFor="new-user-name"
                   className="block text-sm font-medium text-slate-700 mb-1"
                 >
-                  Nama Tampilan
+                  Display Name
                 </label>
                 <input
                   id="new-user-name"
                   type="text"
                   value={newDisplayName}
                   onChange={(e) => setNewDisplayName(e.target.value)}
-                  placeholder="Contoh: Bagas Wicaksono"
+                  placeholder="e.g. Bagas Wicaksono"
                   required
                   className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                 />
@@ -251,14 +251,14 @@ export function UserAccessManagementView({
                   htmlFor="new-user-username"
                   className="block text-sm font-medium text-slate-700 mb-1"
                 >
-                  Username Login
+                  Login Username
                 </label>
                 <input
                   id="new-user-username"
                   type="text"
                   value={newUsername}
                   onChange={(e) => setNewUsername(e.target.value)}
-                  placeholder="Contoh: bagas"
+                  placeholder="e.g. bagas"
                   required
                   className="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                 />
@@ -269,7 +269,7 @@ export function UserAccessManagementView({
                   htmlFor="new-user-role"
                   className="block text-sm font-medium text-slate-700 mb-1"
                 >
-                  Peran Akses
+                  Access Role
                 </label>
                 <select
                   id="new-user-role"
@@ -277,9 +277,9 @@ export function UserAccessManagementView({
                   onChange={(e) => setNewRole(e.target.value as PortalRole)}
                   className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                 >
-                  <option value="manager">Atasan Divisi</option>
-                  <option value="employee">Karyawan</option>
-                  <option value="director">Direktur (Ringkasan)</option>
+                  <option value="manager">Division Manager</option>
+                  <option value="employee">Employee</option>
+                  <option value="director">Director (Summary)</option>
                   <option value="hr">HR (Master)</option>
                 </select>
               </div>
@@ -289,7 +289,7 @@ export function UserAccessManagementView({
                   htmlFor="new-user-password"
                   className="block text-sm font-medium text-slate-700 mb-1"
                 >
-                  Password Awal (min. 6)
+                  Initial Password (min. 6)
                 </label>
                 <input
                   id="new-user-password"
@@ -306,7 +306,7 @@ export function UserAccessManagementView({
             {newRole === 'manager' && (
               <div>
                 <div className="text-sm font-medium text-slate-700 mb-2">
-                  Divisi yang Dikelola Atasan Ini:
+                  Divisions Managed by This Manager:
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {divisions.map((div) => {
@@ -341,8 +341,8 @@ export function UserAccessManagementView({
                   className="block text-sm font-medium text-slate-700 mb-1"
                 >
                   {newRole === 'manager'
-                    ? 'Profil KPI Pribadi (Opsional jika Atasan ikut dinilai KPI)'
-                    : 'Kaitkan ke Profil Karyawan'}
+                    ? 'Personal KPI Profile (Optional, if the Manager is also KPI-assessed)'
+                    : 'Link to Employee Profile'}
                 </label>
                 <select
                   id="new-user-emp"
@@ -351,7 +351,7 @@ export function UserAccessManagementView({
                   className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                 >
                   {newRole === 'manager' && (
-                    <option value="">Tidak dinilai sebagai karyawan</option>
+                    <option value="">Not assessed as an employee</option>
                   )}
                   {employees.map((emp) => (
                     <option key={emp.id} value={emp.id}>
@@ -374,14 +374,14 @@ export function UserAccessManagementView({
                 onClick={() => setShowCreateForm(false)}
                 className="px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
               >
-                Batal
+                Cancel
               </button>
               <button
                 type="submit"
                 disabled={isCreating}
                 className="px-4 py-2 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 disabled:opacity-60"
               >
-                {isCreating ? 'Menyimpan...' : 'Simpan Akun'}
+                {isCreating ? 'Saving...' : 'Save Account'}
               </button>
             </div>
           </form>
@@ -390,14 +390,14 @@ export function UserAccessManagementView({
 
       {/* Filter Bar */}
       <div className="bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
-        <div role="group" aria-label="Filter peran akun" className="flex flex-wrap gap-1">
+        <div role="group" aria-label="Filter accounts by role" className="flex flex-wrap gap-1">
           {(
             [
-              { id: 'all', label: 'Semua Akun' },
+              { id: 'all', label: 'All Accounts' },
               { id: 'hr', label: 'HR (Master)' },
-              { id: 'director', label: 'Direktur' },
-              { id: 'manager', label: 'Atasan Divisi' },
-              { id: 'employee', label: 'Karyawan' },
+              { id: 'director', label: 'Director' },
+              { id: 'manager', label: 'Division Manager' },
+              { id: 'employee', label: 'Employee' },
             ] as const
           ).map((item) => (
             <button
@@ -415,7 +415,7 @@ export function UserAccessManagementView({
           ))}
         </div>
         <span className="text-sm font-mono text-slate-500">
-          {filteredUsers.length} akun terdaftar
+          {filteredUsers.length} accounts registered
         </span>
       </div>
 
@@ -425,35 +425,35 @@ export function UserAccessManagementView({
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                <th className="py-3 px-4">Nama & Username</th>
-                <th className="py-3 px-4">Peran</th>
-                <th className="py-3 px-4">Ruang Lingkup Akses</th>
-                <th className="py-3 px-4">Status Login</th>
-                <th className="py-3 px-4 text-right">Aksi</th>
+                <th className="py-3 px-4">Name & Username</th>
+                <th className="py-3 px-4">Role</th>
+                <th className="py-3 px-4">Access Scope</th>
+                <th className="py-3 px-4">Login Status</th>
+                <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredUsers.map((u) => {
                 const scopeLabel =
                   u.role === 'hr'
-                    ? 'Master — Semua Divisi & Panel'
+                    ? 'Master — All Divisions & Panels'
                     : u.role === 'director'
-                      ? 'Ringkasan Eksekutif Semua Divisi'
+                      ? 'Executive Summary of All Divisions'
                       : u.role === 'manager'
                         ? `${u.assignedDivisionIds
                             .map((id) => divMap.get(id) ?? id)
                             .join(', ')}${
                             u.assignedEmployeeId
-                              ? ` · KPI Pribadi: ${
+                              ? ` · Personal KPI: ${
                                   empMap.get(u.assignedEmployeeId)?.name ?? u.assignedEmployeeId
                                 }`
                               : ''
                           }`
                         : u.assignedEmployeeId
-                          ? `Karyawan: ${
+                          ? `Employee: ${
                               empMap.get(u.assignedEmployeeId)?.name ?? u.assignedEmployeeId
                             }`
-                          : 'Belum dikaitkan';
+                          : 'Not linked yet';
 
                 const isEnvManagedMaster =
                   u.id === 'usr_hr_master' && hrPasswordManagedByEnv;
@@ -474,22 +474,22 @@ export function UserAccessManagementView({
                       {!u.isActive ? (
                         <span className="inline-flex items-center gap-1 text-rose-700 font-medium">
                           <UserX className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Dinonaktifkan</span>
+                          <span>Deactivated</span>
                         </span>
                       ) : isEnvManagedMaster ? (
                         <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
                           <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Aktif (Secrets Env)</span>
+                          <span>Active (Env Secrets)</span>
                         </span>
                       ) : u.hasPassword ? (
                         <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
                           <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Aktif</span>
+                          <span>Active</span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-amber-700 font-medium">
                           <Shield className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Belum Ada Password</span>
+                          <span>No Password Yet</span>
                         </span>
                       )}
                     </td>
@@ -497,18 +497,18 @@ export function UserAccessManagementView({
                       {isEnvManagedMaster ? (
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-mono font-medium text-slate-600 bg-slate-100 border border-slate-200 rounded-md">
                           <Shield className="w-3 h-3 text-blue-700" aria-hidden="true" />
-                          <span>Dikelola via Secrets (HR_MASTER_PASSWORD)</span>
+                          <span>Managed via Secrets (HR_MASTER_PASSWORD)</span>
                         </span>
                       ) : (
                         <div className="inline-flex items-center gap-2">
                           <button
                             type="button"
                             onClick={() => openEditUser(u)}
-                            aria-label={`Atur password dan akses ${u.displayName}`}
+                            aria-label={`Set password and access for ${u.displayName}`}
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 text-sm font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-md hover:bg-blue-100"
                           >
                             <KeyRound className="w-3 h-3" aria-hidden="true" />
-                            <span>{u.hasPassword ? 'Ubah Akses / Password' : 'Aktifkan Password'}</span>
+                            <span>{u.hasPassword ? 'Edit Access / Password' : 'Activate Password'}</span>
                           </button>
                           {u.id !== 'usr_hr_master' && (
                             <button
@@ -519,7 +519,7 @@ export function UserAccessManagementView({
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-md hover:bg-slate-50"
                             >
                               <UserCheck className="w-3 h-3" aria-hidden="true" />
-                              <span>{u.isActive ? 'Nonaktifkan' : 'Aktifkan'}</span>
+                              <span>{u.isActive ? 'Deactivate' : 'Activate'}</span>
                             </button>
                           )}
                         </div>
@@ -544,7 +544,7 @@ export function UserAccessManagementView({
           <div className="bg-white border border-slate-200 rounded-xl max-w-md w-full p-6 space-y-4">
             <div>
               <h3 id="edit-user-modal-title" className="text-base font-semibold text-slate-900">
-                Atur Password & Akses: {editingUser.displayName}
+                Set Password & Access: {editingUser.displayName}
               </h3>
               <p className="text-sm text-slate-500 mt-0.5 font-mono">
                 @{editingUser.username} · {getRoleDisplayLabel(editingUser.role)}
@@ -558,15 +558,15 @@ export function UserAccessManagementView({
                   className="block text-sm font-medium text-slate-700 mb-1"
                 >
                   {editingUser.hasPassword
-                    ? 'Password Baru (kosongkan jika tidak mengubah)'
-                    : 'Tetapkan Password Aktivasi (min. 6 karakter)'}
+                    ? 'New Password (leave blank to keep current)'
+                    : 'Set Activation Password (min. 6 characters)'}
                 </label>
                 <input
                   id="edit-user-password"
                   type="password"
                   value={editPassword}
                   onChange={(e) => setEditPassword(e.target.value)}
-                  placeholder="Minimal 6 karakter"
+                  placeholder="At least 6 characters"
                   className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                 />
               </div>
@@ -575,7 +575,7 @@ export function UserAccessManagementView({
                 <>
                   <div>
                     <div className="text-sm font-medium text-slate-700 mb-2">
-                      Divisi Binaan Atasan Ini:
+                      Divisions Managed by This Manager:
                     </div>
                     <div className="space-y-1.5">
                       {divisions.map((div) => {
@@ -602,7 +602,7 @@ export function UserAccessManagementView({
                       htmlFor="edit-user-emp"
                       className="block text-sm font-medium text-slate-700 mb-1"
                     >
-                      Profil KPI Pribadi (Opsional)
+                      Personal KPI Profile (Optional)
                     </label>
                     <select
                       id="edit-user-emp"
@@ -610,7 +610,7 @@ export function UserAccessManagementView({
                       onChange={(e) => setEditEmployeeId(e.target.value)}
                       className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                     >
-                      <option value="">Tidak dinilai sebagai karyawan</option>
+                      <option value="">Not assessed as an employee</option>
                       {employees.map((emp) => (
                         <option key={emp.id} value={emp.id}>
                           {emp.name} — {emp.divisionName}
@@ -633,14 +633,14 @@ export function UserAccessManagementView({
                   onClick={() => setEditingUser(null)}
                   className="px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
                 >
-                  Batal
+                  Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSavingEdit}
                   className="px-4 py-2 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 disabled:opacity-60"
                 >
-                  {isSavingEdit ? 'Menyimpan...' : 'Simpan Perubahan'}
+                  {isSavingEdit ? 'Saving...' : 'Save Changes'}
                 </button>
               </div>
             </form>
@@ -657,20 +657,20 @@ export function UserAccessManagementView({
             />
             <div className="flex-1">
               <h2 className="text-sm font-bold text-red-800">
-                Zona Berbahaya · Reset Data ke Kosong
+                Danger Zone · Reset Data to Empty
               </h2>
               <p className="text-sm text-red-700/90 mt-1 max-w-2xl">
-                Mengosongkan seluruh data draft: penilaian dikembalikan ke skor 0
-                (status Draft), serta semua bukti kerja, deal placement, dan data
-                renewal dihapus. Kerangka KPI (indikator &amp; bobot), daftar
-                karyawan, dan akun login tetap dipertahankan. Tindakan ini tidak
-                dapat dibatalkan.
+                Clears all draft data: assessments are reset to score 0
+                (Draft status), and all work evidence, placement deals, and renewal
+                data are deleted. The KPI framework (indicators &amp; weights), the
+                employee list, and login accounts are kept. This action cannot be
+                undone.
               </p>
 
               {resetDone ? (
                 <p className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700">
                   <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  Data draft berhasil dikosongkan.
+                  Draft data cleared successfully.
                 </p>
               ) : (
                 <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -684,12 +684,12 @@ export function UserAccessManagementView({
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-red-700 bg-white border border-red-300 rounded-lg hover:bg-red-100 transition-colors"
                     >
                       <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                      Reset Data Draft
+                      Reset Draft Data
                     </button>
                   ) : (
                     <>
                       <span className="text-sm font-semibold text-red-800">
-                        Yakin? Ini tidak bisa dibatalkan.
+                        Are you sure? This cannot be undone.
                       </span>
                       <button
                         type="button"
@@ -698,7 +698,7 @@ export function UserAccessManagementView({
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-60 transition-colors"
                       >
                         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                        {isResetting ? 'Mereset...' : 'Ya, kosongkan sekarang'}
+                        {isResetting ? 'Resetting...' : 'Yes, clear it now'}
                       </button>
                       <button
                         type="button"
@@ -706,7 +706,7 @@ export function UserAccessManagementView({
                         disabled={isResetting}
                         className="px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-60"
                       >
-                        Batal
+                        Cancel
                       </button>
                     </>
                   )}

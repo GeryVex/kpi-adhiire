@@ -13,35 +13,35 @@ interface HeaderProps {
 }
 
 const HR_NAV_ITEMS: { id: ActiveTab; label: string }[] = [
-  { id: 'hr_attendance', label: 'Kehadiran (#1)' },
-  { id: 'overview', label: 'Ringkasan' },
-  { id: 'tracking', label: 'Panel Atasan' },
-  { id: 'employee_view', label: 'Panel Karyawan' },
-  { id: 'divisions', label: 'Master Divisi' },
-  { id: 'users', label: 'Akun & Akses' },
-  { id: 'guide', label: 'Alur & Saran' },
+  { id: 'hr_attendance', label: 'Attendance (#1)' },
+  { id: 'overview', label: 'Overview' },
+  { id: 'tracking', label: 'Manager Panel' },
+  { id: 'employee_view', label: 'Employee Panel' },
+  { id: 'divisions', label: 'Division Master' },
+  { id: 'users', label: 'Accounts & Access' },
+  { id: 'guide', label: 'Flow & Tips' },
 ];
 
 const DIRECTOR_NAV_ITEMS: { id: ActiveTab; label: string }[] = [
-  { id: 'overview', label: 'Ringkasan Eksekutif' },
+  { id: 'overview', label: 'Executive Summary' },
 ];
 
 const MANAGER_NAV_ITEMS: { id: ActiveTab; label: string }[] = [
-  { id: 'overview', label: 'Ringkasan' },
-  { id: 'tracking', label: 'Tracking KPI' },
-  { id: 'guide', label: 'Alur & Saran' },
+  { id: 'overview', label: 'Overview' },
+  { id: 'tracking', label: 'KPI Tracking' },
+  { id: 'guide', label: 'Flow & Tips' },
 ];
 
 const MANAGER_WITH_OWN_KPI_NAV_ITEMS: { id: ActiveTab; label: string }[] = [
-  { id: 'overview', label: 'Ringkasan' },
-  { id: 'tracking', label: 'Tracking KPI' },
-  { id: 'employee_view', label: 'KPI Saya' },
-  { id: 'guide', label: 'Alur & Saran' },
+  { id: 'overview', label: 'Overview' },
+  { id: 'tracking', label: 'KPI Tracking' },
+  { id: 'employee_view', label: 'My KPI' },
+  { id: 'guide', label: 'Flow & Tips' },
 ];
 
 const EMPLOYEE_NAV_ITEMS: { id: ActiveTab; label: string }[] = [
-  { id: 'overview', label: 'KPI Saya & Upload Bukti' },
-  { id: 'guide', label: 'Alur & Saran' },
+  { id: 'overview', label: 'My KPI & Evidence Upload' },
+  { id: 'guide', label: 'Flow & Tips' },
 ];
 
 export function Header({
@@ -87,7 +87,7 @@ export function Header({
           </div>
         </div>
 
-        <nav aria-label="Navigasi utama" className="hidden lg:flex items-center gap-3 xl:gap-4">
+        <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-3 xl:gap-4">
           {navItems.map((item) => {
             const isActive = activeTab === item.id;
             return (
@@ -121,11 +121,11 @@ export function Header({
           <button
             type="button"
             onClick={onLogout}
-            aria-label="Keluar dari akun"
+            aria-label="Sign out of account"
             className="inline-flex items-center gap-1.5 px-3 py-2 min-h-11 sm:min-h-0 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
           >
             <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Keluar</span>
+            <span>Sign Out</span>
           </button>
         </div>
       </div>
@@ -139,7 +139,7 @@ export function Header({
       </div>
 
       <nav
-        aria-label="Navigasi utama mobile"
+        aria-label="Main navigation (mobile)"
         className="scroll-fade-x lg:hidden border-t border-slate-100 px-4 flex items-center justify-start gap-4 overflow-x-auto"
       >
         {navItems.map((item) => {

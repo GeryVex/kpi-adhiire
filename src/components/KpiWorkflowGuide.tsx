@@ -34,10 +34,10 @@ export function KpiWorkflowGuide({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-slate-900">
-            Alur KPI Peran Terpisah & Panduan Penilaian Objektif
+            Role-Separated KPI Flow & Objective Scoring Guide
           </h1>
           <p className="text-sm text-slate-500 mt-1 max-w-2xl">
-            Pembagian hak akses antara HR, Karyawan, dan Atasan agar setiap indikator dinilai berbasis bukti kerja nyata dan bebas dari bias subjektif.
+            A clear split of access between HR, Employees, and Managers so every indicator is scored on real work evidence and free of subjective bias.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -47,7 +47,7 @@ export function KpiWorkflowGuide({
               onClick={onOpenEmployeePortal}
               className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
             >
-              <span>Buka Panel Karyawan</span>
+              <span>Open Employee Panel</span>
             </button>
           )}
           {showManagerButton && (
@@ -56,7 +56,7 @@ export function KpiWorkflowGuide({
               onClick={onStartTracking}
               className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors"
             >
-              <span>Buka Panel Atasan</span>
+              <span>Open Manager Panel</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           )}
@@ -68,39 +68,39 @@ export function KpiWorkflowGuide({
         <div className="bg-white border border-blue-200 rounded-xl p-5 space-y-2.5">
           <div className="flex items-center gap-2 text-sm font-mono font-semibold text-blue-700">
             <Lock className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>01. PANEL HR (MASTER) — INDIKATOR #1</span>
+            <span>01. HR PANEL (MASTER) — INDICATOR #1</span>
           </div>
           <h2 className="text-base font-semibold text-slate-900">
-            Master Portal & Input Absensi Bulanan
+            Master Portal & Monthly Attendance Entry
           </h2>
           <p className="text-sm text-slate-600 leading-relaxed">
-            HR adalah Master dari seluruh panel (dapat memantau Panel Atasan, Panel Karyawan, dan Master Divisi) serta memegang kendali tunggal Indikator #1 melalui input manual bulanan per triwulan.
+            HR is the Master of every panel (can monitor the Manager Panel, Employee Panel, and Division Master) and holds sole control of Indicator #1 through monthly manual entry each quarter.
           </p>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-2.5">
           <div className="flex items-center gap-2 text-sm font-mono font-semibold text-slate-700">
             <Users className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />
-            <span>02. PANEL KARYAWAN — INDIKATOR #2</span>
+            <span>02. EMPLOYEE PANEL — INDICATOR #2</span>
           </div>
           <h2 className="text-base font-semibold text-slate-900">
-            Upload Bukti Kerja & Turunan Indikator
+            Work Evidence Upload & Sub-Indicators
           </h2>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Karyawan fokus mengerjakan dan meng-upload realisasi beserta file/tautan bukti pada Indikator #2 (misalnya Brokerage Income, Hit Ratio, Offering/Closing Slip, atau SLA Klaim) sesuai turunan indikator divisinya.
+            Employees focus on delivering and uploading their actuals along with evidence files/links for Indicator #2 (e.g. Brokerage Income, Hit Ratio, Offering/Closing Slip, or Claim SLA) per their division's sub-indicators.
           </p>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-2.5">
           <div className="flex items-center gap-2 text-sm font-mono font-semibold text-emerald-700">
             <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>03. PANEL ATASAN — INDIKATOR #3–#7</span>
+            <span>03. MANAGER PANEL — INDICATORS #3–#7</span>
           </div>
           <h2 className="text-base font-semibold text-slate-900">
-            Verifikasi Bukti & Penilaian Terstruktur
+            Evidence Verification & Structured Scoring
           </h2>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Atasan memverifikasi upload bukti kerja Karyawan, mengisi Pencapaian Perusahaan (#3) untuk semua karyawan dalam 1 klik, serta menilai aspek #4–#7 menggunakan kriteria checklist objektif sebelum menyetujui KPI.
+            The Manager verifies the Employee's uploaded work evidence, sets Company Achievement (#3) for all employees in one click, and scores aspects #4–#7 using objective checklist criteria before approving the KPI.
           </p>
         </div>
       </section>
@@ -109,29 +109,29 @@ export function KpiWorkflowGuide({
       <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
         <div>
           <h2 className="text-base font-semibold text-slate-900">
-            Mengapa Sakit & Cuti Tahunan Tidak Boleh Memotong KPI Kehadiran (#1)?
+            Why Sick Leave & Annual Leave Should Not Reduce the Attendance KPI (#1)?
           </h2>
           <p className="text-sm text-slate-600 mt-1 leading-relaxed">
-            Sakit (dengan surat/izin resmi) dan Cuti Tahunan adalah <strong>hak normatif karyawan</strong>, dan sakit tidak dapat diprediksi. Memotong nilai KPI karena sakit atau cuti berisiko mendorong karyawan tetap masuk saat sakit atau takut mengambil hak cutinya. Karena itu sistem menyediakan 2 mode yang bisa dipilih HR:
+            Sick leave (with an official note) and Annual Leave are <strong>statutory employee rights</strong>, and illness cannot be predicted. Cutting the KPI for sickness or leave risks pushing employees to come in while sick or to avoid taking their leave. That is why the system offers 2 modes HR can choose from:
           </p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
           <div className="bg-emerald-50/60 border border-emerald-200 rounded-lg p-4 space-y-1.5">
             <div className="font-semibold text-emerald-900">
-              1. Mode Adil — Hak Sakit & Cuti Dilindungi (Direkomendasikan)
+              1. Fair Mode — Sick & Leave Rights Protected (Recommended)
             </div>
             <p className="text-slate-700 leading-relaxed">
-              Rumus: <span className="font-mono font-medium">(Hadir + Sakit Surat + Cuti Tahunan) ÷ Total Hari Kerja × 100% − (Terlambat × 0.5%)</span>.
-              Dengan 23 hari kerja Oktober: <strong>22 Hadir + 1 Sakit (Surat Dokter) = 100.0%</strong>; sedangkan <strong>Sakit Tanpa Keterangan</strong> dan <strong>Alpha</strong> sama-sama memotong nilai (misal 22 Hadir + 1 Sakit Tanpa Keterangan = <strong>95.7%</strong>).
+              Formula: <span className="font-mono font-medium">(Present + Excused Sick + Annual Leave) ÷ Total Working Days × 100% − (Late × 0.5%)</span>.
+              With 23 working days in October: <strong>22 Present + 1 Sick (Doctor's Note) = 100.0%</strong>; while <strong>Unexcused Sick</strong> and <strong>Absent (Alpha)</strong> both reduce the score (e.g. 22 Present + 1 Unexcused Sick = <strong>95.7%</strong>).
             </p>
           </div>
           <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-1.5">
             <div className="font-semibold text-slate-900">
-              2. Mode Fisik Murni — Kehadiran Fisik di Kantor
+              2. Strict Physical Mode — Physical Attendance at the Office
             </div>
             <p className="text-slate-700 leading-relaxed">
-              Rumus: <span className="font-mono font-medium">Hadir ÷ Total Hari Kerja × 100% − (Terlambat × 0.5%)</span>.
-              Cocok hanya bila perusahaan ingin mengukur rasio kehadiran fisik murni (misal 22 ÷ 23 = 95.7%, atau 20 ÷ 23 = 87.0%). HR dapat mengganti mode ini kapan saja.
+              Formula: <span className="font-mono font-medium">Present ÷ Total Working Days × 100% − (Late × 0.5%)</span>.
+              Suitable only when the company wants to measure the pure physical attendance ratio (e.g. 22 ÷ 23 = 95.7%, or 20 ÷ 23 = 87.0%). HR can switch this mode at any time.
             </p>
           </div>
         </div>
@@ -141,83 +141,83 @@ export function KpiWorkflowGuide({
       <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
         <div>
           <h2 className="text-base font-semibold text-slate-900">
-            Saran Praktis: Mengubah Indikator Subjektif (#4, #5, & #7) Menjadi Objektif
+            Practical Tips: Turning Subjective Indicators (#4, #5, & #7) Objective
           </h2>
           <p className="text-sm text-slate-500 mt-0.5">
-            Agar Atasan tidak menilai berdasarkan perasaan atau ingatan semata, gunakan metode berbasis bukti dan checklist Ya/Tidak berikut:
+            So Managers don't score on feeling or memory alone, use the following evidence-based, Yes/No checklist method:
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-2">
             <div className="text-sm font-semibold text-slate-900">
-              Indikator #5: Kemampuan Bekerja Sama (Teamwork)
+              Indicator #5: Ability to Collaborate (Teamwork)
             </div>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Jangan beri angka kira-kira. Ubah menjadi <strong>4 kriteria bukti lintas divisi</strong>:
+              Don't give rough numbers. Turn it into <strong>4 cross-division evidence criteria</strong>:
             </p>
             <ul className="space-y-1.5 text-sm text-slate-700">
               <li className="flex items-start gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>SLA respon koordinasi antar divisi ≤ 1 hari kerja.</span>
+                <span>Cross-division coordination response SLA ≤ 1 business day.</span>
               </li>
               <li className="flex items-start gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>Serah terima instruksi/dokumen ke divisi hilir lengkap tanpa revisi berulang.</span>
+                <span>Handover of instructions/documents to downstream divisions complete, with no repeated revisions.</span>
               </li>
               <li className="flex items-start gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>Minimal 2 rekan lintas divisi memberi konfirmasi kolaborasi baik (360° singkat).</span>
+                <span>At least 2 cross-division peers confirm good collaboration (brief 360°).</span>
               </li>
               <li className="flex items-start gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>Hadir aktif & tepat waktu dalam rapat koordinasi mingguan/bulanan.</span>
+                <span>Attends weekly/monthly coordination meetings actively and on time.</span>
               </li>
             </ul>
           </div>
 
           <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-2">
             <div className="text-sm font-semibold text-slate-900">
-              Indikator #4: Prosedur & Etika Profesional
+              Indicator #4: Procedures & Professional Ethics
             </div>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Gunakan prinsip <strong>Zero-Defect / Pengurangan Berbasis Insiden</strong>:
+              Use the <strong>Zero-Defect / Incident-Based Deduction</strong> principle:
             </p>
             <ul className="space-y-1.5 text-sm text-slate-700">
               <li className="flex items-start gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>Nilai awal 100% jika seluruh berkas placement/administrasi lengkap sebelum deadline.</span>
+                <span>Start at 100% if all placement/administrative files are complete before the deadline.</span>
               </li>
               <li className="flex items-start gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>Potong otomatis 10% setiap ada temuan audit internal atau keterlambatan dokumen.</span>
+                <span>Automatically deduct 10% for each internal audit finding or document delay.</span>
               </li>
               <li className="flex items-start gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>Catatan pelanggaran etika/SOP harus disertai tanggal kejadian agar adil & terukur.</span>
+                <span>Ethics/SOP violation notes must include the incident date to stay fair & measurable.</span>
               </li>
             </ul>
           </div>
 
           <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-2">
             <div className="text-sm font-semibold text-slate-900">
-              Indikator #7: Komunikasi & Koordinasi Antar Pihak
+              Indicator #7: Communication & Coordination Across Parties
             </div>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Ukur melalui <strong>jejak komunikasi eksternal & internal</strong>, bukan kesan pribadi:
+              Measure via the <strong>external & internal communication trail</strong>, not personal impression:
             </p>
             <ul className="space-y-1.5 text-sm text-slate-700">
               <li className="flex items-start gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>Jumlah pertemuan/kunjungan rutin dengan ceding company & reinsurer tercapai.</span>
+                <span>Target number of regular meetings/visits with ceding companies & reinsurers met.</span>
               </li>
               <li className="flex items-start gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>Nol komplain tertulis terkait keterlambatan respon dari partner atau regulator.</span>
+                <span>Zero written complaints about response delays from partners or regulators.</span>
               </li>
               <li className="flex items-start gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>Negosiasi term/kondisi atau tindak lanjut rapat terdokumentasi sebelum tenggat.</span>
+                <span>Terms/conditions negotiation or meeting follow-up documented before the deadline.</span>
               </li>
             </ul>
           </div>
@@ -229,17 +229,17 @@ export function KpiWorkflowGuide({
         <section className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">
-              Simulasi Rumus Objektif (Coba Ubah Angka)
+              Objective Formula Simulator (Try Changing the Numbers)
             </h2>
             <p className="text-sm text-slate-500 mt-0.5">
-              Lihat bagaimana capaian nyata langsung dikonversi ke Skor dan Nilai Akhir (Bobot × Skor)
+              See how real achievement is converted directly into a Score and a Final Value (Weight × Score)
             </p>
           </div>
 
           <div className="grid grid-cols-3 gap-3">
             <div>
               <label htmlFor="sim-actual" className="block text-sm font-medium text-slate-700 mb-1">
-                Realisasi
+                Actual
               </label>
               <input
                 id="sim-actual"
@@ -264,7 +264,7 @@ export function KpiWorkflowGuide({
             </div>
             <div>
               <label htmlFor="sim-weight" className="block text-sm font-medium text-slate-700 mb-1">
-                Bobot (%)
+                Weight (%)
               </label>
               <input
                 id="sim-weight"
@@ -282,19 +282,19 @@ export function KpiWorkflowGuide({
 
           <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 grid grid-cols-3 gap-4 items-center">
             <div>
-              <div className="text-[11px] text-slate-500">Skor Indikator</div>
+              <div className="text-[11px] text-slate-500">Indicator Score</div>
               <div className="text-xl font-bold font-mono tabular-nums text-slate-900">
                 {simScore.toFixed(1)}
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-slate-500">Kontribusi Nilai Akhir</div>
+              <div className="text-[11px] text-slate-500">Final Value Contribution</div>
               <div className="text-xl font-bold font-mono tabular-nums text-blue-700">
                 {simWeighted.toFixed(2)}
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-slate-500 mb-1">Kategori</div>
+              <div className="text-[11px] text-slate-500 mb-1">Category</div>
               <RatingLabel category={simCategory} compact />
             </div>
           </div>
@@ -302,14 +302,14 @@ export function KpiWorkflowGuide({
 
         <section className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-5">
           <h2 className="text-sm font-semibold text-slate-900 mb-3">
-            Standar Skala Penilaian Kinerja Perusahaan
+            Company Performance Rating Scale
           </h2>
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-slate-500">
-                <th className="py-2 font-semibold">Rentang Skor</th>
-                <th className="py-2 font-semibold">Kategori</th>
-                <th className="py-2 font-semibold">Arti Penilaian</th>
+                <th className="py-2 font-semibold">Score Range</th>
+                <th className="py-2 font-semibold">Category</th>
+                <th className="py-2 font-semibold">Meaning</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">

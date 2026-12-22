@@ -63,17 +63,17 @@ export function EmployeeTable({
     return (
       <section className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-3">
         <h2 className="text-base font-semibold text-slate-900">
-          Tidak ada karyawan yang sesuai filter
+          No employees match the filter
         </h2>
         <p className="text-sm text-slate-500 max-w-md mx-auto">
-          Coba ubah filter divisi atau kata kunci pencarian untuk melihat data penilaian KPI.
+          Try changing the division filter or search keyword to see KPI assessment data.
         </p>
         <button
           type="button"
           onClick={onResetFilters}
           className="px-4 py-2 text-sm font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors"
         >
-          Tampilkan Semua Karyawan
+          Show All Employees
         </button>
       </section>
     );
@@ -81,16 +81,16 @@ export function EmployeeTable({
 
   return (
     <section
-      aria-label="Tabel performa karyawan real-time"
+      aria-label="Real-time employee performance table"
       className="bg-white border border-slate-200 rounded-xl overflow-hidden"
     >
       <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-slate-900">
-            Performa Karyawan Real-Time ({selectedQuarter} {year})
+            Real-Time Employee Performance ({selectedQuarter} {year})
           </h2>
           <p className="text-sm text-slate-500 mt-0.5">
-            Klik &ldquo;Tracking & Nilai&rdquo; untuk melihat rincian bobot otomatis dan bukti kerja triwulan
+            Click &ldquo;Track & Score&rdquo; to see the automatic weight breakdown and the quarter's work evidence
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -101,11 +101,11 @@ export function EmployeeTable({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 transition-colors whitespace-nowrap"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Excel Mingguan Placement (.xlsx)</span>
+              <span>Placement Weekly Excel (.xlsx)</span>
             </button>
           )}
           <span className="text-sm text-slate-500 font-mono tabular-nums">
-            {rows.length} karyawan ditampilkan
+            {rows.length} employees shown
           </span>
         </div>
       </div>
@@ -121,7 +121,7 @@ export function EmployeeTable({
                   onClick={() => toggleSort('name')}
                   className="inline-flex items-center gap-1 hover:text-slate-900"
                 >
-                  <span>Karyawan & Jabatan</span>
+                  <span>Employee & Job Title</span>
                   <ArrowUpDown className="w-3 h-3" aria-hidden="true" />
                 </button>
               </th>
@@ -131,7 +131,7 @@ export function EmployeeTable({
                   onClick={() => toggleSort('division')}
                   className="inline-flex items-center gap-1 hover:text-slate-900"
                 >
-                  <span>Divisi</span>
+                  <span>Division</span>
                   <ArrowUpDown className="w-3 h-3" aria-hidden="true" />
                 </button>
               </th>
@@ -141,7 +141,7 @@ export function EmployeeTable({
                   onClick={() => toggleSort('logs')}
                   className="inline-flex items-center gap-1 hover:text-slate-900 ml-auto"
                 >
-                  <span>Bukti Kerja</span>
+                  <span>Work Evidence</span>
                   <ArrowUpDown className="w-3 h-3" aria-hidden="true" />
                 </button>
               </th>
@@ -151,25 +151,25 @@ export function EmployeeTable({
                   onClick={() => toggleSort('score')}
                   className="inline-flex items-center gap-1 hover:text-slate-900 ml-auto"
                 >
-                  <span>Skor Total</span>
+                  <span>Total Score</span>
                   <ArrowUpDown className="w-3 h-3" aria-hidden="true" />
                 </button>
               </th>
-              <th className="py-3 px-4">Kategori Penilaian</th>
+              <th className="py-3 px-4">Rating</th>
               <th className="py-3 px-4">Status</th>
-              <th className="py-3 px-4 text-right">Aksi</th>
+              <th className="py-3 px-4 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 text-sm">
             {sortedRows.map(({ employee, assessment, workLogCount }) => {
               const score = assessment?.totalScore ?? 0;
-              const category = assessment?.ratingCategory ?? 'Tidak Memuaskan (Poor)';
+              const category = assessment?.ratingCategory ?? 'Poor';
               const statusLabel =
                 assessment?.status === 'approved'
-                  ? 'Disetujui Atasan'
+                  ? 'Approved by Manager'
                   : assessment?.status === 'submitted'
-                    ? 'Menunggu Review'
-                    : 'Draft Triwulan';
+                    ? 'Awaiting Review'
+                    : 'Quarter Draft';
 
               return (
                 <tr key={employee.id} className="hover:bg-slate-50/80 transition-colors">
@@ -181,7 +181,7 @@ export function EmployeeTable({
                     {employee.divisionName}
                   </td>
                   <td className="py-3 px-4 text-right font-mono tabular-nums text-sm text-slate-700">
-                    {workLogCount} item
+                    {workLogCount} items
                   </td>
                   <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-slate-900">
                     {score.toFixed(2)}
@@ -197,16 +197,16 @@ export function EmployeeTable({
                       <button
                         type="button"
                         onClick={() => onInspectEmployee(employee.id)}
-                        aria-label={`Tracking dan nilai KPI ${employee.name}`}
+                        aria-label={`Track and score KPI for ${employee.name}`}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-md hover:bg-blue-100 transition-colors whitespace-nowrap"
                       >
                         <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Tracking & Nilai</span>
+                        <span>Track & Score</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => onExportEmployeePdf(employee.id)}
-                        aria-label={`Export PDF KPI ${employee.name}`}
+                        aria-label={`Export KPI PDF for ${employee.name}`}
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-md hover:bg-slate-50 transition-colors whitespace-nowrap"
                       >
                         <FileDown className="w-3.5 h-3.5" aria-hidden="true" />
@@ -225,13 +225,13 @@ export function EmployeeTable({
       <ul className="sm:hidden divide-y divide-slate-100">
         {sortedRows.map(({ employee, assessment, workLogCount }) => {
           const score = assessment?.totalScore ?? 0;
-          const category = assessment?.ratingCategory ?? 'Tidak Memuaskan (Poor)';
+          const category = assessment?.ratingCategory ?? 'Poor';
           const statusLabel =
             assessment?.status === 'approved'
-              ? 'Disetujui Atasan'
+              ? 'Approved by Manager'
               : assessment?.status === 'submitted'
-                ? 'Menunggu Review'
-                : 'Draft Triwulan';
+                ? 'Awaiting Review'
+                : 'Quarter Draft';
 
           return (
             <li key={employee.id} className="p-4 space-y-3">
@@ -248,7 +248,7 @@ export function EmployeeTable({
                     {score.toFixed(2)}
                   </div>
                   <div className="text-sm text-slate-500 font-mono tabular-nums">
-                    {workLogCount} bukti
+                    {workLogCount} evidence
                   </div>
                 </div>
               </div>
@@ -262,16 +262,16 @@ export function EmployeeTable({
                 <button
                   type="button"
                   onClick={() => onInspectEmployee(employee.id)}
-                  aria-label={`Tracking dan nilai KPI ${employee.name}`}
+                  aria-label={`Track and score KPI for ${employee.name}`}
                   className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-11 text-sm font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors"
                 >
                   <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Tracking & Nilai</span>
+                  <span>Track & Score</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onExportEmployeePdf(employee.id)}
-                  aria-label={`Export PDF KPI ${employee.name}`}
+                  aria-label={`Export KPI PDF for ${employee.name}`}
                   className="inline-flex items-center justify-center gap-1 px-3 py-2 min-h-11 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
                 >
                   <FileDown className="w-3.5 h-3.5" aria-hidden="true" />

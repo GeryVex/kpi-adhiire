@@ -26,7 +26,7 @@ export function ConfirmDialog({
   title,
   message,
   confirmLabel,
-  cancelLabel = 'Batal',
+  cancelLabel = 'Cancel',
   tone = 'default',
   requireTypedConfirmation,
   onConfirm,
@@ -62,11 +62,11 @@ export function ConfirmDialog({
         {requireTypedConfirmation !== undefined && (
           <div>
             <label htmlFor={`${titleId}-typed`} className="block text-sm text-slate-600 mb-1">
-              Ketik{' '}
+              Type{' '}
               <span className="font-mono font-semibold text-slate-900">
                 {requireTypedConfirmation}
               </span>{' '}
-              untuk melanjutkan
+              to continue
             </label>
             <input
               id={`${titleId}-typed`}

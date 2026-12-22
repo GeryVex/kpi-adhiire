@@ -48,14 +48,14 @@ test('all seed divisions have weights summing strictly to 100%', () => {
 });
 
 test('rating category maps exactly to Excel Skala Penilaian Kinerja', () => {
-  assert.equal(getRatingCategory(90), 'Baik (Good)');
-  assert.equal(getRatingCategory(81), 'Baik (Good)');
-  assert.equal(getRatingCategory(80.9), 'Cukup (Fair)');
-  assert.equal(getRatingCategory(71), 'Cukup (Fair)');
-  assert.equal(getRatingCategory(70.5), 'Kurang (Need Improvement)');
-  assert.equal(getRatingCategory(61), 'Kurang (Need Improvement)');
-  assert.equal(getRatingCategory(60), 'Tidak Memuaskan (Poor)');
-  assert.equal(getRatingCategory(42), 'Tidak Memuaskan (Poor)');
+  assert.equal(getRatingCategory(90), 'Good');
+  assert.equal(getRatingCategory(81), 'Good');
+  assert.equal(getRatingCategory(80.9), 'Fair');
+  assert.equal(getRatingCategory(71), 'Fair');
+  assert.equal(getRatingCategory(70.5), 'Needs Improvement');
+  assert.equal(getRatingCategory(61), 'Needs Improvement');
+  assert.equal(getRatingCategory(60), 'Poor');
+  assert.equal(getRatingCategory(42), 'Poor');
 });
 
 test('objective score calculation handles higher_is_better and lower_is_better accurately', () => {
@@ -76,7 +76,7 @@ test('weighted score and full assessment recalculation work end-to-end', () => {
   const updated = recalculateAssessment(placement, sample, workLogs, placementDeals);
 
   assert.ok(updated.totalScore >= 81 && updated.totalScore <= 90);
-  assert.equal(updated.ratingCategory, 'Baik (Good)');
+  assert.equal(updated.ratingCategory, 'Good');
 });
 
 test('dashboard summaries and quarterly trends aggregate across all 7 divisions', () => {
@@ -212,27 +212,27 @@ test('role scoping enforces self-only employee, division-only manager, summary-o
   assert.equal(canUserAccessEmployee(empRelic, { id: 'emp_audrey', divisionId: 'div_placement' }), false);
 });
 
-test('monthly attendance calculates fair_excused vs physical_strict accurately for Q4 Oktober (23 working days)', () => {
-  assert.deepEqual(getQuarterMonthNames('Q4'), ['Oktober', 'November', 'Desember']);
-  assert.equal(getDefaultWorkingDaysForMonth('Oktober'), 23);
+test('monthly attendance calculates fair_excused vs physical_strict accurately for Q4 October (23 working days)', () => {
+  assert.deepEqual(getQuarterMonthNames('Q4'), ['October', 'November', 'December']);
+  assert.equal(getDefaultWorkingDaysForMonth('October'), 23);
 
   // Karyawan A: 22 hari kerja, 1 sakit -> 0 Alpha -> Fair 100.0%, Strict 95.7%
   const empAFair = calculateMonthlyAttendanceMetrics(
-    { monthName: 'Oktober', totalWorkingDays: 23, presentDays: 22, sickDays: 1, annualLeaveDays: 0, lateCount: 0 },
+    { monthName: 'October', totalWorkingDays: 23, presentDays: 22, sickDays: 1, annualLeaveDays: 0, lateCount: 0 },
     'fair_excused'
   );
   assert.equal(empAFair.unexcusedAlphaDays, 0);
   assert.equal(empAFair.attendancePercent, 100);
 
   const empAStrict = calculateMonthlyAttendanceMetrics(
-    { monthName: 'Oktober', totalWorkingDays: 23, presentDays: 22, sickDays: 1, annualLeaveDays: 0, lateCount: 0 },
+    { monthName: 'October', totalWorkingDays: 23, presentDays: 22, sickDays: 1, annualLeaveDays: 0, lateCount: 0 },
     'physical_strict'
   );
   assert.equal(empAStrict.attendancePercent, 95.7);
 
   // Karyawan B: 23 hari kerja -> 100.0% in both modes
   const empBFair = calculateMonthlyAttendanceMetrics(
-    { monthName: 'Oktober', totalWorkingDays: 23, presentDays: 23, sickDays: 0, annualLeaveDays: 0, lateCount: 0 },
+    { monthName: 'October', totalWorkingDays: 23, presentDays: 23, sickDays: 0, annualLeaveDays: 0, lateCount: 0 },
     'fair_excused'
   );
   assert.equal(empBFair.unexcusedAlphaDays, 0);
@@ -240,14 +240,14 @@ test('monthly attendance calculates fair_excused vs physical_strict accurately f
 
   // Karyawan C: 20 hari kerja, 1 sakit, 1 cuti -> 1 Alpha -> Fair 95.7%, Strict 87.0%
   const empCFair = calculateMonthlyAttendanceMetrics(
-    { monthName: 'Oktober', totalWorkingDays: 23, presentDays: 20, sickDays: 1, annualLeaveDays: 1, lateCount: 0 },
+    { monthName: 'October', totalWorkingDays: 23, presentDays: 20, sickDays: 1, annualLeaveDays: 1, lateCount: 0 },
     'fair_excused'
   );
   assert.equal(empCFair.unexcusedAlphaDays, 1);
   assert.equal(empCFair.attendancePercent, 95.7);
 
   const empCStrict = calculateMonthlyAttendanceMetrics(
-    { monthName: 'Oktober', totalWorkingDays: 23, presentDays: 20, sickDays: 1, annualLeaveDays: 1, lateCount: 0 },
+    { monthName: 'October', totalWorkingDays: 23, presentDays: 20, sickDays: 1, annualLeaveDays: 1, lateCount: 0 },
     'physical_strict'
   );
   assert.equal(empCStrict.attendancePercent, 87);
@@ -255,7 +255,7 @@ test('monthly attendance calculates fair_excused vs physical_strict accurately f
   // Karyawan D: 22 hari kerja, 1 sakit tanpa keterangan -> 0 Alpha, tapi memotong persentase (95.7%) di kedua mode!
   const empDFair = calculateMonthlyAttendanceMetrics(
     {
-      monthName: 'Oktober',
+      monthName: 'October',
       totalWorkingDays: 23,
       presentDays: 22,
       sickDays: 0,
@@ -271,7 +271,7 @@ test('monthly attendance calculates fair_excused vs physical_strict accurately f
 
   // Late penalty reduces by 0.5% per late arrival
   const empLate = calculateMonthlyAttendanceMetrics(
-    { monthName: 'Oktober', totalWorkingDays: 23, presentDays: 23, sickDays: 0, unexcusedSickDays: 0, annualLeaveDays: 0, lateCount: 2 },
+    { monthName: 'October', totalWorkingDays: 23, presentDays: 23, sickDays: 0, unexcusedSickDays: 0, annualLeaveDays: 0, lateCount: 2 },
     'fair_excused'
   );
   assert.equal(empLate.attendancePercent, 99);
@@ -280,7 +280,7 @@ test('monthly attendance calculates fair_excused vs physical_strict accurately f
 test('quarterly attendance summary aggregates 3 months cleanly', () => {
   const record = buildDefaultAttendanceRecord('Q4', 100, 'fair_excused');
   record.months[0] = {
-    monthName: 'Oktober',
+    monthName: 'October',
     totalWorkingDays: 23,
     presentDays: 20,
     sickDays: 1,
@@ -408,7 +408,7 @@ test('Placement Admin Indicator #2 evaluates 7 weighted sub-indicators totaling 
   const theresiaQ4 = assessments.find(
     (a) => a.employeeId === 'emp_theresia' && a.quarter === 'Q4'
   )!;
-  assert.equal(theresiaQ4.ratingCategory, 'Baik (Good)');
+  assert.equal(theresiaQ4.ratingCategory, 'Good');
   const meisyaQ4 = assessments.find(
     (a) => a.employeeId === 'emp_meisya' && a.quarter === 'Q4'
   )!;
@@ -685,7 +685,7 @@ test('Placement prior-year TBA baseline (e.g. 20 / 100), multi-currency USD+IDR 
   assert.equal(tbaBreakdown.teamRenewalBoundAccounts, 20);
   assert.equal(tbaBreakdown.priorYearRenewalGap, 80);
   assert.equal(tbaBreakdown.items[2].actualValue, 20);
-  assert.match(tbaBreakdown.items[2].numeratorLabel, /20 \/ 100 akun 2025 \(sisa 80\)/);
+  assert.match(tbaBreakdown.items[2].numeratorLabel, /20 \/ 100 accounts 2025 \(80 left\)/);
 });
 
 test('Manual per-deal idrRate overrides the default reference rate for multi-currency IDR equivalent', () => {
@@ -836,7 +836,7 @@ test('Model A — Brokerage Income Realization memakai target TAHUNAN & akumulas
     year: 2027,
     indicatorEntries: [],
     totalScore: 0,
-    ratingCategory: 'Tidak Memuaskan (Poor)' as const,
+    ratingCategory: 'Poor' as const,
     managerNote: '',
     status: 'draft' as const,
     updatedAtIso: '2027-01-01T00:00:00.000Z',

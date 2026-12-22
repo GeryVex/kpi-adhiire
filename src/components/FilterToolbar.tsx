@@ -41,7 +41,7 @@ export function FilterToolbar({
   onOpenAddEmployee,
   allowAddEmployee = true,
   allowSearch = true,
-  allDivisionsLabel = 'Semua Divisi',
+  allDivisionsLabel = 'All Divisions',
 }: FilterToolbarProps) {
   const nextYear = (availableYears.length ? Math.max(...availableYears) : selectedYear) + 1;
   const hasMultipleDivisions = divisions.length > 1;
@@ -49,7 +49,7 @@ export function FilterToolbar({
 
   return (
     <section
-      aria-label="Filter dan kontrol workspace"
+      aria-label="Workspace filters and controls"
       className="no-print bg-white border-b border-slate-200"
     >
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-col gap-3">
@@ -59,7 +59,7 @@ export function FilterToolbar({
               {/* Mobile Division Select */}
               <div className="md:hidden w-full">
                 <label htmlFor="mobile-division-filter" className="sr-only">
-                  Filter Divisi
+                  Division Filter
                 </label>
                 <select
                   id="mobile-division-filter"
@@ -79,7 +79,7 @@ export function FilterToolbar({
               {/* Desktop Segmented Division Tabs */}
               <div
                 role="group"
-                aria-label="Filter Divisi"
+                aria-label="Division Filter"
                 className="hidden md:flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg"
               >
                 <button
@@ -111,7 +111,7 @@ export function FilterToolbar({
             </>
           ) : (
             <div className="text-sm font-semibold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-lg">
-              Divisi Binaan: {divisions[0]?.name ?? '—'}
+              Assigned Division: {divisions[0]?.name ?? '—'}
             </div>
           )}
 
@@ -120,18 +120,18 @@ export function FilterToolbar({
             {/* Year selector (fitur lihat KPI per-tahun) */}
             <div className="flex items-center gap-1.5">
               <label htmlFor="year-filter" className="sr-only">
-                Pilih Tahun
+                Select Year
               </label>
               <select
                 id="year-filter"
                 value={selectedYear}
                 onChange={(e) => onSelectYear(Number(e.target.value))}
                 className="px-2.5 py-1.5 text-sm font-mono font-semibold bg-slate-100 border border-transparent rounded-lg text-slate-900 focus:outline-none focus:border-blue-600"
-                aria-label="Tahun penilaian"
+                aria-label="Assessment year"
               >
                 {availableYears.map((year) => (
                   <option key={year} value={year}>
-                    Tahun {year}
+                    Year {year}
                   </option>
                 ))}
               </select>
@@ -139,29 +139,29 @@ export function FilterToolbar({
                 <button
                   type="button"
                   onClick={onOpenNextYear}
-                  title={`Buka tahun penilaian ${nextYear}`}
+                  title={`Open assessment year ${nextYear}`}
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 text-sm font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors whitespace-nowrap shrink-0"
                 >
                   <CalendarPlus className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Buka {nextYear}</span>
+                  <span>Open {nextYear}</span>
                 </button>
               )}
               {canDeleteSelectedYear && onDeleteSelectedYear && (
                 <button
                   type="button"
                   onClick={onDeleteSelectedYear}
-                  title={`Hapus tahun penilaian ${selectedYear}`}
+                  title={`Delete assessment year ${selectedYear}`}
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 text-sm font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition-colors whitespace-nowrap shrink-0"
                 >
                   <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Hapus {selectedYear}</span>
+                  <span>Delete {selectedYear}</span>
                 </button>
               )}
             </div>
 
             <div
               role="group"
-              aria-label="Pilih Triwulan"
+              aria-label="Select Quarter"
               className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg"
             >
               {QUARTERS.map((q) => (
@@ -187,7 +187,7 @@ export function FilterToolbar({
             {allowSearch ? (
               <div className="relative flex-1 min-w-[220px] max-w-md">
                 <label htmlFor="employee-search" className="sr-only">
-                  Cari nama atau jabatan karyawan
+                  Search employee name or job title
                 </label>
                 <Search
                   className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -198,7 +198,7 @@ export function FilterToolbar({
                   type="search"
                   value={searchQuery}
                   onChange={(e) => onSearchChange(e.target.value)}
-                  placeholder="Cari karyawan atau jabatan..."
+                  placeholder="Search employee or job title..."
                   className="w-full pl-9 pr-3 py-2 min-h-11 sm:min-h-0 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-blue-600"
                 />
               </div>
@@ -214,7 +214,7 @@ export function FilterToolbar({
                   className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
                 >
                   <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Tambah Karyawan</span>
+                  <span>Add Employee</span>
                 </button>
               )}
             </div>

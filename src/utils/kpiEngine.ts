@@ -121,23 +121,23 @@ export interface RatingScaleRow {
 export const RATING_SCALE: RatingScaleRow[] = [
   {
     range: '81 - 90',
-    category: 'Baik (Good)',
-    description: 'Mencapai target dengan kualitas tinggi',
+    category: 'Good',
+    description: 'Meets targets with high quality',
   },
   {
     range: '71 - 80',
-    category: 'Cukup (Fair)',
-    description: 'Mencapai sebagian besar target',
+    category: 'Fair',
+    description: 'Meets most targets',
   },
   {
     range: '61 - 70',
-    category: 'Kurang (Need Improvement)',
-    description: 'Di bawah target',
+    category: 'Needs Improvement',
+    description: 'Below target',
   },
   {
     range: '<= 60',
-    category: 'Tidak Memuaskan (Poor)',
-    description: 'Jauh di bawah standar',
+    category: 'Poor',
+    description: 'Well below standard',
   },
 ];
 
@@ -150,10 +150,10 @@ export function roundTo(value: number, decimals = 2): number {
  * Maps a numeric KPI score (0-90/100) to the exact Excel rating category.
  */
 export function getRatingCategory(score: number): RatingCategory {
-  if (score >= 81) return 'Baik (Good)';
-  if (score >= 71) return 'Cukup (Fair)';
-  if (score >= 61) return 'Kurang (Need Improvement)';
-  return 'Tidak Memuaskan (Poor)';
+  if (score >= 81) return 'Good';
+  if (score >= 71) return 'Fair';
+  if (score >= 61) return 'Needs Improvement';
+  return 'Poor';
 }
 
 export function getRatingDescription(category: RatingCategory): string {
@@ -418,10 +418,10 @@ export function formatCurrencyAmount(
   if (currency === 'IDR') {
     if (compact) {
       if (Math.abs(safe) >= 1_000_000_000) {
-        return `Rp ${roundTo(safe / 1_000_000_000, 2)} M`;
+        return `Rp ${roundTo(safe / 1_000_000_000, 2)} B`;
       }
       if (Math.abs(safe) >= 1_000_000) {
-        return `Rp ${roundTo(safe / 1_000_000, 1)} Jt`;
+        return `Rp ${roundTo(safe / 1_000_000, 1)} M`;
       }
     }
     return `Rp ${Math.round(safe).toLocaleString('id-ID')}`;
@@ -638,22 +638,22 @@ export function evaluatePlacementDealBreakdown(
     brokerageAnnualTarget > 0
       ? `${formatCurrencyAmount(cumulativeActualBrokerageIdr, 'IDR', true)} / ${formatCurrencyAmount(brokerageAnnualTarget, 'IDR', true)}${ytdSuffix}`
       : totalTargetBrokerage <= 0
-        ? 'Belum ada target brokerage'
+        ? 'No brokerage target yet'
         : hasMixedCurrencies
           ? `Eq. ${formatCurrencyAmount(totalActualBrokerage, 'IDR', true)} / ${formatCurrencyAmount(totalTargetBrokerage, 'IDR', true)}`
           : `${formatCurrencyAmount(totalActualBrokerage, primaryCurrency, true)} / ${formatCurrencyAmount(totalTargetBrokerage, primaryCurrency, true)}`;
 
   const renewalFormulaSummary =
     priorYearRenewalBaseline > 0
-      ? 'Renewal Bound Tim Placement ÷ Keseluruhan Akun Renewal Tahun Lalu (2025)'
-      : 'Jumlah Akun Renewal Bound ÷ Total Akun Renewal';
+      ? 'Placement team Renewal Bound ÷ Total prior-year Renewal accounts (2025)'
+      : 'Renewal Bound accounts ÷ Total Renewal accounts';
 
   const renewalNumeratorLabel =
     priorYearRenewalBaseline > 0
-      ? `${teamRenewalBoundAccounts} / ${priorYearRenewalBaseline} akun 2025 (${priorYearRenewalGap > 0 ? `sisa ${priorYearRenewalGap}` : 'terpenuhi'})`
+      ? `${teamRenewalBoundAccounts} / ${priorYearRenewalBaseline} accounts 2025 (${priorYearRenewalGap > 0 ? `${priorYearRenewalGap} left` : 'met'})`
       : renewalAccounts > 0
         ? `${renewalBoundAccounts} / ${renewalAccounts} Renewal Bound`
-        : 'Belum ada akun Renewal';
+        : 'No Renewal accounts yet';
 
   const rawDefs: Array<{
     key: PlacementDealBreakdownItem['key'];
@@ -672,9 +672,9 @@ export function evaluatePlacementDealBreakdown(
       actualValue: brokerageActual,
       formulaSummary:
         brokerageAnnualTarget > 0
-          ? 'Akumulasi Brokerage Income (YTD) ÷ Target Brokerage Income Tahunan'
+          ? 'Cumulative Brokerage Income (YTD) ÷ Annual Brokerage Income Target'
           : hasMixedCurrencies
-            ? 'Actual ÷ Target Brokerage Income (dikonversi ekuivalen IDR)'
+            ? 'Actual ÷ Target Brokerage Income (converted to IDR equivalent)'
             : 'Total Actual Brokerage Income ÷ Total Target Brokerage Income',
       numeratorLabel: brokerageNumeratorLabel,
     },
@@ -684,9 +684,9 @@ export function evaluatePlacementDealBreakdown(
       weight: wPlacementHit,
       targetValue: tPlacementHit,
       actualValue: placementHitActual,
-      formulaSummary: 'Jumlah Akun Status Bound ÷ Total Akun Placement',
+      formulaSummary: 'Bound accounts ÷ Total Placement accounts',
       numeratorLabel:
-        totalAccounts > 0 ? `${boundAccounts} / ${totalAccounts} akun Bound` : 'Belum ada akun',
+        totalAccounts > 0 ? `${boundAccounts} / ${totalAccounts} Bound accounts` : 'No accounts yet',
     },
     {
       key: 'renewal_hit',
@@ -706,8 +706,8 @@ export function evaluatePlacementDealBreakdown(
       formulaSummary: 'Total Placed Capacity (%) ÷ Total Requested Capacity (%)',
       numeratorLabel:
         totalRequestedCapacity > 0
-          ? `${roundTo(totalPlacedCapacity, 1)}% / ${roundTo(totalRequestedCapacity, 1)}% kapasitas`
-          : 'Belum ada kapasitas',
+          ? `${roundTo(totalPlacedCapacity, 1)}% / ${roundTo(totalRequestedCapacity, 1)}% capacity`
+          : 'No capacity yet',
     },
   ];
 
@@ -872,7 +872,7 @@ export function evaluateIndicatorEntry(
 
   // If quantitative quarterly logs exist for this indicator, compute weighted average or sum-vs-target
   if (indicatorLogs.length > 0) {
-    const isRateUnit = indicator.unit === '%' || indicator.unit.toLowerCase().includes('hari');
+    const isRateUnit = indicator.unit === '%' || indicator.unit.toLowerCase().includes('day');
     if (isRateUnit) {
       const avgActual =
         indicatorLogs.reduce((acc, log) => acc + log.metricActual, 0) / indicatorLogs.length;
@@ -958,7 +958,7 @@ export function recalculateAssessment(
         )
       : 0;
   const brokerageCumulativeLabel =
-    currentQuarterIndex <= 0 ? assessment.quarter : `YTD s/d ${assessment.quarter}`;
+    currentQuarterIndex <= 0 ? assessment.quarter : `YTD through ${assessment.quarter}`;
 
   const nextEntries: IndicatorEntry[] = division.indicators.map((ind) => {
     const existing = entryMap.get(ind.id) ?? {
@@ -1057,13 +1057,13 @@ export function computeDivisionSummaries(
       divisionCode: div.code,
       employeeCount: divEmployees.length,
       averageScore: avg,
-      baikCount: divAssessments.filter((a) => a.ratingCategory === 'Baik (Good)').length,
-      cukupCount: divAssessments.filter((a) => a.ratingCategory === 'Cukup (Fair)').length,
+      baikCount: divAssessments.filter((a) => a.ratingCategory === 'Good').length,
+      cukupCount: divAssessments.filter((a) => a.ratingCategory === 'Fair').length,
       kurangCount: divAssessments.filter(
-        (a) => a.ratingCategory === 'Kurang (Need Improvement)'
+        (a) => a.ratingCategory === 'Needs Improvement'
       ).length,
       poorCount: divAssessments.filter(
-        (a) => a.ratingCategory === 'Tidak Memuaskan (Poor)'
+        (a) => a.ratingCategory === 'Poor'
       ).length,
     };
   });
@@ -1112,11 +1112,11 @@ export function getIndicatorOwnerRole(indicator: KpiIndicator): IndicatorOwnerRo
 export function getIndicatorOwnerLabel(ownerRole: IndicatorOwnerRole): string {
   switch (ownerRole) {
     case 'hr':
-      return 'Diisi oleh HR';
+      return 'Entered by HR';
     case 'employee':
-      return 'Diisi & Upload oleh Karyawan';
+      return 'Entered & uploaded by Employee';
     case 'manager':
-      return 'Diisi & Dinilai oleh Atasan';
+      return 'Entered & scored by Manager';
   }
 }
 
@@ -1252,52 +1252,52 @@ export function getRoleDisplayLabel(role: PortalRole): string {
     case 'hr':
       return 'HR (Master)';
     case 'director':
-      return 'Direktur';
+      return 'Director';
     case 'manager':
-      return 'Atasan Divisi';
+      return 'Division Manager';
     case 'employee':
-      return 'Karyawan';
+      return 'Employee';
   }
 }
 
 export function getQuarterMonthNames(quarter: Quarter): [string, string, string] {
   switch (quarter) {
     case 'Q1':
-      return ['Januari', 'Februari', 'Maret'];
+      return ['January', 'February', 'March'];
     case 'Q2':
-      return ['April', 'Mei', 'Juni'];
+      return ['April', 'May', 'June'];
     case 'Q3':
-      return ['Juli', 'Agustus', 'September'];
+      return ['July', 'August', 'September'];
     case 'Q4':
-      return ['Oktober', 'November', 'Desember'];
+      return ['October', 'November', 'December'];
   }
 }
 
 export function getDefaultWorkingDaysForMonth(monthName: string): number {
   switch (monthName) {
-    case 'Januari':
+    case 'January':
       return 21;
-    case 'Februari':
+    case 'February':
       return 20;
-    case 'Maret':
+    case 'March':
       return 21;
     case 'April':
       return 21;
-    case 'Mei':
+    case 'May':
       return 19;
-    case 'Juni':
+    case 'June':
       return 21;
-    case 'Juli':
+    case 'July':
       return 23;
-    case 'Agustus':
+    case 'August':
       return 20;
     case 'September':
       return 22;
-    case 'Oktober':
+    case 'October':
       return 23;
     case 'November':
       return 21;
-    case 'Desember':
+    case 'December':
       return 22;
     default:
       return 22;
@@ -1509,7 +1509,7 @@ export function applyCompanyAchievementScore(
     if (!div) return asmt;
 
     const companyIndicator = div.indicators.find((ind) =>
-      ind.name.toLowerCase().includes('pencapaian perusahaan')
+      ind.name.toLowerCase().includes('company achievement')
     );
     if (!companyIndicator) return asmt;
 
@@ -1520,7 +1520,7 @@ export function applyCompanyAchievementScore(
             actualValue: safeVal,
             feedbackAtasan:
               entry.feedbackAtasan ||
-              `Sinkronisasi Pencapaian Perusahaan ${quarter} (${safeVal}%).`,
+              `Company Achievement ${quarter} synced (${safeVal}%).`,
           }
         : entry
     );

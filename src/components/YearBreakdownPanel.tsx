@@ -41,13 +41,13 @@ export function YearBreakdownPanel({
 
   return (
     <section
-      aria-label="Rekap KPI tahunan (YTD)"
+      aria-label="Annual KPI recap (YTD)"
       className="bg-white border border-slate-200 rounded-xl p-4 space-y-4"
     >
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2">
           <CalendarRange className="w-4 h-4 text-blue-700" aria-hidden="true" />
-          <h2 className="text-sm font-bold text-slate-900">Rekap Tahunan (YTD)</h2>
+          <h2 className="text-sm font-bold text-slate-900">Annual Recap (YTD)</h2>
         </div>
         <span className="text-[11px] text-slate-500">{scopeLabel}</span>
       </div>
@@ -69,7 +69,7 @@ export function YearBreakdownPanel({
               }`}
             >
               <div className="text-[11px] font-mono font-semibold text-slate-500">
-                Tahun {item.year}
+                Year {item.year}
               </div>
               <div
                 className={`text-xl font-bold font-mono tabular-nums ${scoreTone(item.annualAvg)}`}
@@ -78,8 +78,8 @@ export function YearBreakdownPanel({
               </div>
               <div className="text-[11px] text-slate-500">
                 {item.assessedQuarters > 0
-                  ? `${item.assessedQuarters}/4 triwulan dinilai`
-                  : 'Belum ada data'}
+                  ? `${item.assessedQuarters}/4 quarters assessed`
+                  : 'No data yet'}
               </div>
             </button>
           );
@@ -90,7 +90,7 @@ export function YearBreakdownPanel({
       {current && (
         <div>
           <div className="text-[11px] font-semibold text-slate-600 mb-2">
-            Rincian Triwulan {selectedYear}
+            Quarterly Breakdown {selectedYear}
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {current.quarters.map((point) => {
@@ -116,8 +116,8 @@ export function YearBreakdownPanel({
                   </div>
                   <div className="text-[11px] text-slate-500">
                     {point.assessedCount > 0
-                      ? `${point.assessedCount} dinilai`
-                      : 'Belum dinilai'}
+                      ? `${point.assessedCount} assessed`
+                      : 'Not assessed'}
                   </div>
                 </div>
               );
@@ -125,7 +125,7 @@ export function YearBreakdownPanel({
           </div>
           <div className="mt-3 flex items-center justify-between rounded-lg bg-slate-900 px-3 py-2">
             <span className="text-sm font-medium text-slate-200">
-              Rata-rata Tahunan {selectedYear} (YTD)
+              Annual Average {selectedYear} (YTD)
             </span>
             <span className="text-lg font-bold font-mono tabular-nums text-white">
               {current.annualAvg.toFixed(2)}
