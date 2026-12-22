@@ -161,7 +161,7 @@ export function LoginView({
               >
                 <Icon className="h-5 w-5 text-white" aria-hidden="true" />
                 <div className="mt-2 text-xs font-semibold text-white">{title}</div>
-                <div className="mt-0.5 text-[10px] text-indigo-200">{subtitle}</div>
+                <div className="mt-0.5 text-[11px] text-indigo-200">{subtitle}</div>
               </div>
             ))}
           </div>
@@ -445,7 +445,7 @@ export function LoginView({
                 <span className="font-medium text-slate-700">Hubungi HR Master</span>
               </p>
 
-              <p className="text-center text-[11px] text-slate-400">
+              <p className="text-center text-[11px] text-slate-500">
                 © {new Date().getFullYear()} KPI Pulse · PT Adhilintas Reinsurance Brokers.
               </p>
             </form>

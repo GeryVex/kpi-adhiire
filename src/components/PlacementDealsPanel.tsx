@@ -858,7 +858,7 @@ export function PlacementDealsPanel({
                     {item.numeratorLabel}
                   </div>
                   {item.key === 'renewal_hit' && (
-                    <div className="text-[10px] font-mono text-slate-500">
+                    <div className="text-[11px] font-mono text-slate-500">
                       Tim {breakdown.teamRenewalBoundAccounts} Bound ({employee.name}:{' '}
                       {breakdown.renewalBoundAccounts}) ·{' '}
                       {breakdown.renewalBaselineSource === 'prior_year_tba_target'
@@ -1451,34 +1451,34 @@ export function PlacementDealsPanel({
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs shrink-0">
                   <div className="bg-white border border-slate-200 rounded-lg px-3 py-2">
-                    <div className="text-[10px] text-slate-500">Tersedia Direbut</div>
+                    <div className="text-[11px] text-slate-500">Tersedia Direbut</div>
                     <div className="font-mono font-bold text-sm text-blue-700 tabular-nums">
                       {availablePoolCount} akun
                     </div>
-                    <div className="text-[10px] text-slate-500">
+                    <div className="text-[11px] text-slate-500">
                       {claimedPoolCount} sudah diambil
                     </div>
                   </div>
                   <div className="bg-white border border-slate-200 rounded-lg px-3 py-2">
-                    <div className="text-[10px] text-slate-500">Bound Tim {assessment.year}</div>
+                    <div className="text-[11px] text-slate-500">Bound Tim {assessment.year}</div>
                     <div className="font-mono font-bold text-sm text-emerald-700 tabular-nums">
                       {breakdown.teamRenewalBoundAccounts} akun
                     </div>
-                    <div className="text-[10px] text-slate-500">
+                    <div className="text-[11px] text-slate-500">
                       {employee.name}: {breakdown.renewalBoundAccounts} Bound
                     </div>
                   </div>
                   <div className="bg-white border border-slate-200 rounded-lg px-3 py-2">
-                    <div className="text-[10px] text-slate-500">Baseline Pool {priorYearYear}</div>
+                    <div className="text-[11px] text-slate-500">Baseline Pool {priorYearYear}</div>
                     <div className="font-mono font-bold text-sm text-slate-900 tabular-nums">
                       {breakdown.priorYearRenewalBaseline} akun
                     </div>
-                    <div className="text-[10px] text-slate-500">
+                    <div className="text-[11px] text-slate-500">
                       Sisa belum Bound: {breakdown.priorYearRenewalGap}
                     </div>
                   </div>
                   <div className="bg-white border border-slate-200 rounded-lg px-3 py-2">
-                    <div className="text-[10px] text-slate-500">Renewal Hit Ratio (Tim)</div>
+                    <div className="text-[11px] text-slate-500">Renewal Hit Ratio (Tim)</div>
                     <div className="font-mono font-bold text-sm text-blue-700 tabular-nums">
                       {breakdown.items[2]?.actualValue !== null
                         ? `${breakdown.items[2].actualValue.toFixed(1)}%`

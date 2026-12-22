@@ -76,7 +76,7 @@ export function YearBreakdownPanel({
               >
                 {item.annualAvg.toFixed(2)}
               </div>
-              <div className="text-[10px] text-slate-500">
+              <div className="text-[11px] text-slate-500">
                 {item.assessedQuarters > 0
                   ? `${item.assessedQuarters}/4 triwulan dinilai`
                   : 'Belum ada data'}
@@ -114,7 +114,7 @@ export function YearBreakdownPanel({
                   >
                     {point.averageScore.toFixed(2)}
                   </div>
-                  <div className="text-[10px] text-slate-500">
+                  <div className="text-[11px] text-slate-500">
                     {point.assessedCount > 0
                       ? `${point.assessedCount} dinilai`
                       : 'Belum dinilai'}
