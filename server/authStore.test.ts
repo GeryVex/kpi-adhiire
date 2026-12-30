@@ -1005,6 +1005,14 @@ test('HR Master can edit an account username; normalized, unique, and usable for
       () => store.updateUserAccount(relicActor, 'usr_emp_relic', { username: 'hacker' }),
       (err: unknown) => err instanceof HttpError && err.statusCode === 403
     );
+
+    // Email-style usernames are allowed: "@" and "+" survive normalization and work for login.
+    const emailUser = store.updateUserAccount(hrActor, 'usr_emp_relic', {
+      username: 'Relic.Hadiyan+KPI@example.com',
+    });
+    assert.equal(emailUser.username, 'relic.hadiyan+kpi@example.com');
+    const emailLogin = store.login('relic.hadiyan+kpi@example.com', 'RelicPass99!');
+    assert.equal(emailLogin.user.id, 'usr_emp_relic');
   } finally {
     if (prevMasterPass === undefined) delete process.env.HR_MASTER_PASSWORD;
     else process.env.HR_MASTER_PASSWORD = prevMasterPass;

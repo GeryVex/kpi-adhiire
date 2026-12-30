@@ -207,7 +207,8 @@ function getSessionSecretKey(): Buffer {
 }
 
 export function normalizeUsername(raw: string): string {
-  return raw.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+  // Allows plain handles and email-style usernames (e.g. name@company.com).
+  return raw.trim().toLowerCase().replace(/[^a-z0-9._@+-]/g, '');
 }
 
 export function hashPassword(password: string): string {
