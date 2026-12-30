@@ -135,6 +135,8 @@ export function EmployeeKpiDetail({
   // supaya Manager Panel tidak jadi gulungan raksasa; dibuka lewat toggle atau
   // tautan "Manage & Verify Placement Table" di matriks indikator.
   const [placementOpen, setPlacementOpen] = useState(false);
+  // Tabel referensi skala nilai (statis) juga disembunyikan default.
+  const [ratingScaleOpen, setRatingScaleOpen] = useState(false);
 
   const openPlacementDetail = () => {
     setPlacementOpen(true);
@@ -1069,9 +1071,28 @@ export function EmployeeKpiDetail({
 
         <section className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 space-y-5">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900 mb-3">
-              Performance Rating Scale (Excel Standard)
-            </h2>
+            <button
+              type="button"
+              onClick={() => setRatingScaleOpen((v) => !v)}
+              aria-expanded={ratingScaleOpen}
+              className="w-full flex items-center justify-between gap-2 mb-3 text-left focus-visible:outline-2 focus-visible:outline-blue-600 rounded"
+            >
+              <h2 className="text-sm font-semibold text-slate-900">
+                Performance Rating Scale (Excel Standard)
+              </h2>
+              <span className="inline-flex items-center gap-1 text-sm font-medium text-blue-700 shrink-0">
+                <span className="hidden sm:inline">
+                  {ratingScaleOpen ? 'Hide' : 'Show'}
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform motion-reduce:transition-none ${
+                    ratingScaleOpen ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </span>
+            </button>
+            {ratingScaleOpen && (
             <table className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-slate-500">
@@ -1094,6 +1115,7 @@ export function EmployeeKpiDetail({
                 ))}
               </tbody>
             </table>
+            )}
           </div>
 
           <div>
