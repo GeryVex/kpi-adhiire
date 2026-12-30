@@ -1231,3 +1231,73 @@ test('Target Brokerage Income tahunan: hanya Atasan/HR yang bisa set, disimpan p
     }
   }
 });
+
+test('Only the HR Master can add an employee; Director, Manager, and Staff are forbidden', () => {
+  const prevMasterPass = process.env.HR_MASTER_PASSWORD;
+  delete process.env.HR_MASTER_PASSWORD;
+  try {
+    const store = new KpiServerStore({ persistToDisk: false });
+    const hrSession = store.claimHrMaster({
+      displayName: 'HR Master',
+      username: 'hr',
+      password: 'MasterPass99!',
+    });
+    const hrActor = store.getUserById(hrSession.user.id)!;
+
+    // Activate the Director and the Head of Placement so they can log in
+    store.updateUserAccount(hrActor, 'usr_direktur', { newPassword: 'DirPass99!' });
+    store.updateUserAccount(hrActor, 'usr_mgr_syah', { newPassword: 'SyahPass99!' });
+    store.updateUserAccount(hrActor, 'usr_emp_relic', { newPassword: 'RelicPass99!' });
+
+    // HR Master can add an employee to any division
+    const created = store.createEmployee(hrActor, {
+      name: 'New Placement Hire',
+      roleTitle: 'Placement Officer',
+      divisionId: 'div_placement',
+    });
+    assert.equal(created.employee.name, 'New Placement Hire');
+    assert.equal(created.employee.divisionId, 'div_placement');
+
+    // A Manager (Head of Placement) can no longer add an employee, even to their own division
+    const syahActor = store.getUserById(store.login('syah', 'SyahPass99!').user.id)!;
+    assert.throws(
+      () =>
+        store.createEmployee(syahActor, {
+          name: 'Blocked Manager Hire',
+          roleTitle: 'Placement Officer',
+          divisionId: 'div_placement',
+        }),
+      (err: unknown) => err instanceof HttpError && err.statusCode === 403
+    );
+
+    // The Director is also forbidden
+    const dirActor = store.getUserById(store.login('direktur', 'DirPass99!').user.id)!;
+    assert.throws(
+      () =>
+        store.createEmployee(dirActor, {
+          name: 'Blocked Director Hire',
+          roleTitle: 'Analyst',
+          divisionId: 'div_placement',
+        }),
+      (err: unknown) => err instanceof HttpError && err.statusCode === 403
+    );
+
+    // Staff is forbidden
+    const relicActor = store.getUserById(store.login('relic', 'RelicPass99!').user.id)!;
+    assert.throws(
+      () =>
+        store.createEmployee(relicActor, {
+          name: 'Blocked Staff Hire',
+          roleTitle: 'Analyst',
+          divisionId: 'div_placement',
+        }),
+      (err: unknown) => err instanceof HttpError && err.statusCode === 403
+    );
+  } finally {
+    if (prevMasterPass === undefined) {
+      delete process.env.HR_MASTER_PASSWORD;
+    } else {
+      process.env.HR_MASTER_PASSWORD = prevMasterPass;
+    }
+  }
+});

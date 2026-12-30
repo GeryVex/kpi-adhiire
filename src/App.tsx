@@ -1133,8 +1133,7 @@ function KpiDashboardContent() {
           onSearchChange={setSearchQuery}
           onOpenAddEmployee={() => setShowAddEmployee(true)}
           allowAddEmployee={
-            activeTab === 'overview' &&
-            (currentUser.role === 'hr' || currentUser.role === 'manager')
+            activeTab === 'overview' && currentUser.role === 'hr'
           }
           allowSearch={activeTab === 'overview' && currentUser.role !== 'director'}
           showDivisionFilter={activeTab === 'overview'}

@@ -2938,14 +2938,8 @@ export class KpiServerStore {
     actor: StoredUserRecord,
     payload: { name: string; roleTitle: string; divisionId: string }
   ): { employee: EmployeeRecord; assessments: QuarterlyAssessment[] } {
-    if (actor.role !== 'hr' && actor.role !== 'manager') {
-      throw new HttpError(403, 'You are not authorized to add an employee.');
-    }
-    if (
-      actor.role === 'manager' &&
-      !actor.assignedDivisionIds.includes(payload.divisionId)
-    ) {
-      throw new HttpError(403, 'You can only add employees to your own division.');
+    if (actor.role !== 'hr') {
+      throw new HttpError(403, 'Only the HR Master can add an employee.');
     }
     const div = this.state.divisions.find((d) => d.id === payload.divisionId);
     if (!div) {
