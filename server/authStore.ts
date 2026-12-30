@@ -300,6 +300,12 @@ export function toPublicUser(user: StoredUserRecord): UserAccountPublic {
   };
 }
 
+// Bootstrap login accounts for a brand-new, empty store only. Display names use
+// generic role titles instead of real personal names (this repository is
+// public). Real names live solely in the permanent database (Supabase) and are
+// edited there via the HR Master "Accounts & Access" panel; on an existing
+// store the persisted accounts are loaded from the database and these
+// placeholders are ignored.
 function buildInitialDirectoryUsers(): StoredUserRecord[] {
   const now = new Date().toISOString();
   const baseAccounts: StoredUserRecord[] = [
@@ -328,7 +334,7 @@ function buildInitialDirectoryUsers(): StoredUserRecord[] {
     {
       id: 'usr_mgr_erica',
       username: 'erica',
-      displayName: 'Erica Gabrielle (CFO)',
+      displayName: 'CFO',
       role: 'manager',
       assignedDivisionIds: [
         'div_finance',
@@ -344,7 +350,7 @@ function buildInitialDirectoryUsers(): StoredUserRecord[] {
     {
       id: 'usr_mgr_syah',
       username: 'syah',
-      displayName: 'Syah Putra Muhamad Iqbal',
+      displayName: 'Head of Placement',
       role: 'manager',
       assignedDivisionIds: ['div_placement', 'div_placement_admin'],
       assignedEmployeeId: null,
@@ -355,7 +361,7 @@ function buildInitialDirectoryUsers(): StoredUserRecord[] {
     {
       id: 'usr_mgr_juwita',
       username: 'juwita',
-      displayName: 'Juwita Saputri',
+      displayName: 'Head of Claim',
       role: 'manager',
       assignedDivisionIds: ['div_claim'],
       assignedEmployeeId: null,
@@ -366,7 +372,7 @@ function buildInitialDirectoryUsers(): StoredUserRecord[] {
     {
       id: 'usr_mgr_elisha',
       username: 'elisha',
-      displayName: 'Elisha Lydia Sagara',
+      displayName: 'Finance Division Head',
       role: 'manager',
       assignedDivisionIds: ['div_finance'],
       assignedEmployeeId: null,
@@ -377,7 +383,7 @@ function buildInitialDirectoryUsers(): StoredUserRecord[] {
     {
       id: 'usr_mgr_ade',
       username: 'ade',
-      displayName: 'Ade Muhammad Syarif',
+      displayName: 'Accounting Division Head',
       role: 'manager',
       assignedDivisionIds: ['div_accounting'],
       assignedEmployeeId: null,

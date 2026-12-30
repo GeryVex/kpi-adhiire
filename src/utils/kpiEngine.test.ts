@@ -188,7 +188,7 @@ test('role scoping enforces self-only employee, division-only manager, summary-o
   assert.equal(getVisibleEmployeesForUser(SEED_EMPLOYEES, dirUser).length, 0);
   assert.equal(canUserAccessEmployee(dirUser, SEED_EMPLOYEES[0]), false);
 
-  // Syah Putra sees ONLY Placement & Placement Admin staff (6 employees), never Finance/Accounting/Claim
+  // The Head of Placement sees ONLY Placement & Placement Admin staff (6 employees), never Finance/Accounting/Claim
   const syahDivs = getVisibleDivisionsForUser(SEED_DIVISIONS, syahMgr, SEED_EMPLOYEES);
   assert.deepEqual(
     syahDivs.map((d) => d.id),
@@ -399,7 +399,7 @@ test('Placement Admin Indicator #2 evaluates 7 weighted sub-indicators totaling 
   assert.equal(entry.objectiveScore, 85);
   assert.equal(entry.actualValue, 100);
 
-  // Seed data generates all 7 sub-indicator logs per quarter for Theresia & Meisya
+  // Seed data generates all 7 sub-indicator logs per quarter for the two Placement Admin staff
   const { assessments, workLogs } = buildSeedAssessmentsAndLogs();
   const theresiaQ4Logs = workLogs.filter(
     (l) => l.employeeId === 'emp_theresia' && l.quarter === 'Q4' && l.indicatorId === 'pa_2'

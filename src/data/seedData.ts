@@ -885,11 +885,16 @@ export const SEED_DIVISIONS: DivisionTemplate[] = [
   },
 ];
 
+// Placeholder roster used only to bootstrap a brand-new, empty store. Real
+// employee names are NOT stored in source code (this repository is public):
+// they live solely in the permanent database (Supabase) and are entered/edited
+// there via the HR Master "Accounts & Access" panel. On an existing store the
+// real names are loaded from the database and these placeholders are ignored.
 export const SEED_EMPLOYEES: EmployeeRecord[] = [
   // Placement (4 staff)
   {
     id: 'emp_relic',
-    name: 'Relic Hadiyan',
+    name: 'Placement Staff 1',
     roleTitle: 'Placement Staff',
     divisionId: 'div_placement',
     divisionName: 'Placement',
@@ -897,7 +902,7 @@ export const SEED_EMPLOYEES: EmployeeRecord[] = [
   },
   {
     id: 'emp_hanzholah',
-    name: 'Muhammad Hanzholah Ar Ramadhani',
+    name: 'Placement Staff 2',
     roleTitle: 'Placement Staff',
     divisionId: 'div_placement',
     divisionName: 'Placement',
@@ -905,7 +910,7 @@ export const SEED_EMPLOYEES: EmployeeRecord[] = [
   },
   {
     id: 'emp_azmi_rizky',
-    name: 'Azmi Rizky Rahman Putra',
+    name: 'Placement Staff 3',
     roleTitle: 'Placement Staff',
     divisionId: 'div_placement',
     divisionName: 'Placement',
@@ -913,7 +918,7 @@ export const SEED_EMPLOYEES: EmployeeRecord[] = [
   },
   {
     id: 'emp_audrey',
-    name: 'Audrey Tabitha Ariani Pasaribu',
+    name: 'Placement Staff 4',
     roleTitle: 'Placement Staff',
     divisionId: 'div_placement',
     divisionName: 'Placement',
@@ -922,7 +927,7 @@ export const SEED_EMPLOYEES: EmployeeRecord[] = [
   // Placement Admin (2)
   {
     id: 'emp_theresia',
-    name: 'Theresia Anggita Dian Sekarani',
+    name: 'Placement Admin Staff 1',
     roleTitle: 'Admin Placement Staff',
     divisionId: 'div_placement_admin',
     divisionName: 'Placement Admin',
@@ -930,7 +935,7 @@ export const SEED_EMPLOYEES: EmployeeRecord[] = [
   },
   {
     id: 'emp_meisya',
-    name: 'Meisya Wulandari',
+    name: 'Placement Admin Staff 2',
     roleTitle: 'Admin Placement Staff',
     divisionId: 'div_placement_admin',
     divisionName: 'Placement Admin',
@@ -939,7 +944,7 @@ export const SEED_EMPLOYEES: EmployeeRecord[] = [
   // Claim (2 staff)
   {
     id: 'emp_robby',
-    name: 'Robby Farizky',
+    name: 'Claim Staff 1',
     roleTitle: 'Claim Staff',
     divisionId: 'div_claim',
     divisionName: 'Claim',
@@ -947,7 +952,7 @@ export const SEED_EMPLOYEES: EmployeeRecord[] = [
   },
   {
     id: 'emp_felicia',
-    name: 'Felicia Catherine Genesia M',
+    name: 'Claim Staff 2',
     roleTitle: 'Claim Staff',
     divisionId: 'div_claim',
     divisionName: 'Claim',
@@ -956,7 +961,7 @@ export const SEED_EMPLOYEES: EmployeeRecord[] = [
   // Finance (2 staff)
   {
     id: 'emp_lidya',
-    name: 'Lidya Aprilia Litamahuputty',
+    name: 'Finance Staff 1',
     roleTitle: 'Finance & Credit Control Staff',
     divisionId: 'div_finance',
     divisionName: 'Finance',
@@ -964,7 +969,7 @@ export const SEED_EMPLOYEES: EmployeeRecord[] = [
   },
   {
     id: 'emp_andi',
-    name: 'Andi Yusuf Indra Dewa',
+    name: 'Finance Staff 2',
     roleTitle: 'Credit Control Staff',
     divisionId: 'div_finance',
     divisionName: 'Finance',
@@ -973,7 +978,7 @@ export const SEED_EMPLOYEES: EmployeeRecord[] = [
   // Accounting (1 staff)
   {
     id: 'emp_intan',
-    name: 'Intan Nurlela',
+    name: 'Accounting Staff 1',
     roleTitle: 'Accounting Staff',
     divisionId: 'div_accounting',
     divisionName: 'Accounting',
@@ -982,7 +987,7 @@ export const SEED_EMPLOYEES: EmployeeRecord[] = [
   // HR & Compliance (1)
   {
     id: 'emp_muhammad_azmi',
-    name: 'Muhammad Azmi',
+    name: 'HR & Compliance Staff 1',
     roleTitle: 'Human Resources Staff',
     divisionId: 'div_hr_compliance',
     divisionName: 'HR & Compliance',
@@ -991,7 +996,7 @@ export const SEED_EMPLOYEES: EmployeeRecord[] = [
   // General Affairs (2)
   {
     id: 'emp_aan',
-    name: 'Aan Anwar',
+    name: 'General Affairs Staff 1',
     roleTitle: 'General Affairs Staff',
     divisionId: 'div_general_affairs',
     divisionName: 'General Affairs',
@@ -999,7 +1004,7 @@ export const SEED_EMPLOYEES: EmployeeRecord[] = [
   },
   {
     id: 'emp_widhia',
-    name: 'Widhia Listyowati',
+    name: 'General Affairs Staff 2',
     roleTitle: 'General Affairs Staff',
     divisionId: 'div_general_affairs',
     divisionName: 'General Affairs',

@@ -146,7 +146,7 @@ test('Server enforces strict role isolation and dual-role Head self-assessment g
     (err: unknown) => err instanceof HttpError && err.statusCode === 401
   );
 
-  // HR activates passwords for Direktur, Erica (CFO), Syah Putra, Juwita, Elisha, Ade, and Relic
+  // HR activates passwords for the Director, the CFO, the four division heads, and a Placement staff member
   store.updateUserAccount(hrActor, 'usr_direktur', { newPassword: 'DirPass99!' });
   store.updateUserAccount(hrActor, 'usr_mgr_erica', { newPassword: 'EricaPass99!' });
   store.updateUserAccount(hrActor, 'usr_mgr_syah', { newPassword: 'SyahPass99!' });
@@ -186,7 +186,7 @@ test('Server enforces strict role isolation and dual-role Head self-assessment g
     (err: unknown) => err instanceof HttpError && err.statusCode === 403
   );
 
-  // 2. Syah Putra (Head of Placement & Business Development) manages Placement & Placement Admin (6 staff) without own employee KPI
+  // 2. The Head of Placement manages Placement & Placement Admin (6 staff) without own employee KPI
   const syahLogin = store.login('syah', 'SyahPass99!');
   assert.equal(syahLogin.user.assignedEmployeeId, null);
   const syahActor = store.getUserById(syahLogin.user.id)!;
@@ -226,7 +226,7 @@ test('Server enforces strict role isolation and dual-role Head self-assessment g
   });
   assert.equal(theresiaApproved.status, 'approved');
 
-  // 3. Erica Gabrielle (CFO) oversees Finance, Accounting, HR & Compliance, General Affairs (6 staff)
+  // 3. The CFO oversees Finance, Accounting, HR & Compliance, General Affairs (6 staff)
   const ericaLogin = store.login('erica', 'EricaPass99!');
   assert.equal(ericaLogin.user.assignedEmployeeId, null);
   const ericaActor = store.getUserById(ericaLogin.user.id)!;
@@ -373,7 +373,7 @@ test('Placement shared 2026 renewal pool, siapa cepat dia dapat 409 lock, releas
       accountInsured: unclaimedQ4.accountInsured,
       cedant: unclaimedQ4.cedant,
       lineOfBusiness: unclaimedQ4.lineOfBusiness,
-      placementOwner: 'Relic Hadiyan',
+      placementOwner: 'Placement Staff 1',
       dealType: 'Renewal',
       currency: unclaimedQ4.currency,
       targetBrokerageIncome: unclaimedQ4.priorYearBrokerageIncome,
@@ -383,18 +383,18 @@ test('Placement shared 2026 renewal pool, siapa cepat dia dapat 409 lock, releas
       reinsurancePanel: unclaimedQ4.reinsurancePanel,
       brokerReinsurance: unclaimedQ4.brokerReinsurance,
       status: 'Bound',
-      remarks: 'Diambil lebih dulu oleh Relic',
+      remarks: 'Diambil lebih dulu oleh staf Placement',
       priorYearRefId: unclaimedQ4.id,
     });
     assert.equal(relicClaimed.placementDeal.priorYearRefId, 'pyren_pool_5');
 
-    // Azmi's bootstrap now sees pyren_pool_5 locked by Relic Hadiyan
+    // emp_azmi_rizky's bootstrap now sees pyren_pool_5 locked by emp_relic
     const azmiAfterRelicClaim = store.getScopedBootstrap(azmiActor);
     const lockedItemForAzmi = azmiAfterRelicClaim.priorYearRenewals.find(
       (r) => r.id === 'pyren_pool_5'
     )!;
     assert.equal(lockedItemForAzmi.claimedByEmployeeId, 'emp_relic');
-    assert.equal(lockedItemForAzmi.claimedByName, 'Relic Hadiyan');
+    assert.equal(lockedItemForAzmi.claimedByName, 'Placement Staff 1');
     assert.equal(azmiAfterRelicClaim.placementRenewalPoolStatsByQuarter?.Q4?.availablePoolCount, 1);
 
     // Azmi CANNOT claim pyren_pool_5 via priorYearRefId -> 409 Conflict
@@ -506,7 +506,7 @@ test('Placement shared 2026 renewal pool, siapa cepat dia dapat 409 lock, releas
     assert.equal(added.placementDeal.lineOfBusiness, 'MHL');
     assert.equal(added.placementDeal.currency, 'USD');
 
-    // Syah Putra (Head of Placement) verifies & updates deal
+    // The Head of Placement verifies & updates deal
     const verifiedDeal = store.verifyPlacementDeal(
       syahActor,
       added.placementDeal.id,
@@ -532,7 +532,7 @@ test('Placement shared 2026 renewal pool, siapa cepat dia dapat 409 lock, releas
       (err: unknown) => err instanceof HttpError && err.statusCode === 403
     );
 
-    // Syah Putra sets division-wide ANNUAL TBA baseline to 100 -> recalculates all 4 Placement
+    // The Head of Placement sets division-wide ANNUAL TBA baseline to 100 -> recalculates all 4 Placement
     // staff across all 4 quarters (baseline Renewal kini tahunan): 4 staf × 4 kuartal = 16.
     const tbaRes = store.setPriorYearBaselineOverride(syahActor, {
       baselineCount: 100,
@@ -540,7 +540,7 @@ test('Placement shared 2026 renewal pool, siapa cepat dia dapat 409 lock, releas
     assert.equal(tbaRes.priorYearRenewalOverrides['div_placement'], 100);
     assert.equal(tbaRes.updatedDivisionAssessments.length, 16);
 
-    // Syah Putra adds an unclaimed 2026 pool account
+    // The Head of Placement adds an unclaimed 2026 pool account
     const pyAdd = store.addPriorYearRenewal(syahActor, {
       quarter: 'Q4',
       accountInsured: 'PT Kilang Nusantara - Property',
@@ -573,7 +573,7 @@ test('Placement shared 2026 renewal pool, siapa cepat dia dapat 409 lock, releas
       (err: unknown) => err instanceof HttpError && err.statusCode === 403
     );
 
-    // Syah Putra downloads consolidated Q4 Placement team Excel workbook
+    // The Head of Placement downloads consolidated Q4 Placement team Excel workbook
     const { filename, buffer } = await store.exportPlacementExcel(syahActor, {
       quarter: 'Q4',
     });
