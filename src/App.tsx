@@ -12,6 +12,7 @@ import { FilterToolbar } from './components/FilterToolbar';
 import { Header, type ActiveTab } from './components/Header';
 import { HrAttendanceView } from './components/HrAttendanceView';
 import { KpiWorkflowGuide } from './components/KpiWorkflowGuide';
+import { PanelSectionNav } from './components/PanelSectionNav';
 import { LoginView } from './components/LoginView';
 import type {
   PlacementDealFormPayload,
@@ -101,6 +102,9 @@ function KpiDashboardContent() {
   const [users, setUsers] = useState<UserAccountPublic[]>([]);
   const [directorSummary, setDirectorSummary] = useState<DirectorSummaryPayload | null>(null);
 
+  const [overviewSection, setOverviewSection] = useState<'summary' | 'charts' | 'annual'>(
+    'summary'
+  );
   const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
   const [selectedDivisionId, setSelectedDivisionId] = useState<string | 'all'>('all');
   const [selectedQuarter, setSelectedQuarter] = useState<Quarter>('Q4');
@@ -1127,8 +1131,12 @@ function KpiDashboardContent() {
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           onOpenAddEmployee={() => setShowAddEmployee(true)}
-          allowAddEmployee={currentUser.role === 'hr' || currentUser.role === 'manager'}
-          allowSearch={currentUser.role !== 'director'}
+          allowAddEmployee={
+            activeTab === 'overview' &&
+            (currentUser.role === 'hr' || currentUser.role === 'manager')
+          }
+          allowSearch={activeTab === 'overview' && currentUser.role !== 'director'}
+          showDivisionFilter={activeTab === 'overview'}
           allDivisionsLabel={
             currentUser.role === 'manager' ? 'All My Divisions' : 'All Divisions'
           }
@@ -1298,7 +1306,23 @@ function KpiDashboardContent() {
           currentUser.role === 'manager' ||
           currentUser.role === 'director') &&
           activeTab === 'overview' && (
-            <>
+            <div className="grid gap-5 lg:grid-cols-[auto_minmax(0,1fr)]">
+              <PanelSectionNav
+                ariaLabel="Overview sections"
+                activeId={overviewSection}
+                onSelect={(id) => setOverviewSection(id as typeof overviewSection)}
+                items={[
+                  {
+                    id: 'summary',
+                    label: currentUser.role === 'director' ? 'Division Summary' : 'Employee KPI List',
+                    hint: 'Key figures & scores',
+                  },
+                  { id: 'charts', label: 'Charts', hint: 'Division comparison & trend' },
+                  { id: 'annual', label: 'Annual Recap', hint: 'Year-to-date average' },
+                ]}
+              />
+              <div className="min-w-0 space-y-6">
+              {overviewSection === 'annual' && (
               <YearBreakdownPanel
                 breakdown={yearBreakdown}
                 selectedYear={selectedYear}
@@ -1313,7 +1337,9 @@ function KpiDashboardContent() {
                       'Division'
                 }
               />
+              )}
 
+              {overviewSection === 'summary' && (
               <section
                 aria-label="KPI metrics summary"
                 className="grid grid-cols-2 lg:grid-cols-4 gap-4"
@@ -1360,7 +1386,9 @@ function KpiDashboardContent() {
                   </div>
                 </div>
               </section>
+              )}
 
+              {overviewSection === 'charts' && (
               <ChartsSection
                 divisionSummaries={divisionSummaries}
                 quarterTrend={quarterTrend}
@@ -1370,8 +1398,10 @@ function KpiDashboardContent() {
                 onSelectDivision={setSelectedDivisionId}
                 onSelectQuarter={setSelectedQuarter}
               />
+              )}
 
-              {currentUser.role === 'director' ? (
+              {overviewSection === 'summary' &&
+                (currentUser.role === 'director' ? (
                 <DirectorSummaryView
                   divisionSummaries={divisionSummaries}
                   selectedDivisionId={selectedDivisionId}
@@ -1396,8 +1426,9 @@ function KpiDashboardContent() {
                   }
                   onDownloadPlacementTeamExcel={() => handleDownloadPlacementExcel('team')}
                 />
-              )}
-            </>
+              ))}
+              </div>
+            </div>
           )}
 
         {(currentUser.role === 'hr' || currentUser.role === 'manager') &&

@@ -13,7 +13,7 @@ interface HeaderProps {
 }
 
 const HR_NAV_ITEMS: { id: ActiveTab; label: string }[] = [
-  { id: 'hr_attendance', label: 'Attendance (#1)' },
+  { id: 'hr_attendance', label: 'Attendance' },
   { id: 'overview', label: 'Overview' },
   { id: 'tracking', label: 'Manager Panel' },
   { id: 'employee_view', label: 'Employee Panel' },

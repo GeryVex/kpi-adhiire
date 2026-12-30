@@ -92,7 +92,7 @@ export function ChartsSection({
       className="grid grid-cols-1 lg:grid-cols-12 gap-5"
     >
       {/* 1. Division Average Bar Chart */}
-      <div className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
+      <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
         <div className="flex items-start justify-between gap-4 mb-4">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">
@@ -172,7 +172,7 @@ export function ChartsSection({
       </div>
 
       {/* 2. Quarterly Performance Trend Chart */}
-      <div className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
+      <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
         <div className="flex items-start justify-between gap-2 mb-2">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">
@@ -319,7 +319,7 @@ export function ChartsSection({
       </div>
 
       {/* 3. Rating Scale Distribution Donut */}
-      <div className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
+      <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
         <div>
           <h2 className="text-sm font-semibold text-slate-900">
             Rating Category Distribution
@@ -379,7 +379,7 @@ export function ChartsSection({
             </text>
           </svg>
 
-          <div className="flex-1 space-y-2 text-sm">
+          <div className="flex-1 min-w-0 space-y-2 text-sm">
             {donutArcs.map((seg) => (
               <div key={seg.label} className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">

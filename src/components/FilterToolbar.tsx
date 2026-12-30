@@ -20,6 +20,7 @@ interface FilterToolbarProps {
   onOpenAddEmployee: () => void;
   allowAddEmployee?: boolean;
   allowSearch?: boolean;
+  showDivisionFilter?: boolean;
   allDivisionsLabel?: string;
 }
 
@@ -41,6 +42,7 @@ export function FilterToolbar({
   onOpenAddEmployee,
   allowAddEmployee = true,
   allowSearch = true,
+  showDivisionFilter = true,
   allDivisionsLabel = 'All Divisions',
 }: FilterToolbarProps) {
   const nextYear = (availableYears.length ? Math.max(...availableYears) : selectedYear) + 1;
@@ -54,7 +56,7 @@ export function FilterToolbar({
     >
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          {hasMultipleDivisions ? (
+          {showDivisionFilter && (hasMultipleDivisions ? (
             <>
               {/* Mobile Division Select */}
               <div className="md:hidden w-full">
@@ -113,7 +115,7 @@ export function FilterToolbar({
             <div className="text-sm font-semibold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-lg">
               Assigned Division: {divisions[0]?.name ?? '—'}
             </div>
-          )}
+          ))}
 
           {/* Year + Quarter Switchers */}
           <div className="flex flex-wrap items-center gap-2 shrink-0">

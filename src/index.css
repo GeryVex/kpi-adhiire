@@ -52,6 +52,22 @@
       transparent 100%
     );
   }
+
+  /* Petunjuk geser menu panel: hanya saat menu horizontal (di bawah lg). */
+  @media (width < 64rem) {
+    .panel-nav-fade {
+      -webkit-mask-image: linear-gradient(
+        to right,
+        #000 calc(100% - 28px),
+        transparent 100%
+      );
+      mask-image: linear-gradient(
+        to right,
+        #000 calc(100% - 28px),
+        transparent 100%
+      );
+    }
+  }
 }
 
 /*
