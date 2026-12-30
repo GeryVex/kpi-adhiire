@@ -3126,6 +3126,7 @@ export class KpiServerStore {
     actor: StoredUserRecord,
     userId: string,
     payload: {
+      username?: string;
       displayName?: string;
       role?: PortalRole;
       assignedDivisionIds?: string[];
@@ -3140,6 +3141,21 @@ export class KpiServerStore {
     const target = this.state.users.find((u) => u.id === userId);
     if (!target) {
       throw new HttpError(404, 'Account not found.');
+    }
+
+    let nextUsername = target.username;
+    if (payload.username !== undefined) {
+      const cleanUsername = normalizeUsername(payload.username);
+      if (cleanUsername.length < 2) {
+        throw new HttpError(400, 'The username must be at least 2 alphanumeric characters.');
+      }
+      if (
+        cleanUsername !== target.username &&
+        this.state.users.some((u) => u.id !== target.id && u.username === cleanUsername)
+      ) {
+        throw new HttpError(409, `Username "${cleanUsername}" is already used by another account.`);
+      }
+      nextUsername = cleanUsername;
     }
     if (target.id === 'usr_hr_master' && payload.isActive === false) {
       throw new HttpError(400, 'The primary HR Master account cannot be deactivated.');
@@ -3196,6 +3212,7 @@ export class KpiServerStore {
 
     const updated: StoredUserRecord = {
       ...target,
+      username: nextUsername,
       displayName: payload.displayName
         ? payload.displayName.trim().slice(0, 120)
         : target.displayName,

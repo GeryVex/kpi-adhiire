@@ -34,6 +34,7 @@ interface UserAccessManagementViewProps {
   onUpdateUser: (
     userId: string,
     payload: {
+      username?: string;
       displayName?: string;
       role?: PortalRole;
       assignedDivisionIds?: string[];
@@ -94,6 +95,7 @@ export function UserAccessManagementView({
 
   // Per-row password setup / edit modal state
   const [editingUser, setEditingUser] = useState<UserAccountPublic | null>(null);
+  const [editUsername, setEditUsername] = useState('');
   const [editPassword, setEditPassword] = useState('');
   const [editDivisionIds, setEditDivisionIds] = useState<string[]>([]);
   const [editEmployeeId, setEditEmployeeId] = useState<string>('');
@@ -156,6 +158,7 @@ export function UserAccessManagementView({
 
   const openEditUser = (u: UserAccountPublic) => {
     setEditingUser(u);
+    setEditUsername(u.username);
     setEditPassword('');
     setEditDivisionIds(u.assignedDivisionIds);
     setEditEmployeeId(u.assignedEmployeeId ?? '');
@@ -167,6 +170,11 @@ export function UserAccessManagementView({
     if (!editingUser) return;
     setEditError(null);
 
+    const trimmedUsername = editUsername.trim();
+    if (trimmedUsername.length < 2) {
+      setEditError('The username must be at least 2 alphanumeric characters.');
+      return;
+    }
     if (editPassword.length > 0 && editPassword.length < 6) {
       setEditError('The new password must be at least 6 characters.');
       return;
@@ -183,6 +191,8 @@ export function UserAccessManagementView({
     setIsSavingEdit(true);
     try {
       await onUpdateUser(editingUser.id, {
+        username:
+          trimmedUsername !== editingUser.username ? trimmedUsername : undefined,
         assignedDivisionIds:
           editingUser.role === 'manager' ? editDivisionIds : undefined,
         assignedEmployeeId:
@@ -541,7 +551,7 @@ export function UserAccessManagementView({
           <div className="bg-white border border-slate-200 rounded-xl max-w-md w-full p-6 space-y-4">
             <div>
               <h3 id="edit-user-modal-title" className="text-base font-semibold text-slate-900">
-                Set Password & Access: {editingUser.displayName}
+                Edit Account: {editingUser.displayName}
               </h3>
               <p className="text-sm text-slate-500 mt-0.5 font-mono">
                 @{editingUser.username} · {getRoleDisplayLabel(editingUser.role)}
@@ -549,6 +559,29 @@ export function UserAccessManagementView({
             </div>
 
             <form onSubmit={handleSaveEditSubmit} className="space-y-4">
+              <div>
+                <label
+                  htmlFor="edit-user-username"
+                  className="block text-sm font-medium text-slate-700 mb-1"
+                >
+                  Login Username
+                </label>
+                <input
+                  id="edit-user-username"
+                  type="text"
+                  value={editUsername}
+                  onChange={(e) => setEditUsername(e.target.value)}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder="At least 2 characters"
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                />
+                <p className="mt-1 text-sm text-slate-500">
+                  Letters, numbers, dot, hyphen and underscore only. Saved in lowercase. The user signs in with this.
+                </p>
+              </div>
+
               <div>
                 <label
                   htmlFor="edit-user-password"

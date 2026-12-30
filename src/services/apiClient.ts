@@ -618,6 +618,7 @@ export function updateUserAccountApi(
   token: string,
   userId: string,
   payload: {
+    username?: string;
     displayName?: string;
     role?: PortalRole;
     assignedDivisionIds?: string[];
