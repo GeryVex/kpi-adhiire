@@ -907,6 +907,7 @@ function KpiDashboardContent() {
   const handleUpdateUserAccount = async (
     userId: string,
     payload: {
+      username?: string;
       displayName?: string;
       role?: PortalRole;
       assignedDivisionIds?: string[];

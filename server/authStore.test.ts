@@ -952,6 +952,65 @@ test('HR Master can reset all draft data to blank; non-HR is forbidden', () => {
   }
 });
 
+test('HR Master can edit an account username; normalized, unique, and usable for login', () => {
+  const prevMasterPass = process.env.HR_MASTER_PASSWORD;
+  delete process.env.HR_MASTER_PASSWORD;
+  try {
+    const store = new KpiServerStore({ persistToDisk: false });
+    const hrSession = store.claimHrMaster({
+      displayName: 'HR Master',
+      username: 'hr',
+      password: 'MasterPass99!',
+    });
+    const hrActor = store.getUserById(hrSession.user.id)!;
+
+    // Give an employee account a password so it can log in.
+    store.updateUserAccount(hrActor, 'usr_emp_relic', { newPassword: 'RelicPass99!' });
+
+    // HR renames the employee's login username (mixed case is normalized to lowercase).
+    const renamed = store.updateUserAccount(hrActor, 'usr_emp_relic', {
+      username: 'Relic.New',
+    });
+    assert.equal(renamed.username, 'relic.new');
+
+    // The new username works for login and the old one no longer does.
+    const loginNew = store.login('relic.new', 'RelicPass99!');
+    assert.equal(loginNew.user.id, 'usr_emp_relic');
+    assert.throws(
+      () => store.login('relic', 'RelicPass99!'),
+      (err: unknown) => err instanceof HttpError && err.statusCode === 401
+    );
+
+    // A username already used by another account is rejected with 409.
+    assert.throws(
+      () => store.updateUserAccount(hrActor, 'usr_emp_relic', { username: 'direktur' }),
+      (err: unknown) => err instanceof HttpError && err.statusCode === 409
+    );
+
+    // A username shorter than 2 usable characters is rejected with 400.
+    assert.throws(
+      () => store.updateUserAccount(hrActor, 'usr_emp_relic', { username: 'a' }),
+      (err: unknown) => err instanceof HttpError && err.statusCode === 400
+    );
+
+    // Re-saving the same username (no change) is a no-op and does not trip the uniqueness guard.
+    const unchanged = store.updateUserAccount(hrActor, 'usr_emp_relic', {
+      username: 'relic.new',
+    });
+    assert.equal(unchanged.username, 'relic.new');
+
+    // Non-HR actors cannot change a username.
+    const relicActor = store.getUserById('usr_emp_relic')!;
+    assert.throws(
+      () => store.updateUserAccount(relicActor, 'usr_emp_relic', { username: 'hacker' }),
+      (err: unknown) => err instanceof HttpError && err.statusCode === 403
+    );
+  } finally {
+    if (prevMasterPass === undefined) delete process.env.HR_MASTER_PASSWORD;
+    else process.env.HR_MASTER_PASSWORD = prevMasterPass;
+  }
+});
+
 test('Supabase row mapping round-trips the snapshot without losing fields', () => {
   // Build a minimal but representative snapshot and round-trip it through the
   // row builders and reconstruction to prove no field is dropped.
