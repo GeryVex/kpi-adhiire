@@ -14,7 +14,8 @@ import {
 } from 'lucide-react';
 import { PanelSectionNav, type PanelSection } from './PanelSectionNav';
 
-type DetailSection = 'indicators' | 'placement' | 'evidence' | 'rating';
+// Bagian aktif: salah satu indikator ("ind:<id>") atau bagian lain.
+type DetailSection = string;
 import { useEffect, useState } from 'react';
 import type {
   AssessmentStatus,
@@ -133,12 +134,21 @@ export function EmployeeKpiDetail({
 }: EmployeeKpiDetailProps) {
   const [draft, setDraft] = useState<QuarterlyAssessment>(assessment);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
-  // Detail Placement (panel 14 kolom + target brokerage) disembunyikan default
-  // supaya Manager Panel tidak jadi gulungan raksasa; dibuka lewat toggle atau
-  // tautan "Manage & Verify Placement Table" di matriks indikator.
-  // Tata letak master-detail: menu kiri memilih satu bagian, hanya bagian itu
-  // yang tampil di kanan (bukan satu halaman panjang).
-  const [activeSection, setActiveSection] = useState<DetailSection>('indicators');
+  // Tata letak master-detail: menu kiri mendaftar tiap indikator KPI + beberapa
+  // bagian; mengklik satu item hanya menampilkan isian item itu di kanan.
+  const [selectedSection, setActiveSection] = useState<DetailSection>('');
+  // Pilihan bisa basi setelah pindah ke karyawan divisi lain; bila bagian itu
+  // tidak ada di divisi ini, kembali ke indikator pertama (jangan tampil kosong).
+  const sectionExists =
+    selectedSection === 'evidence' ||
+    selectedSection === 'rating' ||
+    (selectedSection === 'placement' &&
+      division.id === 'div_placement' &&
+      division.indicators.some((i) => i.id === 'plc_2')) ||
+    division.indicators.some((i) => selectedSection === `ind:${i.id}`);
+  const activeSection = sectionExists
+    ? selectedSection
+    : `ind:${division.indicators[0]?.id ?? ''}`;
 
   // Quick work log form state
   const [logModalIndicatorId, setLogModalIndicatorId] = useState<string | null>(null);
@@ -415,7 +425,7 @@ export function EmployeeKpiDetail({
               id="detail-employee-select"
               value={selectedEmployee.id}
               onChange={(e) => onSelectEmployee(e.target.value)}
-              className="text-sm font-medium text-slate-900 bg-white border border-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:border-blue-600"
+              className="max-w-[62vw] sm:max-w-none text-sm font-medium text-slate-900 bg-white border border-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:border-blue-600"
             >
               {employees.map((emp) => (
                 <option key={emp.id} value={emp.id}>
@@ -519,12 +529,15 @@ export function EmployeeKpiDetail({
           activeId={activeSection}
           onSelect={(id) => setActiveSection(id as DetailSection)}
           items={[
-            {
-              id: 'indicators',
-              label: 'KPI Indicators',
-              hint: '7-indicator scoring matrix',
-              badge: draft.totalScore.toFixed(2),
-            },
+            ...division.indicators.map((ind) => {
+              const e = entryMap.get(ind.id);
+              return {
+                id: `ind:${ind.id}`,
+                label: `${ind.no}. ${ind.name}`,
+                hint: `Weight ${ind.weight}%`,
+                badge: e ? e.weightedScore.toFixed(2) : '0.00',
+              } as PanelSection;
+            }),
             ...(plc2Indicator
               ? [
                   {
@@ -550,36 +563,10 @@ export function EmployeeKpiDetail({
         />
 
         <div className="min-w-0 space-y-6">
-      {activeSection === 'indicators' && (
-      /* Main Excel-Structured KPI Assessment Table */
-      <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-semibold text-slate-900">
-              Performance Indicator Matrix & Role Separation (HR · Employee · Manager)
-            </h2>
-            <p className="text-sm text-slate-500 mt-0.5">
-              Indicator #1 is filled by HR, Indicator #2 & its sub-indicators are uploaded by the Employee, and Indicators #3–#7 are objectively assessed by the Manager
-            </p>
-          </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-sm font-semibold text-slate-600">
-                <th className="py-3 px-3 w-10 text-center">No</th>
-                <th className="py-3 px-4 min-w-[240px]">Performance Indicator & Data Source</th>
-                <th className="py-3 px-3 w-20 text-center">Weight</th>
-                <th className="py-3 px-4 min-w-[200px]">Target / Objective Criteria</th>
-                <th className="py-3 px-4 min-w-[240px]">Actual & Work Evidence</th>
-                <th className="py-3 px-3 w-20 text-right">Score</th>
-                <th className="py-3 px-3 w-32 text-right">Final Score (Weight x Score)</th>
-                <th className="py-3 px-4 min-w-[200px]">Manager Feedback</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-sm">
-              {division.indicators.map((ind) => {
+      {/* Isian satu indikator (dipilih dari menu kiri) */}
+      {division.indicators
+        .filter((i) => activeSection === `ind:${i.id}`)
+        .map((ind) => {
                 const entry = entryMap.get(ind.id);
                 const logsForInd = indicatorLogs.filter((l) => l.indicatorId === ind.id);
                 const ownerRole = getIndicatorOwnerRole(ind);
@@ -589,15 +576,18 @@ export function EmployeeKpiDetail({
                   .toLowerCase()
                   .includes('company achievement');
 
+
                 return (
-                  <tr key={ind.id} className="align-top hover:bg-slate-50/60">
-                    <td className="py-3.5 px-3 text-center font-mono font-medium text-slate-500">
-                      {ind.no}
-                    </td>
-                    <td className="py-3.5 px-4 space-y-1.5">
-                      <div className="text-slate-900 font-medium leading-relaxed">
-                        {ind.name}
-                      </div>
+                  <section
+                    key={ind.id}
+                    aria-label={`Indicator ${ind.no}`}
+                    className="bg-white border border-slate-200 rounded-xl overflow-hidden"
+                  >
+                    <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-start justify-between gap-4">
+                      <div className="min-w-0 grow basis-full sm:basis-64 sm:flex-1 space-y-1.5">
+                        <h2 className="text-base font-semibold text-slate-900 leading-relaxed">
+                          {ind.no}. {ind.name}
+                        </h2>
                       <div className="flex flex-wrap items-center gap-2 text-[11px]">
                         {isHrLocked ? (
                           <span className="inline-flex items-center gap-1 font-medium text-slate-600">
@@ -614,6 +604,37 @@ export function EmployeeKpiDetail({
                           </span>
                         )}
                       </div>
+                      </div>
+                      <dl className="flex items-start gap-6 shrink-0 text-sm">
+                        <div>
+                          <dt className="text-slate-500">Weight</dt>
+                          <dd className="font-mono tabular-nums font-semibold text-slate-900">{ind.weight}%</dd>
+                        </div>
+                        <div>
+                          <dt className="text-slate-500">Score</dt>
+                          <dd className="font-mono tabular-nums font-semibold text-slate-900">
+                            {entry ? entry.objectiveScore.toFixed(1) : '0.0'}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-slate-500">Final Score</dt>
+                          <dd className="font-mono tabular-nums font-bold text-blue-700">
+                            {entry ? entry.weightedScore.toFixed(2) : '0.00'}
+                          </dd>
+                        </div>
+                      </dl>
+                    </div>
+                    <div className="p-5 grid gap-6 md:grid-cols-2 text-sm">
+                      <div className="space-y-2">
+                        <h3 className="font-semibold text-slate-700">Target</h3>
+                      <div className="text-slate-700 leading-relaxed">
+                        {ind.targetDescription}
+                      </div>
+                      {ind.objectiveGuidance && (
+                        <div className="text-[11px] text-slate-500 leading-relaxed">
+                          {ind.objectiveGuidance}
+                        </div>
+                      )}
                       {ind.subIndicatorSpecs && ind.subIndicatorSpecs.length > 0 ? (
                         <ul className="space-y-1 pt-1 text-[11px] text-slate-600">
                           {ind.subIndicatorSpecs.map((sp, spIdx) => (
@@ -635,21 +656,9 @@ export function EmployeeKpiDetail({
                           </div>
                         )
                       )}
-                    </td>
-                    <td className="py-3.5 px-3 text-center font-mono tabular-nums font-semibold text-slate-800">
-                      {ind.weight}%
-                    </td>
-                    <td className="py-3.5 px-4 space-y-1">
-                      <div className="text-slate-700 leading-relaxed">
-                        {ind.targetDescription}
                       </div>
-                      {ind.objectiveGuidance && (
-                        <div className="text-[11px] text-slate-500 leading-relaxed">
-                          {ind.objectiveGuidance}
-                        </div>
-                      )}
-                    </td>
-                    <td className="py-3.5 px-4 space-y-2">
+                      <div className="space-y-2">
+                        <h3 className="font-semibold text-slate-700">Actual & Work Evidence</h3>
                       {ind.inputMode === 'checklist' && ind.checklistCriteria ? (
                         <div className="space-y-1.5">
                           {ind.checklistCriteria.map((criterion, cIdx) => {
@@ -711,10 +720,10 @@ export function EmployeeKpiDetail({
                                         className="flex items-center justify-between gap-2 text-[11px]"
                                       >
                                         <span
-                                          className="text-slate-600 truncate max-w-[140px]"
+                                          className="text-slate-600"
                                           title={item.name}
                                         >
-                                          2.{itemIdx + 1} ({item.weight}%)
+                                          2.{itemIdx + 1} {item.name} ({item.weight}%)
                                         </span>
                                         <span className="font-mono tabular-nums text-slate-800 shrink-0">
                                           {item.actualValue !== null
@@ -752,8 +761,8 @@ export function EmployeeKpiDetail({
                                         key={item.name}
                                         className="flex items-center justify-between gap-2 text-[11px]"
                                       >
-                                        <span className="text-slate-600 truncate max-w-[140px]" title={item.name}>
-                                          2.{itemIdx + 1} ({item.weight}%)
+                                        <span className="text-slate-600" title={item.name}>
+                                          2.{itemIdx + 1} {item.name} ({item.weight}%)
                                         </span>
                                         <span className="font-mono tabular-nums text-slate-800 shrink-0">
                                           {item.actualValue !== null
@@ -835,16 +844,11 @@ export function EmployeeKpiDetail({
                           )}
                         </div>
                       )}
-                    </td>
-                    <td className="py-3.5 px-3 text-right font-mono tabular-nums font-semibold text-slate-900">
-                      {entry ? entry.objectiveScore.toFixed(1) : '0.0'}
-                    </td>
-                    <td className="py-3.5 px-3 text-right font-mono tabular-nums font-bold text-blue-700">
-                      {entry ? entry.weightedScore.toFixed(2) : '0.00'}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <label htmlFor={`fb-${ind.id}`} className="sr-only">
-                        Manager feedback for indicator {ind.no}
+                      </div>
+                    </div>
+                    <div className="px-5 pb-5">
+                      <label htmlFor={`fb-${ind.id}`} className="block text-sm font-semibold text-slate-700 mb-1.5">
+                        Manager Feedback
                       </label>
                       <textarea
                         id={`fb-${ind.id}`}
@@ -855,30 +859,10 @@ export function EmployeeKpiDetail({
                         placeholder="Manager objective notes..."
                         className="w-full px-2.5 py-1.5 text-sm bg-slate-50 border border-slate-200 rounded-md text-slate-800 focus:bg-white focus:outline-none focus:border-blue-600 disabled:opacity-70"
                       />
-                    </td>
-                  </tr>
+                    </div>
+                  </section>
                 );
-              })}
-            </tbody>
-            <tfoot>
-              <tr className="bg-slate-50 border-t border-slate-200 text-sm font-bold text-slate-900">
-                <td className="py-3 px-3" />
-                <td className="py-3 px-4">TOTAL WEIGHT & FINAL SCORE</td>
-                <td className="py-3 px-3 text-center font-mono tabular-nums">100%</td>
-                <td className="py-3 px-4 font-normal text-slate-600" colSpan={2}>
-                  Final Category: {draft.ratingCategory}
-                </td>
-                <td className="py-3 px-3 text-right font-mono text-slate-500">—</td>
-                <td className="py-3 px-3 text-right font-mono tabular-nums text-sm text-blue-700">
-                  {draft.totalScore.toFixed(2)}
-                </td>
-                <td className="py-3 px-4" />
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      </section>
-      )}
+        })}
 
       {/* Placement 14-Column Evidence & Sub-Weight Panel (Placement Division Only) */}
       {activeSection === 'placement' && plc2Indicator && (

@@ -32,7 +32,7 @@ export function PanelSectionNav({
   return (
     <nav
       aria-label={ariaLabel}
-      className="scroll-fade-x flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible lg:sticky lg:top-4 bg-white border border-slate-200 rounded-xl p-2"
+      className="panel-nav-fade flex lg:flex-col gap-1 overflow-x-auto min-w-0 self-start lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-x-hidden lg:overflow-y-auto bg-white border border-slate-200 rounded-xl p-2"
     >
       {items.map((item) => {
         const active = item.id === activeId;
@@ -41,8 +41,9 @@ export function PanelSectionNav({
             key={item.id}
             type="button"
             onClick={() => onSelect(item.id)}
+            title={item.label}
             aria-current={active ? 'page' : undefined}
-            className={`shrink-0 lg:w-full text-left rounded-lg px-3 py-2 min-h-11 sm:min-h-0 transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${
+            className={`shrink-0 max-w-[260px] lg:max-w-none lg:w-full text-left rounded-lg px-3 py-2 min-h-11 sm:min-h-0 transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${
               active
                 ? 'bg-blue-50 border border-blue-200'
                 : 'border border-transparent hover:bg-slate-50'
@@ -50,7 +51,7 @@ export function PanelSectionNav({
           >
             <div className="flex items-center justify-between gap-2">
               <span
-                className={`text-sm font-medium whitespace-nowrap lg:whitespace-normal ${
+                className={`text-sm font-medium truncate lg:whitespace-normal lg:line-clamp-3 ${
                   active ? 'text-blue-800' : 'text-slate-700'
                 }`}
               >

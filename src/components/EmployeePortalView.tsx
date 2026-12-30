@@ -37,7 +37,8 @@ import {
 } from './PlacementDealsPanel';
 import { RatingLabel } from './RatingLabel';
 
-type PortalSection = 'entry' | 'locked';
+// Bagian aktif: salah satu indikator ("ind:<id>").
+type PortalSection = string;
 
 interface EmployeePortalViewProps {
   employees: EmployeeRecord[];
@@ -133,8 +134,13 @@ export function EmployeePortalView({
   } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  // Master-detail: menu kiri memilih bagian, hanya bagian itu yang tampil.
-  const [activeSection, setActiveSection] = useState<PortalSection>('entry');
+  // Master-detail: menu kiri mendaftar tiap indikator; default ke indikator yang
+  // diisi karyawan sendiri.
+  const [selectedSection, setActiveSection] = useState<PortalSection>('');
+  // Bila pilihan tidak ada di divisi ini (mis. ganti karyawan), pakai default.
+  const activeSection = division.indicators.some((i) => selectedSection === `ind:${i.id}`)
+    ? selectedSection
+    : `ind:${employeeIndicator?.id ?? division.indicators[0]?.id ?? ''}`;
 
   const isLockedApproved = assessment.status === 'approved';
   const canUpload = employeeIndicator
@@ -434,25 +440,22 @@ export function EmployeePortalView({
           ariaLabel="Employee Panel sections"
           activeId={activeSection}
           onSelect={(id) => setActiveSection(id as PortalSection)}
-          items={[
-            {
-              id: 'entry',
-              label: 'My KPI Entry',
-              hint: 'Your Indicator #2 input & evidence',
-              badge: assessment.totalScore.toFixed(2),
-            },
-            {
-              id: 'locked',
-              label: 'Other Indicators',
-              hint: 'Filled by HR & Manager',
-              badge: String(lockedIndicators.length),
-            },
-          ]}
+          items={division.indicators.map((ind) => {
+            const e = entryMap.get(ind.id);
+            const isOwn = ind.id === employeeIndicator?.id;
+            return {
+              id: `ind:${ind.id}`,
+              label: `${ind.no}. ${ind.name}`,
+              hint: isOwn ? 'Your input & evidence' : 'Filled by HR / Manager',
+              badge: e ? e.weightedScore.toFixed(2) : '0.00',
+            };
+          })}
         />
 
         <div className="min-w-0 space-y-6">
       {/* Active Employee Deliverable & Upload Section (Indicator #2 ONLY) */}
-      {activeSection === 'entry' && (employeeIndicator && isPlacementDealsIndicator ? (
+      {activeSection === `ind:${employeeIndicator?.id}` &&
+        (employeeIndicator && isPlacementDealsIndicator ? (
         <div className="space-y-4">
           {!canUpload && (
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-600 flex items-center gap-2">
@@ -880,85 +883,73 @@ export function EmployeePortalView({
         )
       ))}
 
-      {/* Locked Indicators Table (HR #1 & Manager #3..#7) */}
-      {activeSection === 'locked' && (
-      <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-semibold text-slate-900">
-              Locked Indicators — Filled by HR & Manager (Real-Time Transparency)
-            </h2>
-            <p className="text-sm text-slate-500 mt-0.5">
-              The indicators below cannot be changed by the Employee to maintain assessment objectivity
-            </p>
-          </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                <th className="py-3 px-3 w-10 text-center">No</th>
-                <th className="py-3 px-4 min-w-[230px]">Performance Indicator</th>
-                <th className="py-3 px-3 w-20 text-center">Weight</th>
-                <th className="py-3 px-4 min-w-[200px]">Input Source (Locked)</th>
-                <th className="py-3 px-3 w-28 text-right">Actual</th>
-                <th className="py-3 px-3 w-20 text-right">Score</th>
-                <th className="py-3 px-3 w-28 text-right">Final Score</th>
-                <th className="py-3 px-4 min-w-[180px]">Manager Notes</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {lockedIndicators.map((ind) => {
-                const entry = entryMap.get(ind.id);
-                const ownerRole = getIndicatorOwnerRole(ind);
-                return (
-                  <tr key={ind.id} className="align-top bg-slate-50/40">
-                    <td className="py-3 px-3 text-center font-mono text-slate-500">
-                      {ind.no}
-                    </td>
-                    <td className="py-3 px-4 text-slate-900 font-medium leading-relaxed">
-                      <div>{ind.name}</div>
-                      <div className="text-[11px] font-normal text-slate-500 mt-0.5">
-                        Target: {ind.targetDescription}
-                      </div>
-                    </td>
-                    <td className="py-3 px-3 text-center font-mono tabular-nums font-semibold text-slate-800">
-                      {ind.weight}%
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="inline-flex items-center gap-1.5 font-medium text-slate-700">
-                        <Lock className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
-                        <span>{getIndicatorOwnerLabel(ownerRole)}</span>
-                      </div>
-                      <div className="text-[11px] text-slate-500 mt-0.5">
-                        {ind.lockReason ?? 'Locked on Employee Panel'}
-                      </div>
-                    </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-800">
-                      {entry
-                        ? ind.inputMode === 'checklist'
-                          ? `${entry.actualValue}/${entry.targetValue} criteria`
-                          : `${entry.actualValue} ${ind.unit}`
-                        : '-'}
-                    </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums font-semibold text-slate-900">
-                      {entry ? entry.objectiveScore.toFixed(1) : '0.0'}
-                    </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums font-bold text-blue-700">
-                      {entry ? entry.weightedScore.toFixed(2) : '0.00'}
-                    </td>
-                    <td className="py-3 px-4 text-slate-600">
-                      {entry?.feedbackAtasan || '—'}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
-      )}
+      {/* Locked Indicator detail (HR #1 & Manager #3..#7), satu indikator terpilih */}
+      {/* Indikator lain: hanya-baca, diisi HR / Manager */}
+      {lockedIndicators
+        .filter((ind) => activeSection === `ind:${ind.id}`)
+        .map((ind) => {
+          const entry = entryMap.get(ind.id);
+          return (
+            <section
+              key={ind.id}
+              aria-label={`Indicator ${ind.no}`}
+              className="bg-white border border-slate-200 rounded-xl overflow-hidden"
+            >
+              <div className="px-5 py-4 border-b border-slate-200 space-y-1.5">
+                <h2 className="text-base font-semibold text-slate-900 leading-relaxed">
+                  {ind.no}. {ind.name}
+                </h2>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
+                  <Lock className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
+                  <span className="font-medium">
+                    {getIndicatorOwnerLabel(getIndicatorOwnerRole(ind))}
+                  </span>
+                  <span className="text-slate-500">
+                    · {ind.lockReason ?? 'Locked on Employee Panel'}
+                  </span>
+                </div>
+              </div>
+              <dl className="p-5 grid grid-cols-2 sm:grid-cols-4 gap-5 text-sm">
+                <div>
+                  <dt className="text-slate-500">Weight</dt>
+                  <dd className="mt-0.5 font-mono tabular-nums font-semibold text-slate-900">
+                    {ind.weight}%
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Actual</dt>
+                  <dd className="mt-0.5 font-mono tabular-nums font-semibold text-slate-900">
+                    {entry
+                      ? ind.inputMode === 'checklist'
+                        ? `${entry.actualValue}/${entry.targetValue} criteria`
+                        : `${entry.actualValue} ${ind.unit}`
+                      : '-'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Score</dt>
+                  <dd className="mt-0.5 font-mono tabular-nums font-semibold text-slate-900">
+                    {entry ? entry.objectiveScore.toFixed(1) : '0.0'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Final Score</dt>
+                  <dd className="mt-0.5 font-mono tabular-nums font-bold text-blue-700">
+                    {entry ? entry.weightedScore.toFixed(2) : '0.00'}
+                  </dd>
+                </div>
+                <div className="col-span-full">
+                  <dt className="text-slate-500">Target</dt>
+                  <dd className="mt-0.5 text-slate-800 leading-relaxed">{ind.targetDescription}</dd>
+                </div>
+                <div className="col-span-full">
+                  <dt className="text-slate-500">Manager Notes</dt>
+                  <dd className="mt-0.5 text-slate-800">{entry?.feedbackAtasan || '—'}</dd>
+                </div>
+              </dl>
+            </section>
+          );
+        })}
         </div>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { Info, Lock, Save, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { PanelSectionNav } from './PanelSectionNav';
 import type {
   AttendancePolicyMode,
   DivisionTemplate,
@@ -156,6 +157,7 @@ export function HrAttendanceView({
 }: HrAttendanceViewProps) {
   const [divisionFilter, setDivisionFilter] = useState<string>('all');
   const [monthTab, setMonthTab] = useState<MonthViewMode>(0);
+  const [showPolicy, setShowPolicy] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
   const monthNames = getQuarterMonthNames(selectedQuarter);
@@ -282,7 +284,28 @@ export function HrAttendanceView({
         </div>
       </div>
 
-      {/* Fair Policy Explanation & Toggle */}
+      {/* Master-detail: pilih bulan di kiri, isian absensi di kanan */}
+      <div className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
+        <PanelSectionNav
+          ariaLabel="Attendance sections"
+          activeId={showPolicy ? 'policy' : String(monthTab)}
+          onSelect={(id) => {
+            setShowPolicy(id === 'policy');
+            if (id === 'summary') setMonthTab('summary');
+            else if (id !== 'policy') setMonthTab(Number(id) as 0 | 1 | 2);
+          }}
+          items={[
+            ...monthNames.map((mName, idx) => ({
+              id: String(idx),
+              label: mName,
+              hint: 'Monthly attendance entry',
+            })),
+            { id: 'summary', label: `${selectedQuarter} Recap`, hint: '3-month average' },
+            { id: 'policy', label: 'Scoring Policy', hint: 'How sick & annual leave count' },
+          ]}
+        />
+        <div className="min-w-0 space-y-5">
+      {showPolicy && (
       <section
         aria-label="Attendance objectivity policy"
         className="bg-white border border-slate-200 rounded-xl p-4 space-y-3"
@@ -353,7 +376,10 @@ export function HrAttendanceView({
           </div>
         </div>
       </section>
+      )}
 
+      {!showPolicy && (
+        <>
       {/* Filters & Quarter/Month Controls */}
       <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -405,44 +431,9 @@ export function HrAttendanceView({
 
         {/* Monthly Sub-tabs + Working Days input */}
         <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-          <div
-            role="tablist"
-            aria-label={`Months in ${selectedQuarter}`}
-            className="flex flex-wrap items-center gap-1.5"
-          >
-            {monthNames.map((mName, idx) => {
-              const selected = monthTab === idx;
-              return (
-                <button
-                  key={mName}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => setMonthTab(idx as 0 | 1 | 2)}
-                  className={`px-3 py-1.5 text-sm font-medium rounded-lg border transition-colors ${
-                    selected
-                      ? 'bg-blue-700 text-white border-blue-700'
-                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                  }`}
-                >
-                  {mName}
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              role="tab"
-              aria-selected={monthTab === 'summary'}
-              onClick={() => setMonthTab('summary')}
-              className={`px-3 py-1.5 text-sm font-medium rounded-lg border transition-colors ${
-                monthTab === 'summary'
-                  ? 'bg-slate-900 text-white border-slate-900'
-                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-              }`}
-            >
-              {selectedQuarter} Recap (3 Months)
-            </button>
-          </div>
+          <h2 className="text-sm font-semibold text-slate-900">
+            {monthTab === 'summary' ? `${selectedQuarter} Recap (3 Months)` : activeMonthName}
+          </h2>
 
           {monthTab !== 'summary' && (
             <div className="flex items-center gap-2">
@@ -469,7 +460,7 @@ export function HrAttendanceView({
 
       {/* Table: Monthly Input OR 3-Month Summary */}
       <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           {monthTab !== 'summary' ? (
             <table className="w-full text-left border-collapse text-sm">
               <thead>
@@ -779,6 +770,10 @@ export function HrAttendanceView({
           )}
         </div>
       </section>
+        </>
+      )}
+        </div>
+      </div>
     </div>
   );
 }

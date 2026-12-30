@@ -1,5 +1,6 @@
 import { CheckCircle2, AlertTriangle, Plus, Save } from 'lucide-react';
 import { useState } from 'react';
+import { PanelSectionNav } from './PanelSectionNav';
 import type { DivisionTemplate, KpiIndicator } from '../types/kpi';
 import { validateDivisionWeights } from '../utils/kpiEngine';
 
@@ -122,24 +123,22 @@ export function DivisionTemplatesView({
         </div>
       </div>
 
-      {/* Division Selector Tabs */}
-      <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-lg w-fit">
-        {divisions.map((div) => (
-          <button
-            key={div.id}
-            type="button"
-            onClick={() => handleSelectDiv(div)}
-            className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors whitespace-nowrap ${
-              currentDiv.id === div.id
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            {div.name}
-          </button>
-        ))}
-      </div>
-
+      {/* Master-detail: pilih divisi di kiri, indikatornya di kanan */}
+      <div className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
+        <PanelSectionNav
+          ariaLabel="Divisions"
+          activeId={currentDiv.id}
+          onSelect={(id) => {
+            const next = divisions.find((d) => d.id === id);
+            if (next && next.id !== currentDiv.id) handleSelectDiv(next);
+          }}
+          items={divisions.map((div) => ({
+            id: div.id,
+            label: div.name,
+            hint: `${div.indicators.length} indicators`,
+          }))}
+        />
+        <div className="min-w-0">
       {/* Division Overview & Indicators Table */}
       <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
@@ -262,6 +261,8 @@ export function DivisionTemplatesView({
           </table>
         </div>
       </section>
+        </div>
+      </div>
     </div>
   );
 }

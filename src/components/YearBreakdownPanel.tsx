@@ -39,7 +39,7 @@ export function YearBreakdownPanel({
   scopeLabel,
 }: YearBreakdownPanelProps) {
   const current = breakdown.find((b) => b.year === selectedYear);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
 
   return (
     <section

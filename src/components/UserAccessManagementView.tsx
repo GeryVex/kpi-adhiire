@@ -2,13 +2,13 @@ import {
   AlertTriangle,
   CheckCircle2,
   KeyRound,
-  Plus,
   Shield,
   Trash2,
   UserCheck,
   UserX,
 } from 'lucide-react';
 import { useState } from 'react';
+import { PanelSectionNav } from './PanelSectionNav';
 import type {
   DivisionTemplate,
   EmployeeRecord,
@@ -56,6 +56,7 @@ export function UserAccessManagementView({
   const [roleFilter, setRoleFilter] = useState<PortalRole | 'all'>('all');
 
   // Danger zone: reset data draft
+  const [showReset, setShowReset] = useState(false);
   const [resetArmed, setResetArmed] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
@@ -210,17 +211,43 @@ export function UserAccessManagementView({
             Set each user's activation password and access scope. Managers can only see their assigned divisions, Directors only see the summary, and Employees only see their own KPI.
           </p>
         </div>
-
-        <button
-          type="button"
-          onClick={() => setShowCreateForm((v) => !v)}
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors"
-        >
-          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>{showCreateForm ? 'Close Form' : 'Create New Account'}</span>
-        </button>
       </div>
 
+      {/* Master-detail: kelompok akun di kiri, isinya di kanan */}
+      <div className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
+        <PanelSectionNav
+          ariaLabel="Account sections"
+          activeId={showCreateForm ? 'create' : showReset ? 'reset' : roleFilter}
+          onSelect={(id) => {
+            setShowCreateForm(id === 'create');
+            setShowReset(id === 'reset');
+            setResetArmed(false);
+            if (id !== 'create' && id !== 'reset') setRoleFilter(id as PortalRole | 'all');
+          }}
+          items={[
+            ...(
+              [
+                { id: 'all', label: 'All Accounts' },
+                { id: 'hr', label: 'HR (Master)' },
+                { id: 'director', label: 'Director' },
+                { id: 'manager', label: 'Division Manager' },
+                { id: 'employee', label: 'Employee' },
+              ] as const
+            ).map((item) => ({
+              ...item,
+              badge: String(
+                item.id === 'all'
+                  ? users.length
+                  : users.filter((u) => u.role === item.id).length
+              ),
+            })),
+            { id: 'create', label: 'Create New Account', hint: 'Add a login' },
+            ...(onResetDraftData
+              ? [{ id: 'reset', label: 'Reset Data', hint: 'Danger zone' }]
+              : []),
+          ]}
+        />
+        <div className="min-w-0 space-y-5">
       {showCreateForm && (
         <section className="bg-white border border-blue-200 rounded-xl p-5 space-y-4">
           <h2 className="text-sm font-semibold text-slate-900">
@@ -388,38 +415,7 @@ export function UserAccessManagementView({
         </section>
       )}
 
-      {/* Filter Bar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
-        <div role="group" aria-label="Filter accounts by role" className="flex flex-wrap gap-1">
-          {(
-            [
-              { id: 'all', label: 'All Accounts' },
-              { id: 'hr', label: 'HR (Master)' },
-              { id: 'director', label: 'Director' },
-              { id: 'manager', label: 'Division Manager' },
-              { id: 'employee', label: 'Employee' },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setRoleFilter(item.id)}
-              className={`px-3 py-1.5 text-sm font-medium rounded-lg transition-colors ${
-                roleFilter === item.id
-                  ? 'bg-slate-900 text-white'
-                  : 'text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-        <span className="text-sm font-mono text-slate-500">
-          {filteredUsers.length} accounts registered
-        </span>
-      </div>
-
-      {/* Users Table */}
+      {!showCreateForm && !showReset && (
       <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
@@ -532,6 +528,7 @@ export function UserAccessManagementView({
           </table>
         </div>
       </section>
+      )}
 
       {/* Edit Password / Scope Modal */}
       {editingUser && (
@@ -648,7 +645,7 @@ export function UserAccessManagementView({
         </div>
       )}
 
-      {onResetDraftData && (
+      {showReset && onResetDraftData && (
         <div className="rounded-xl border border-red-200 bg-red-50/60 p-5">
           <div className="flex items-start gap-3">
             <AlertTriangle
@@ -720,6 +717,8 @@ export function UserAccessManagementView({
           </div>
         </div>
       )}
+        </div>
+      </div>
     </div>
   );
 }
