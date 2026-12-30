@@ -1127,8 +1127,12 @@ function KpiDashboardContent() {
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           onOpenAddEmployee={() => setShowAddEmployee(true)}
-          allowAddEmployee={currentUser.role === 'hr' || currentUser.role === 'manager'}
-          allowSearch={currentUser.role !== 'director'}
+          allowAddEmployee={
+            activeTab === 'overview' &&
+            (currentUser.role === 'hr' || currentUser.role === 'manager')
+          }
+          allowSearch={activeTab === 'overview' && currentUser.role !== 'director'}
+          showDivisionFilter={activeTab === 'overview'}
           allDivisionsLabel={
             currentUser.role === 'manager' ? 'All My Divisions' : 'All Divisions'
           }

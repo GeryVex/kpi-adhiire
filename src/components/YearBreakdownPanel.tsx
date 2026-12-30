@@ -1,4 +1,5 @@
-import { CalendarRange } from 'lucide-react';
+import { CalendarRange, ChevronDown } from 'lucide-react';
+import { useState } from 'react';
 import type { Quarter, QuarterTrendPoint } from '../types/kpi';
 
 export interface YearBreakdownItem {
@@ -38,20 +39,51 @@ export function YearBreakdownPanel({
   scopeLabel,
 }: YearBreakdownPanelProps) {
   const current = breakdown.find((b) => b.year === selectedYear);
+  const [open, setOpen] = useState(false);
 
   return (
     <section
       aria-label="Annual KPI recap (YTD)"
-      className="bg-white border border-slate-200 rounded-xl p-4 space-y-4"
+      className="bg-white border border-slate-200 rounded-xl"
     >
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-2">
-          <CalendarRange className="w-4 h-4 text-blue-700" aria-hidden="true" />
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-slate-50 transition-colors rounded-xl focus-visible:outline-2 focus-visible:outline-blue-600"
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <CalendarRange className="w-4 h-4 text-blue-700 shrink-0" aria-hidden="true" />
           <h2 className="text-sm font-bold text-slate-900">Annual Recap (YTD)</h2>
+          <span className="hidden sm:inline text-[11px] text-slate-500 truncate">
+            · {scopeLabel}
+          </span>
         </div>
-        <span className="text-[11px] text-slate-500">{scopeLabel}</span>
-      </div>
+        <div className="flex items-center gap-3 shrink-0">
+          <span className="text-sm text-slate-500">
+            {selectedYear} avg{' '}
+            <span
+              className={`font-mono tabular-nums font-semibold ${scoreTone(
+                current?.annualAvg ?? 0
+              )}`}
+            >
+              {(current?.annualAvg ?? 0).toFixed(2)}
+            </span>
+          </span>
+          <span className="inline-flex items-center gap-1 text-sm font-medium text-blue-700">
+            <span className="hidden sm:inline">{open ? 'Hide' : 'Show'}</span>
+            <ChevronDown
+              className={`w-4 h-4 transition-transform motion-reduce:transition-none ${
+                open ? 'rotate-180' : ''
+              }`}
+              aria-hidden="true"
+            />
+          </span>
+        </div>
+      </button>
 
+      {open && (
+      <div className="px-4 pb-4 pt-1 space-y-4 border-t border-slate-200">
       {/* Perbandingan rata-rata KPI antar-tahun */}
       <div className="flex flex-wrap gap-2">
         {breakdown.map((item) => {
@@ -132,6 +164,8 @@ export function YearBreakdownPanel({
             </span>
           </div>
         </div>
+      )}
+      </div>
       )}
     </section>
   );
