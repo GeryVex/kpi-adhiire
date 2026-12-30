@@ -1306,7 +1306,7 @@ function KpiDashboardContent() {
           currentUser.role === 'manager' ||
           currentUser.role === 'director') &&
           activeTab === 'overview' && (
-            <div className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
+            <div className="grid gap-5 lg:grid-cols-[auto_minmax(0,1fr)]">
               <PanelSectionNav
                 ariaLabel="Overview sections"
                 activeId={overviewSection}

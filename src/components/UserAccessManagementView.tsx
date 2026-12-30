@@ -214,7 +214,7 @@ export function UserAccessManagementView({
       </div>
 
       {/* Master-detail: kelompok akun di kiri, isinya di kanan */}
-      <div className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
+      <div className="grid gap-5 lg:grid-cols-[auto_minmax(0,1fr)]">
         <PanelSectionNav
           ariaLabel="Account sections"
           activeId={showCreateForm ? 'create' : showReset ? 'reset' : roleFilter}

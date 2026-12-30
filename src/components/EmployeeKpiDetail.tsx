@@ -523,7 +523,7 @@ export function EmployeeKpiDetail({
       </section>
 
       {/* Master-detail: menu bagian di kiri, isi bagian terpilih di kanan */}
-      <div className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
+      <div className="grid gap-5 lg:grid-cols-[auto_minmax(0,1fr)]">
         <PanelSectionNav
           ariaLabel="Manager Panel sections"
           activeId={activeSection}

@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
 
 export interface PanelSection {
   id: string;
@@ -17,11 +18,23 @@ interface PanelSectionNavProps {
   ariaLabel?: string;
 }
 
+const COLLAPSED_KEY = 'kpi_panel_nav_collapsed';
+
+function readCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(COLLAPSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Menu bagian untuk tata letak master-detail sebuah panel. Di layar lebar tampil
  * sebagai daftar vertikal di kiri; di layar kecil jadi deretan pil yang bisa
  * digeser horizontal. Mengklik satu bagian hanya menampilkan isian bagian itu di
  * sisi kanan, menggantikan satu halaman gulung yang panjang.
+ *
+ * Menu bisa ditutup/dibuka; pilihannya diingat di browser dan berlaku di semua panel.
  */
 export function PanelSectionNav({
   items,
@@ -29,11 +42,54 @@ export function PanelSectionNav({
   onSelect,
   ariaLabel = 'Panel sections',
 }: PanelSectionNavProps) {
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+  const listId = useId();
+  const activeLabel = items.find((item) => item.id === activeId)?.label;
+
+  const toggle = () => {
+    const next = !collapsed;
+    setCollapsed(next);
+    try {
+      window.localStorage.setItem(COLLAPSED_KEY, next ? '1' : '0');
+    } catch {
+      // Penyimpanan browser diblokir: menu tetap berfungsi, hanya tidak diingat.
+    }
+  };
+
+  const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
+
   return (
     <nav
       aria-label={ariaLabel}
-      className="panel-nav-fade flex lg:flex-col gap-1 overflow-x-auto min-w-0 self-start lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-x-hidden lg:overflow-y-auto bg-white border border-slate-200 rounded-xl p-2"
+      className={`min-w-0 self-start lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-x-hidden lg:overflow-y-auto bg-white border border-slate-200 rounded-xl p-2 ${
+        collapsed ? 'lg:w-14' : 'lg:w-[220px]'
+      }`}
     >
+      <button
+        type="button"
+        onClick={toggle}
+        aria-expanded={!collapsed}
+        aria-controls={listId}
+        aria-label={collapsed ? 'Open menu' : 'Close menu'}
+        title={collapsed ? 'Open menu' : 'Close menu'}
+        className={`w-full flex items-center gap-2 rounded-lg px-2.5 py-2 min-h-11 lg:min-h-0 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${
+          collapsed ? 'lg:justify-center' : ''
+        }`}
+      >
+        <ToggleIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
+        <span className={`truncate ${collapsed ? 'lg:hidden' : ''}`}>
+          {collapsed ? `Menu: ${activeLabel ?? ''}` : 'Close menu'}
+        </span>
+      </button>
+      <div
+        id={listId}
+        hidden={collapsed}
+        className={
+          collapsed
+            ? undefined
+            : 'panel-nav-fade mt-1 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible'
+        }
+      >
       {items.map((item) => {
         const active = item.id === activeId;
         return (
@@ -75,6 +131,7 @@ export function PanelSectionNav({
           </button>
         );
       })}
+      </div>
     </nav>
   );
 }

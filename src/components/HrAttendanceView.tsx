@@ -285,7 +285,7 @@ export function HrAttendanceView({
       </div>
 
       {/* Master-detail: pilih bulan di kiri, isian absensi di kanan */}
-      <div className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
+      <div className="grid gap-5 lg:grid-cols-[auto_minmax(0,1fr)]">
         <PanelSectionNav
           ariaLabel="Attendance sections"
           activeId={showPolicy ? 'policy' : String(monthTab)}

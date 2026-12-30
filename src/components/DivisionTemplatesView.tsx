@@ -124,7 +124,7 @@ export function DivisionTemplatesView({
       </div>
 
       {/* Master-detail: pilih divisi di kiri, indikatornya di kanan */}
-      <div className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
+      <div className="grid gap-5 lg:grid-cols-[auto_minmax(0,1fr)]">
         <PanelSectionNav
           ariaLabel="Divisions"
           activeId={currentDiv.id}
