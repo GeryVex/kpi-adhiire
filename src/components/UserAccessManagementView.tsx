@@ -17,6 +17,11 @@ import type {
 } from '../types/kpi';
 import { getRoleDisplayLabel } from '../utils/kpiEngine';
 
+// Email-style usernames already contain "@", so don't prepend the handle marker.
+function formatHandle(username: string): string {
+  return username.includes('@') ? username : `@${username}`;
+}
+
 interface UserAccessManagementViewProps {
   users: UserAccountPublic[];
   divisions: DivisionTemplate[];
@@ -299,6 +304,9 @@ export function UserAccessManagementView({
                   required
                   className="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                 />
+                <p className="mt-1 text-sm text-slate-500">
+                  Letters, numbers, and . _ - @ + only, so an email address works too. Saved in lowercase.
+                </p>
               </div>
 
               <div>
@@ -469,7 +477,7 @@ export function UserAccessManagementView({
                     <td className="py-3 px-4">
                       <div className="font-semibold text-slate-900">{u.displayName}</div>
                       <div className="font-mono text-[11px] text-slate-500">
-                        @{u.username}
+                        {formatHandle(u.username)}
                       </div>
                     </td>
                     <td className="py-3 px-4 font-medium text-slate-800 whitespace-nowrap">
@@ -554,7 +562,7 @@ export function UserAccessManagementView({
                 Edit Account: {editingUser.displayName}
               </h3>
               <p className="text-sm text-slate-500 mt-0.5 font-mono">
-                @{editingUser.username} · {getRoleDisplayLabel(editingUser.role)}
+                {formatHandle(editingUser.username)} · {getRoleDisplayLabel(editingUser.role)}
               </p>
             </div>
 
@@ -578,7 +586,7 @@ export function UserAccessManagementView({
                   className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
                 />
                 <p className="mt-1 text-sm text-slate-500">
-                  Letters, numbers, dot, hyphen and underscore only. Saved in lowercase. The user signs in with this.
+                  Letters, numbers, and . _ - @ + only, so an email address works too. Saved in lowercase. The user signs in with this.
                 </p>
               </div>
 
