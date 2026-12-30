@@ -2,7 +2,6 @@ import {
   ArrowLeft,
   CheckCircle2,
   CheckSquare,
-  ChevronDown,
   Clock,
   ExternalLink,
   FileDown,
@@ -13,6 +12,9 @@ import {
   Save,
   Square,
 } from 'lucide-react';
+import { PanelSectionNav, type PanelSection } from './PanelSectionNav';
+
+type DetailSection = 'indicators' | 'placement' | 'evidence' | 'rating';
 import { useEffect, useState } from 'react';
 import type {
   AssessmentStatus,
@@ -134,18 +136,9 @@ export function EmployeeKpiDetail({
   // Detail Placement (panel 14 kolom + target brokerage) disembunyikan default
   // supaya Manager Panel tidak jadi gulungan raksasa; dibuka lewat toggle atau
   // tautan "Manage & Verify Placement Table" di matriks indikator.
-  const [placementOpen, setPlacementOpen] = useState(false);
-  // Tabel referensi skala nilai (statis) juga disembunyikan default.
-  const [ratingScaleOpen, setRatingScaleOpen] = useState(false);
-
-  const openPlacementDetail = () => {
-    setPlacementOpen(true);
-    window.setTimeout(() => {
-      document
-        .getElementById('placement-deals-section')
-        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 60);
-  };
+  // Tata letak master-detail: menu kiri memilih satu bagian, hanya bagian itu
+  // yang tampil di kanan (bukan satu halaman panjang).
+  const [activeSection, setActiveSection] = useState<DetailSection>('indicators');
 
   // Quick work log form state
   const [logModalIndicatorId, setLogModalIndicatorId] = useState<string | null>(null);
@@ -188,7 +181,6 @@ export function EmployeeKpiDetail({
   const plc2Deals = plc2Indicator
     ? assessmentDeals.filter((d) => d.indicatorId === plc2Indicator.id)
     : [];
-  const plc2BoundCount = plc2Deals.filter((d) => d.status === 'Bound').length;
 
   // Model A — Target Brokerage Income TAHUNAN (per tahun) + akumulasi income YTD
   // (seluruh deal tim divisi s/d kuartal terpilih). Dipakai kartu realisasi & skor.
@@ -520,7 +512,46 @@ export function EmployeeKpiDetail({
         </div>
       </section>
 
-      {/* Main Excel-Structured KPI Assessment Table */}
+      {/* Master-detail: menu bagian di kiri, isi bagian terpilih di kanan */}
+      <div className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
+        <PanelSectionNav
+          ariaLabel="Manager Panel sections"
+          activeId={activeSection}
+          onSelect={(id) => setActiveSection(id as DetailSection)}
+          items={[
+            {
+              id: 'indicators',
+              label: 'KPI Indicators',
+              hint: '7-indicator scoring matrix',
+              badge: draft.totalScore.toFixed(2),
+            },
+            ...(plc2Indicator
+              ? [
+                  {
+                    id: 'placement',
+                    label: 'Placement Pipeline',
+                    hint: '14-column weekly pipeline',
+                    badge: String(plc2Deals.length),
+                  } as PanelSection,
+                ]
+              : []),
+            {
+              id: 'evidence',
+              label: 'Work Evidence',
+              hint: 'Employee uploads & verification',
+              badge: String(indicatorLogs.length),
+            },
+            {
+              id: 'rating',
+              label: 'Rating & Summary',
+              hint: 'Scale reference & manager notes',
+            },
+          ]}
+        />
+
+        <div className="min-w-0 space-y-6">
+      {activeSection === 'indicators' && (
+      /* Main Excel-Structured KPI Assessment Table */
       <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -695,11 +726,11 @@ export function EmployeeKpiDetail({
                                   </div>
                                   <button
                                     type="button"
-                                    onClick={openPlacementDetail}
+                                    onClick={() => setActiveSection('placement')}
                                     className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-700 hover:text-blue-800"
                                   >
                                     <span>
-                                      Manage &amp; Verify Placement Table ({plc2Deals.length} accounts) ↓
+                                      Open Placement Pipeline ({plc2Deals.length} accounts) →
                                     </span>
                                   </button>
                                 </div>
@@ -847,49 +878,15 @@ export function EmployeeKpiDetail({
           </table>
         </div>
       </section>
+      )}
 
       {/* Placement 14-Column Evidence & Sub-Weight Panel (Placement Division Only) */}
-      {plc2Indicator && (
+      {activeSection === 'placement' && plc2Indicator && (
         <section
           id="placement-deals-section"
           aria-label="Placement Pipeline & Brokerage Detail"
-          className="space-y-5 scroll-mt-4"
+          className="space-y-5"
         >
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setPlacementOpen((v) => !v)}
-              aria-expanded={placementOpen}
-              className="w-full flex items-center justify-between gap-3 px-5 py-4 text-left hover:bg-slate-50 transition-colors focus-visible:outline-2 focus-visible:outline-blue-600"
-            >
-              <div className="min-w-0">
-                <h2 className="text-sm font-semibold text-slate-900">
-                  Placement Pipeline &amp; Brokerage Detail
-                </h2>
-                <p className="text-sm text-slate-500 mt-0.5">
-                  14-column weekly pipeline, brokerage target, and prior-year Renewal pool for Indicator #2
-                </p>
-              </div>
-              <div className="flex items-center gap-3 shrink-0">
-                <span className="hidden sm:block text-sm font-mono tabular-nums text-slate-500">
-                  {plc2Deals.length} accounts · {plc2BoundCount} Bound
-                </span>
-                <span className="inline-flex items-center gap-1 text-sm font-medium text-blue-700">
-                  <span className="hidden sm:inline">
-                    {placementOpen ? 'Hide' : 'Show'}
-                  </span>
-                  <ChevronDown
-                    className={`w-4 h-4 transition-transform motion-reduce:transition-none ${
-                      placementOpen ? 'rotate-180' : ''
-                    }`}
-                    aria-hidden="true"
-                  />
-                </span>
-              </div>
-            </button>
-          </div>
-
-          {placementOpen && (
           <PlacementDealsPanel
             indicator={plc2Indicator}
             employee={selectedEmployee}
@@ -928,13 +925,12 @@ export function EmployeeKpiDetail({
             onDownloadExcel={(scope) => onDownloadPlacementExcel?.(scope)}
             onRefreshPool={onRefreshPool}
           />
-          )}
         </section>
       )}
 
-      {/* Bottom Grid: Work Log History + Rating Scale Reference & Manager Summary */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <section className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+      {/* Work Evidence section */}
+      {activeSection === 'evidence' && (
+        <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-slate-900">
@@ -1068,31 +1064,15 @@ export function EmployeeKpiDetail({
             </div>
           )}
         </section>
+      )}
 
-        <section className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 space-y-5">
+      {/* Rating scale reference & manager summary section */}
+      {activeSection === 'rating' && (
+        <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-5">
           <div>
-            <button
-              type="button"
-              onClick={() => setRatingScaleOpen((v) => !v)}
-              aria-expanded={ratingScaleOpen}
-              className="w-full flex items-center justify-between gap-2 mb-3 text-left focus-visible:outline-2 focus-visible:outline-blue-600 rounded"
-            >
-              <h2 className="text-sm font-semibold text-slate-900">
-                Performance Rating Scale (Excel Standard)
-              </h2>
-              <span className="inline-flex items-center gap-1 text-sm font-medium text-blue-700 shrink-0">
-                <span className="hidden sm:inline">
-                  {ratingScaleOpen ? 'Hide' : 'Show'}
-                </span>
-                <ChevronDown
-                  className={`w-4 h-4 transition-transform motion-reduce:transition-none ${
-                    ratingScaleOpen ? 'rotate-180' : ''
-                  }`}
-                  aria-hidden="true"
-                />
-              </span>
-            </button>
-            {ratingScaleOpen && (
+            <h2 className="text-sm font-semibold text-slate-900 mb-3">
+              Performance Rating Scale (Excel Standard)
+            </h2>
             <table className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-slate-500">
@@ -1115,7 +1095,6 @@ export function EmployeeKpiDetail({
                 ))}
               </tbody>
             </table>
-            )}
           </div>
 
           <div>
@@ -1136,6 +1115,8 @@ export function EmployeeKpiDetail({
             />
           </div>
         </section>
+      )}
+        </div>
       </div>
 
       {/* Add Work Log Modal */}

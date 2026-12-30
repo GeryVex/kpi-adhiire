@@ -30,11 +30,14 @@ import {
   QUARTERS,
   sanitizeHttpsUrl,
 } from '../utils/kpiEngine';
+import { PanelSectionNav } from './PanelSectionNav';
 import {
   PlacementDealsPanel,
   type PlacementDealFormPayload,
 } from './PlacementDealsPanel';
 import { RatingLabel } from './RatingLabel';
+
+type PortalSection = 'entry' | 'locked';
 
 interface EmployeePortalViewProps {
   employees: EmployeeRecord[];
@@ -130,6 +133,8 @@ export function EmployeePortalView({
   } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Master-detail: menu kiri memilih bagian, hanya bagian itu yang tampil.
+  const [activeSection, setActiveSection] = useState<PortalSection>('entry');
 
   const isLockedApproved = assessment.status === 'approved';
   const canUpload = employeeIndicator
@@ -423,8 +428,31 @@ export function EmployeePortalView({
         </div>
       </section>
 
+      {/* Master-detail: menu bagian di kiri, isi bagian terpilih di kanan */}
+      <div className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
+        <PanelSectionNav
+          ariaLabel="Employee Panel sections"
+          activeId={activeSection}
+          onSelect={(id) => setActiveSection(id as PortalSection)}
+          items={[
+            {
+              id: 'entry',
+              label: 'My KPI Entry',
+              hint: 'Your Indicator #2 input & evidence',
+              badge: assessment.totalScore.toFixed(2),
+            },
+            {
+              id: 'locked',
+              label: 'Other Indicators',
+              hint: 'Filled by HR & Manager',
+              badge: String(lockedIndicators.length),
+            },
+          ]}
+        />
+
+        <div className="min-w-0 space-y-6">
       {/* Active Employee Deliverable & Upload Section (Indicator #2 ONLY) */}
-      {employeeIndicator && isPlacementDealsIndicator ? (
+      {activeSection === 'entry' && (employeeIndicator && isPlacementDealsIndicator ? (
         <div className="space-y-4">
           {!canUpload && (
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-600 flex items-center gap-2">
@@ -850,9 +878,10 @@ export function EmployeePortalView({
           </div>
         </section>
         )
-      )}
+      ))}
 
       {/* Locked Indicators Table (HR #1 & Manager #3..#7) */}
+      {activeSection === 'locked' && (
       <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -929,6 +958,9 @@ export function EmployeePortalView({
           </table>
         </div>
       </section>
+      )}
+        </div>
+      </div>
     </div>
   );
 }
